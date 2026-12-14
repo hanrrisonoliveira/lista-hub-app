@@ -120,6 +120,90 @@ test('busca encontra o item e abre a lista; Voltar leva ao Início', async () =>
   expect(within(screen.root!).getByText('Suas listas')).toBeTruthy();
 });
 
+test('lista com tudo marcado vai para as finalizadas e volta ao ser reaberta', async () => {
+  let item = '';
+  await act(async () => {
+    const store = useAppStore.getState();
+    store.createList('travel');
+    item = store.addItem(store.createList('home'), { name: 'Lâmpada' });
+  });
+  expect(screen.getByText('Casa')).toBeTruthy();
+  expect(screen.queryByText(/finalizadas/)).toBeNull();
+
+  await act(async () => useAppStore.getState().toggleItem(item));
+  expect(screen.queryByText('Casa')).toBeNull();
+  // Lista vazia ainda não foi finalizada.
+  expect(screen.getByText('Viagem')).toBeTruthy();
+  await press('Mostrar finalizadas (1)');
+  expect(screen.getByText('Casa')).toBeTruthy();
+  await press('Ocultar finalizadas (1)');
+
+  await act(async () => useAppStore.getState().toggleItem(item));
+  expect(screen.getByText('Casa')).toBeTruthy();
+  expect(screen.queryByText(/finalizadas/)).toBeNull();
+});
+
+test('com todas finalizadas, o Início avisa que não há lista em aberto', async () => {
+  await act(async () => {
+    const store = useAppStore.getState();
+    store.toggleItem(store.addItem(store.createList('market'), { name: 'Leite' }));
+  });
+  expect(screen.getByText(/Nenhuma lista em aberto/)).toBeTruthy();
+  expect(screen.getByText('Mostrar finalizadas (1)')).toBeTruthy();
+});
+
+test('segurar a lista no Início abre as opções, sem entrar nela', async () => {
+  await act(async () => {
+    const store = useAppStore.getState();
+    store.createList('market');
+    store.createList('home');
+  });
+  const hold = (name: RegExp) => fireEvent(screen.getByRole('button', { name }), 'longPress');
+
+  await hold(/^Mercado\. /);
+  await press('Mudar o nome');
+  await type('Nome', 'Feira');
+  await press('Salvar');
+  expect(screen).toHavePathname('/');
+  expect(screen.getByText('Feira')).toBeTruthy();
+
+  await hold(/^Casa\. /);
+  await press('Excluir lista');
+  expect(screen).toHavePathname('/');
+  expect(screen.queryByText('Casa')).toBeNull();
+  await press('Desfazer');
+  expect(screen.getByText('Casa')).toBeTruthy();
+  expect(screen.queryByText('Excluir lista')).toBeNull();
+});
+
+test('o aviso Desfazer fica junto do menu no Início e acima do campo de adicionar na lista', async () => {
+  await act(async () => {
+    const store = useAppStore.getState();
+    store.createList('market');
+    store.addItem(store.createList('home'), { name: 'Lâmpada' });
+  });
+  await fireEvent(screen.getByRole('button', { name: /^Mercado\. / }), 'longPress');
+  await press('Excluir lista');
+  expect(screen.getByTestId('toast')).toHaveStyle({ bottom: 72 });
+
+  await fireEvent.press(screen.getByRole('button', { name: /^Casa\. / }));
+  await press('Editar Lâmpada');
+  await press('Remover da lista');
+  expect(screen.getByTestId('toast')).toHaveStyle({ bottom: 144 });
+});
+
+test('lista excluída aparece no Perfil e pode ser restaurada', async () => {
+  await act(async () => {
+    const store = useAppStore.getState();
+    store.setListDeleted(store.createList('home'), true);
+  });
+  await fireEvent.press(screen.getByRole('button', { name: /Perfil/ }));
+  expect(screen.getByText('Faltam 30 dias')).toBeTruthy();
+  await press('Restaurar Casa');
+  expect(screen.queryByText('Faltam 30 dias')).toBeNull();
+  expect(Object.values(useAppStore.getState().lists)[0].deletedAt).toBeNull();
+});
+
 test('aba Preços mostra o total e a tabela', async () => {
   await act(async () => {
     const id = useAppStore.getState().createList('market');

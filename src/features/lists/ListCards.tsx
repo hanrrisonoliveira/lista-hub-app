@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, ListBadge, ListIcon } from '@/ui/Icon';
@@ -10,9 +11,19 @@ import { formatMoney } from '../prices/money';
 import { missingSummary, shortSummary } from './selectors';
 import type { Item, List } from './types';
 
-type Props = { list: List; items: Item[]; onPress: () => void };
+type Props = { list: List; items: Item[]; onPress: () => void; onOptions: () => void };
 
-export function FeaturedListCard({ list, items, onPress }: Props) {
+/** Segurar o cartão abre as opções; o leitor de tela recebe a mesma ação pelo nome. */
+const optionsProps = (onOptions: () => void) => ({
+  onLongPress: () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    onOptions();
+  },
+  accessibilityActions: [{ name: 'options', label: 'Opções da lista' }],
+  onAccessibilityAction: onOptions,
+});
+
+export function FeaturedListCard({ list, items, onPress, onOptions }: Props) {
   const theme = listColors[list.type];
   const done = items.filter((i) => i.checkedAt).length;
   const { totals, winners } = compareStores(list.type === 'market' ? items : []);
@@ -21,6 +32,7 @@ export function FeaturedListCard({ list, items, onPress }: Props) {
   return (
     <Pressable
       onPress={onPress}
+      {...optionsProps(onOptions)}
       accessibilityRole="button"
       accessibilityLabel={[
         list.name,
@@ -56,11 +68,12 @@ export function FeaturedListCard({ list, items, onPress }: Props) {
   );
 }
 
-export function ListCard({ list, items, today, onPress }: Props & { today: Date }) {
+export function ListCard({ list, items, today, onPress, onOptions }: Props & { today: Date }) {
   const done = items.length > 0 && items.every((i) => i.checkedAt);
   return (
     <Pressable
       onPress={onPress}
+      {...optionsProps(onOptions)}
       accessibilityRole="button"
       accessibilityLabel={`${list.name}. ${shortSummary(list, items, today)}`}
       style={({ pressed }) => [styles.card, { backgroundColor: listColors[list.type].tint }, pressed && styles.pressed]}>

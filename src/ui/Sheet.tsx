@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,9 +16,26 @@ type Props = {
   dirty?: boolean;
 };
 
+/** No iPhone, acompanha o teclado desde o começo da animação, como o KeyboardAvoidingView. */
+function useIosKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const show = Keyboard.addListener('keyboardWillShow', () => setOpen(true));
+    const hide = Keyboard.addListener('keyboardWillHide', () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return open;
+}
+
 /** Painel que sobe de baixo. Monte só quando estiver aberto. */
 export function Sheet({ title, onClose, children, footer, dirty = false }: Props) {
   const insets = useSafeAreaInsets();
+  // O teclado já cobre a área da barra de início; somá-la deixaria um vão abaixo do botão.
+  const paddingBottom = useIosKeyboardOpen() ? space.md : insets.bottom + space.lg;
   useEffect(() => holdToast(), []);
 
   const pressOutside = () => {
@@ -32,8 +49,9 @@ export function Sheet({ title, onClose, children, footer, dirty = false }: Props
       <KeyboardAvoidingView behavior="padding" enabled={Platform.OS === 'ios'} style={styles.fill}>
         <Pressable style={styles.scrim} onPress={pressOutside} accessible={false} />
         <View
+          testID="sheet"
           accessibilityViewIsModal
-          style={[styles.sheet, { marginTop: insets.top + space.lg, paddingBottom: insets.bottom + space.lg }]}>
+          style={[styles.sheet, { marginTop: insets.top + space.lg, paddingBottom }]}>
           <View style={styles.header}>
             <Txt variant="cardTitle" accessibilityRole="header" style={styles.title}>
               {title}
