@@ -84,6 +84,15 @@ export default function ListScreen() {
     }
   };
 
+  const pick = (item: QuickAdd, clear: () => void) => {
+    if (list.type !== 'tasks') {
+      openForm({ draft: item, clear });
+    } else {
+      useAppStore.getState().addItem(list.id, item);
+      clear();
+    }
+  };
+
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       {focused ? <StatusBar style={theme.onSolid === '#FFFFFF' ? 'light' : 'dark'} /> : null}
@@ -153,7 +162,7 @@ export default function ListScreen() {
         renderSectionFooter={() => <View style={styles.sectionGap} />}
       />
 
-      <AddBar ref={addInput} type={list.type} onSubmit={add} />
+      <AddBar ref={addInput} list={list} onSubmit={add} onPick={pick} />
 
       {editing ? (
         <ItemForm

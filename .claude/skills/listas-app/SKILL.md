@@ -43,6 +43,7 @@ Foram tomadas com o dono do produto. Se uma tarefa exigir mudar alguma, pergunte
 8. **Só o Mercado tem medida** (kg, litro, dúzia, pacote). Farmácia, Casa, Viagem e Outra têm só a quantidade.
 9. **Lista com tudo marcado vai sozinha para "Finalizadas"**, seção recolhida no fim do Início. É calculado pelos itens (`isFinished`), sem campo no banco; desmarcar ou adicionar um item reabre. Arquivar é manual e fica no Perfil.
 10. **Lista excluída pode ser restaurada por 30 dias** em "Excluídas recentemente", no Perfil (`TRASH_DAYS`). Vencido o prazo, é apagada ao abrir o app. Item excluído só tem o "Desfazer".
+11. **Sugestões de itens já usados** (`suggestItems`) vêm só de listas do mesmo tipo, para um remédio não aparecer no Mercado, e nunca de listas excluídas. Não trazem preço antigo, que pode estar vencido.
 
 Fora da primeira versão: compartilhar listas, busca automática de preços e scraping. O modelo de dados já prevê espaço para eles; não construa telas antes da hora.
 
