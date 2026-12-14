@@ -1,0 +1,172 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useIsFocused } from 'expo-router/react-navigation';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Pressable, SectionList, StyleSheet, type TextInputInstance, View } from 'react-native';
+
+import { AddBar } from '@/features/items/AddBar';
+import { ItemForm } from '@/features/items/ItemForm';
+import { ItemRow } from '@/features/items/ItemRow';
+import { parseQuickAdd, type QuickAdd } from '@/features/items/parseQuickAdd';
+import { ListHeader } from '@/features/lists/ListHeader';
+import { ListMenu } from '@/features/lists/ListMenu';
+import { itemsOf, pendingSections, type Section } from '@/features/lists/selectors';
+import { useAppStore } from '@/features/lists/store';
+import type { Item } from '@/features/lists/types';
+import { useToday } from '@/features/lists/useToday';
+import { Button } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
+import { colors, fonts, listColors, radius, space } from '@/ui/theme';
+import { Txt } from '@/ui/Txt';
+
+type Editing = { item: Item } | { draft: QuickAdd } | null;
+
+const goHome = () => router.dismissTo('/');
+
+export default function ListScreen() {
+  const { id, rename } = useLocalSearchParams<{ id: string; rename?: string }>();
+  const list = useAppStore((s) => s.lists[id]);
+  const allItems = useAppStore((s) => s.items);
+  const items = useMemo(() => itemsOf(allItems, id), [allItems, id]);
+  const today = useToday();
+  const focused = useIsFocused();
+  const addInput = useRef<TextInputInstance>(null);
+
+  const [editing, setEditing] = useState<Editing>(null);
+  const [menu, setMenu] = useState<'closed' | 'open' | 'rename'>(rename ? 'rename' : 'closed');
+  const [showDone, setShowDone] = useState(false);
+  const edit = useCallback((item: Item) => setEditing({ item }), []);
+
+  if (!list || list.deletedAt) {
+    return (
+      <View style={styles.missing}>
+        <Txt variant="cardTitle">Esta lista não existe mais</Txt>
+        <Button label="Ver suas listas" onPress={goHome} />
+      </View>
+    );
+  }
+
+  const theme = listColors[list.type];
+  const done = items.filter((i) => i.checkedAt);
+  const sections: Section[] = pendingSections(list, items, today);
+  const allDone = items.length > 0 && sections.length === 0;
+  if (done.length > 0) sections.push({ key: 'done', title: null, data: showDone ? done : [] });
+
+  const add = (text: string) => {
+    // No Mercado sempre abre o formulário, para informar os preços.
+    if (list.type === 'market' || !text) {
+      setEditing({ draft: parseQuickAdd(text) });
+    } else {
+      useAppStore.getState().addItem(list.id, list.type === 'tasks' ? { name: text } : parseQuickAdd(text));
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView behavior="padding" style={styles.screen}>
+      {focused ? <StatusBar style={theme.onSolid === '#FFFFFF' ? 'light' : 'dark'} /> : null}
+      <ListHeader list={list} items={items} onBack={goHome} onMenu={() => setMenu('open')} />
+
+      <SectionList
+        sections={sections}
+        keyExtractor={(item) => item.id}
+        stickySectionHeadersEnabled={false}
+        keyboardShouldPersistTaps="handled"
+        style={styles.list}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={
+          allDone ? (
+            <View style={styles.message}>
+              <Icon name="check-circle-outline" size={40} color={theme.dark} />
+              <Txt variant="cardTitle" style={styles.center}>
+                {list.type === 'market' ? 'Tudo no carrinho. Boa compra!' : 'Tudo pronto!'}
+              </Txt>
+            </View>
+          ) : undefined
+        }
+        ListEmptyComponent={
+          items.length === 0 ? (
+            <View style={styles.message}>
+              <Txt variant="cardTitle" style={styles.center}>A lista está vazia</Txt>
+              <Txt color={colors.textMuted} style={styles.center}>
+                {list.type === 'market'
+                  ? 'Digite um produto abaixo e informe o preço nos 3 supermercados.'
+                  : 'Digite abaixo para adicionar o primeiro.'}
+              </Txt>
+            </View>
+          ) : undefined
+        }
+        renderSectionHeader={({ section }) =>
+          section.key === 'done' ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showDone }}
+              onPress={() => setShowDone(!showDone)}
+              style={styles.doneHeader}>
+              <Txt variant="strong">{`${showDone ? 'Ocultar' : 'Mostrar'} concluídos (${done.length})`}</Txt>
+            </Pressable>
+          ) : section.title ? (
+            <Txt variant="support" color={theme.dark} accessibilityRole="header" style={styles.sectionTitle}>
+              {section.title}
+            </Txt>
+          ) : null
+        }
+        renderItem={({ item, index, section }) => (
+          <ItemRow
+            item={item}
+            list={list}
+            today={today}
+            first={index === 0}
+            last={index === section.data.length - 1}
+            onEdit={edit}
+          />
+        )}
+        renderSectionFooter={() => <View style={styles.sectionGap} />}
+      />
+
+      <AddBar ref={addInput} type={list.type} onSubmit={add} />
+
+      {editing ? (
+        <ItemForm
+          list={list}
+          source={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            // Espera o painel sair para o teclado voltar ao campo e seguir adicionando.
+            if ('draft' in editing) setTimeout(() => addInput.current?.focus(), 350);
+          }}
+        />
+      ) : null}
+      {menu !== 'closed' ? (
+        <ListMenu
+          list={list}
+          startRenaming={menu === 'rename'}
+          onClose={() => setMenu('closed')}
+          onLeave={() => {
+            setMenu('closed');
+            goHome();
+          }}
+        />
+      ) : null}
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  list: { flex: 1 },
+  content: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm },
+  sectionTitle: { fontFamily: fonts.bold, paddingHorizontal: space.lg, paddingBottom: 6 },
+  sectionGap: { height: space.lg },
+  doneHeader: { minHeight: 48, paddingHorizontal: space.lg, justifyContent: 'center' },
+  message: {
+    alignItems: 'center',
+    gap: space.sm,
+    padding: space.xxl,
+    marginBottom: space.lg,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+  },
+  center: { textAlign: 'center' },
+  missing: { flex: 1, justifyContent: 'center', gap: space.lg, padding: space.xxl, backgroundColor: colors.background },
+});

@@ -1,0 +1,48 @@
+import { Tabs } from 'expo-router/js-tabs';
+import { StatusBar } from 'expo-status-bar';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Icon, type IconName } from '@/ui/Icon';
+import { colors, fonts } from '@/ui/theme';
+import { Toast } from '@/ui/Toast';
+
+const BAR_HEIGHT = 60;
+
+const tab = (title: string, icon: IconName, activeIcon: IconName) => ({
+  title,
+  tabBarIcon: ({ focused, color }: { focused: boolean; color: unknown }) => (
+    <Icon name={focused ? activeIcon : icon} color={color as string} />
+  ),
+});
+
+export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1 }}>
+      <StatusBar style="dark" />
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarHideOnKeyboard: true,
+          tabBarActiveTintColor: colors.brand,
+          tabBarInactiveTintColor: colors.textMuted,
+          tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 12 },
+          tabBarStyle: {
+            height: BAR_HEIGHT + insets.bottom,
+            paddingTop: 4,
+            backgroundColor: colors.surface,
+            borderTopColor: colors.border,
+          },
+          sceneStyle: { backgroundColor: colors.background },
+        }}>
+        <Tabs.Screen name="(home)" options={tab('Início', 'home-outline', 'home')} />
+        <Tabs.Screen name="search" options={tab('Buscar', 'magnify', 'magnify')} />
+        <Tabs.Screen name="new" options={tab('Nova lista', 'plus-box-outline', 'plus-box')} />
+        <Tabs.Screen name="prices" options={tab('Preços', 'tag-outline', 'tag')} />
+        <Tabs.Screen name="profile" options={tab('Perfil', 'account-outline', 'account')} />
+      </Tabs>
+      <Toast bottom={BAR_HEIGHT + insets.bottom + 84} />
+    </View>
+  );
+}

@@ -1,0 +1,54 @@
+---
+name: listas-app
+description: Guia do ListaHub, app de listas (mercado, farmácia, tarefas, casa, viagem) para Android e iOS (web depois), com comparação de preços entre 3 supermercados. Reúne system design, backend Supabase, frontend Expo e design system aprovado. Use sempre que for criar, alterar, revisar ou planejar qualquer parte deste repositório - telas, componentes, cores, textos, banco, migrações, RLS, login, sincronização offline, preços, testes ou publicação - mesmo que o pedido não cite a skill ou pareça pequeno.
+---
+
+# ListaHub
+
+App de listas intuitivo para o público brasileiro. O diferencial é o Mercado: a pessoa informa o preço de cada produto em 3 supermercados, e o app soma a lista e diz em qual compensa comprar tudo.
+
+## O que ler
+
+Leia só o que a tarefa pede:
+
+| Tarefa | Arquivo |
+|---|---|
+| Arquitetura, modelo de dados, sincronização, fases | `references/system-design.md` |
+| Banco, RLS, login, Edge Functions | `references/backend.md` |
+| Rotas, estado, formulários, acessibilidade, testes | `references/frontend.md` |
+| Cores, tipografia, componentes, telas, textos | `references/design-system.md` |
+
+Arquivos prontos. Copie e adapte em vez de reescrever:
+
+- `assets/schema.sql`: base da primeira migração, com RLS e permissões.
+- `assets/compare-stores.ts`: soma da lista e escolha do supermercado.
+
+Protótipo aprovado (privado): https://claude.ai/artifact/Y97Vigwvbica9a61x52UUi
+
+## Estado atual
+
+Fases 1 e 2, **só Android e iOS**: app completo com os dados no aparelho, sem login, servidor ou sincronização. O que as referências dizem sobre web, Supabase e sincronização é para as próximas fases; não crie botões ou telas que ainda não funcionam.
+
+## Decisões do produto
+
+Foram tomadas com o dono do produto. Se uma tarefa exigir mudar alguma, pergunte antes.
+
+1. **Funciona sem conta e sem internet.** O login só serve para sincronizar. Pedir cadastro na abertura afasta gente, e o sinal dentro do mercado costuma ser ruim.
+2. **Preços são digitados pela pessoa**, em 3 supermercados por lista, com nomes editáveis. Assim a comparação funciona em qualquer cidade.
+3. **O total inclui itens já marcados.** Senão o mercado indicado mudaria no meio da compra.
+4. **Só entra na soma o item com os 3 preços.** Um mercado com preço faltando pareceria mais barato. O app avisa quantos itens ficaram de fora.
+5. **Mercado é agrupado por corredor**, e uma lista fica em destaque no início.
+6. **Menu inferior no celular** (Início, Buscar, Nova lista, Preços, Perfil) e menu lateral em telas largas.
+7. **Visual:** colorido com equilíbrio, uma cor por lista. O dono rejeitou verde, cores neon e o monocromático.
+
+Fora da primeira versão: compartilhar listas, busca automática de preços e scraping. O modelo de dados já prevê espaço para eles; não construa telas antes da hora.
+
+## Como trabalhar
+
+1. Leia a referência da área e veja o código existente, que mostra o estado real do projeto.
+2. Faça a regra de negócio como função pura, com teste, antes da tela.
+3. Use os tokens do design system. Cor ou medida solta no componente quebra a consistência.
+4. Verifique: `npx tsc --noEmit`, `npm run lint`, `npm test`. Se mudou tela, cubra o fluxo em `src/features/__tests__/app.test.tsx` e peça ao dono para conferir no Expo Go (`npm start`). O computador dele não suporta emulador, então não tente usar um. Relate o que não deu para testar.
+5. Se uma decisão mudar, atualize esta skill junto com o código.
+
+Interface em português do Brasil; código, tabelas e nomes de arquivos em inglês. Publicar, criar recurso pago, alterar banco remoto e fazer commit dependem de pedido do dono.

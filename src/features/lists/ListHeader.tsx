@@ -1,0 +1,51 @@
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { IconButton } from '@/ui/Button';
+import { ProgressBar } from '@/ui/ProgressBar';
+import { listColors, radius, space } from '@/ui/theme';
+import { Txt } from '@/ui/Txt';
+
+import { StoreTotals } from '../prices/StoreTotals';
+import type { Item, List } from './types';
+
+type Props = { list: List; items: Item[]; onBack: () => void; onMenu: () => void };
+
+export function ListHeader({ list, items, onBack, onMenu }: Props) {
+  const insets = useSafeAreaInsets();
+  const theme = listColors[list.type];
+  const done = items.filter((i) => i.checkedAt).length;
+
+  return (
+    <View style={[styles.header, { backgroundColor: theme.solid, paddingTop: insets.top + space.xs }]}>
+      <View style={styles.row}>
+        <IconButton icon="arrow-left" label="Voltar" color={theme.onSolid} onPress={onBack} />
+        <Txt variant="listTitle" color={theme.onSolid} numberOfLines={1} accessibilityRole="header" style={styles.title}>
+          {list.name}
+        </Txt>
+        {items.length > 0 ? (
+          <Txt variant="strong" color={theme.onSolid} accessibilityLabel={`${done} de ${items.length} marcados`}>
+            {`${done} de ${items.length}`}
+          </Txt>
+        ) : null}
+        <IconButton icon="dots-horizontal" label="Opções da lista" color={theme.onSolid} onPress={onMenu} />
+      </View>
+      {items.length > 0 ? (
+        <ProgressBar value={done / items.length} color={theme.onSolid} track={theme.dark} />
+      ) : null}
+      {list.type === 'market' && items.length > 0 ? <StoreTotals list={list} items={items} /> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    paddingHorizontal: space.lg,
+    paddingBottom: space.lg,
+    gap: space.sm,
+    borderBottomLeftRadius: radius.sheet,
+    borderBottomRightRadius: radius.sheet,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -space.sm },
+  title: { flex: 1 },
+});

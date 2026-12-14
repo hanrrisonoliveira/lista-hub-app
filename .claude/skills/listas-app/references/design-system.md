@@ -1,0 +1,85 @@
+# Design system
+
+Visual aprovado pelo dono no protótipo, depois de três versões rejeitadas: verde, cores neon e quase monocromático. O equilíbrio é fundo claro e neutro, com a cor da lista forte no topo, no ícone e nos botões.
+
+## Cores
+
+| Token | Valor | Uso |
+|---|---|---|
+| `background` | `#F4F5F7` | fundo das telas |
+| `surface` | `#FFFFFF` | cartões, menu, campos |
+| `text` | `#1E2633` | texto principal |
+| `textMuted` | `#586173` | texto secundário |
+| `brand` | `#2C4770` | aba ativa, botões fora de uma lista |
+| `border` | `#DDE1E8` | divisórias decorativas |
+| `inputBorder` | `#8A94A6` | contorno de campos |
+| `priceNeutral` | `#F2F3F6` | preço comum |
+| `priceBest` | `#FFE49A` | menor preço do item |
+| `totalBest` | `#FFD873` | mercado que compensa |
+
+O amarelo de preço é reservado para "mais barato". Usá-lo em outra coisa tira o significado.
+
+| Lista | `solid` | `onSolid` | `tint` | `dark` |
+|---|---|---|---|---|
+| Mercado | `#C2472D` | `#FFFFFF` | `#FBE3DB` | `#A33820` |
+| Farmácia | `#1D6E96` | `#FFFFFF` | `#DAEDF6` | |
+| Tarefas | `#6C4BA3` | `#FFFFFF` | `#EBE3F8` | |
+| Casa | `#F0B429` | `#1E2633` | `#FDEDC8` | |
+| Viagem | `#2C5FC4` | `#FFFFFF` | `#DFE8FB` | |
+| Outra | `#56617A` | `#FFFFFF` | `#E6E9F0` | |
+
+- `solid`: topo da lista, bloco do ícone, botão principal. `tint`: cartão no início e em Nova lista. `dark`: quadros de total sobre o topo e títulos de corredor.
+- Os pares de texto e fundo acima passam de 4,5:1. Texto branco sobre Casa não passa; use `onSolid`.
+- Cor nova precisa do mesmo teste de contraste.
+- **Tema escuro ainda não foi desenhado.** Proponha e peça aprovação antes de criar; até lá, use só o claro e não ofereça a opção em Perfil.
+
+## Tipografia
+
+Figtree, pesos 500, 600 e 700, embutida no app para funcionar offline.
+
+| Estilo | Tamanho/linha | Peso |
+|---|---|---|
+| Título de aba | 34/42 | 700 |
+| Título de lista | 26/34 | 700 |
+| Título de cartão | 20/27 | 700 |
+| Item | 18/24 | 600 |
+| Corpo | 16/23 | 500 |
+| Apoio | 15/20 | 500 |
+| Aba do menu, mercado na linha | 12/16 | 500 |
+
+Valores em reais usam `R$ 1.234,50`.
+
+## Forma
+
+- Espaços: 4, 8, 12, 16, 20, 24. Margem lateral de 16 no celular.
+- Cantos: 10 (preço), 12 (ícone, campo), 14 (botão), 16 (cartão), 20 (destaque), 24 (topo e formulário).
+- Sem sombra nem degradê; a separação vem do fundo.
+- Ícones de linha, 24 px, traço 2. Sem emoji.
+- Animação curta (até 350 ms) ao marcar e na barra de progresso, desligada com redução de movimento.
+
+## Componentes
+
+- **Destaque do início:** cartão `solid` com nome, o que falta, progresso e faixa amarela com o mercado que compensa.
+- **Cartão de lista:** fundo `tint`, ícone em bloco `solid`, nome e resumo ("Faltam 2 de 4").
+- **Topo da lista:** `solid`, cantos inferiores de 24. Voltar, nome, "3 de 9", mais opções, barra de progresso. No Mercado, também os 3 totais e a conclusão.
+- **Linha do item no Mercado:** marcador redondo, nome, quantidade e 3 preços. Nome longo de supermercado é cortado com reticências.
+- **Campo de adicionar:** fixo acima do menu, com botão `solid`.
+- **Formulário do item:** painel que sobe de baixo no celular.
+- **Menu inferior:** 5 abas com ícone e nome, ativa em `brand`.
+
+## Textos
+
+Curtos, diretos e em português do Brasil. Diga o que aconteceu e o que fazer.
+
+| Situação | Texto |
+|---|---|
+| Vencedor | Compensa comprar tudo no Super A |
+| Diferença | Você gasta R$ 2,50 a menos que no Super C. |
+| Empate de dois | Empate: Super A e Super B |
+| Empate de três | Dá no mesmo nos 3 supermercados |
+| Nenhum item completo | Informe os preços para comparar |
+| Item incompleto | 1 item ficou fora da soma por falta de preço. |
+| Item sem preço | Informar preços |
+| Tudo marcado | Tudo no carrinho. Boa compra! |
+
+"Super A", "Super B" e "Super C" são nomes de exemplo. Em lista nova, use "Mercado 1", "Mercado 2" e "Mercado 3" até a pessoa trocar, ou repita os nomes da última lista dela.

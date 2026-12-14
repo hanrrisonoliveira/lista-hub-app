@@ -1,0 +1,192 @@
+import { randomUUID } from 'expo-crypto';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import { categorize, type Category } from '../items/categorize';
+import { capitalize, normalize } from '../items/text';
+import { deviceStorage } from './storage';
+import { LIST_TYPE_LABELS } from './templates';
+import type { Item, ItemDraft, List, ListType, StoreNames } from './types';
+
+type Data = {
+  lists: Record<string, List>;
+  items: Record<string, Item>;
+  /** Corredor escolhido pela pessoa, por nome normalizado. */
+  categoryOverrides: Record<string, Category>;
+};
+
+type Actions = {
+  createList: (type: ListType, name?: string) => string;
+  renameList: (id: string, name: string) => void;
+  setStoreNames: (id: string, names: StoreNames) => void;
+  setListArchived: (id: string, archived: boolean) => void;
+  setListDeleted: (id: string, deleted: boolean) => void;
+  duplicateList: (id: string) => string | null;
+  uncheckAll: (id: string) => void;
+  addItem: (listId: string, draft: ItemDraft) => string;
+  updateItem: (id: string, patch: ItemDraft) => void;
+  toggleItem: (id: string) => void;
+  setItemDeleted: (id: string, deleted: boolean) => void;
+};
+
+export type AppStore = Data & Actions;
+
+const DEFAULT_STORES: StoreNames = ['Mercado 1', 'Mercado 2', 'Mercado 3'];
+const EMPTY: Data = { lists: {}, items: {}, categoryOverrides: {} };
+
+const now = () => new Date().toISOString();
+const nextPosition = (rows: { position: number }[]) =>
+  rows.reduce((max, row) => Math.max(max, row.position), 0) + 1;
+
+function uniqueName(base: string, lists: List[]): string {
+  const taken = new Set(lists.filter((l) => !l.deletedAt).map((l) => normalize(l.name)));
+  let name = base;
+  for (let n = 2; taken.has(normalize(name)); n += 1) name = `${base} ${n}`;
+  return name;
+}
+
+/** Sem sincronização ainda, o que foi excluído pode sair de vez ao abrir o app. */
+export function purgeDeleted(data: Data): Data {
+  const lists = Object.fromEntries(Object.entries(data.lists).filter(([, l]) => !l.deletedAt));
+  const items = Object.fromEntries(
+    Object.entries(data.items).filter(([, i]) => !i.deletedAt && lists[i.listId]),
+  );
+  return { ...data, lists, items };
+}
+
+export const useAppStore = create<AppStore>()(
+  persist(
+    (set, get) => {
+      const patchList = (id: string, patch: Partial<List>) =>
+        set((s) =>
+          s.lists[id] ? { lists: { ...s.lists, [id]: { ...s.lists[id], ...patch, updatedAt: now() } } } : s,
+        );
+      const patchItem = (id: string, patch: Partial<Item>) =>
+        set((s) =>
+          s.items[id] ? { items: { ...s.items, [id]: { ...s.items[id], ...patch, updatedAt: now() } } } : s,
+        );
+
+      return {
+        ...EMPTY,
+
+        createList: (type, name) => {
+          const all = Object.values(get().lists);
+          const lastMarket = all
+            .filter((l) => l.type === 'market' && !l.deletedAt)
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+          const id = randomUUID();
+          const at = now();
+          const list: List = {
+            id,
+            type,
+            name: uniqueName(name?.trim() || LIST_TYPE_LABELS[type], all),
+            storeNames: [...(lastMarket?.storeNames ?? DEFAULT_STORES)],
+            position: nextPosition(all),
+            archivedAt: null,
+            createdAt: at,
+            updatedAt: at,
+            deletedAt: null,
+          };
+          set((s) => ({ lists: { ...s.lists, [id]: list } }));
+          return id;
+        },
+
+        renameList: (id, name) => {
+          if (name.trim()) patchList(id, { name: name.trim() });
+        },
+        setStoreNames: (id, names) =>
+          patchList(id, {
+            storeNames: names.map((n, i) => n.trim() || DEFAULT_STORES[i]) as StoreNames,
+          }),
+        setListArchived: (id, archived) => patchList(id, { archivedAt: archived ? now() : null }),
+        setListDeleted: (id, deleted) => patchList(id, { deletedAt: deleted ? now() : null }),
+
+        duplicateList: (id) => {
+          const source = get().lists[id];
+          if (!source) return null;
+          const all = Object.values(get().lists);
+          const at = now();
+          const copyId = randomUUID();
+          const copies: Record<string, Item> = {};
+          for (const item of Object.values(get().items)) {
+            if (item.listId !== id || item.deletedAt) continue;
+            const itemId = randomUUID();
+            copies[itemId] = { ...item, id: itemId, listId: copyId, checkedAt: null, createdAt: at, updatedAt: at };
+          }
+          const copy: List = {
+            ...source,
+            id: copyId,
+            name: uniqueName(source.name, all),
+            position: nextPosition(all),
+            archivedAt: null,
+            createdAt: at,
+            updatedAt: at,
+          };
+          set((s) => ({ lists: { ...s.lists, [copyId]: copy }, items: { ...s.items, ...copies } }));
+          return copyId;
+        },
+
+        uncheckAll: (id) =>
+          set((s) => {
+            const at = now();
+            return {
+              items: Object.fromEntries(
+                Object.entries(s.items).map(([key, item]) =>
+                  item.listId === id && item.checkedAt
+                    ? [key, { ...item, checkedAt: null, updatedAt: at }]
+                    : [key, item],
+                ),
+              ),
+            };
+          }),
+
+        addItem: (listId, draft) => {
+          const id = randomUUID();
+          const at = now();
+          const { items, categoryOverrides } = get();
+          const item: Item = {
+            id,
+            listId,
+            name: capitalize(draft.name.trim()),
+            quantity: draft.quantity ?? 1,
+            unit: draft.unit ?? 'unit',
+            note: draft.note?.trim() ?? '',
+            category: draft.category ?? categorize(draft.name, categoryOverrides),
+            dueOn: draft.dueOn ?? null,
+            checkedAt: null,
+            position: nextPosition(Object.values(items).filter((i) => i.listId === listId)),
+            prices: draft.prices ?? [null, null, null],
+            createdAt: at,
+            updatedAt: at,
+            deletedAt: null,
+          };
+          set((s) => ({
+            items: { ...s.items, [id]: item },
+            categoryOverrides: learnCategory(s.categoryOverrides, draft),
+          }));
+          return id;
+        },
+
+        updateItem: (id, patch) => {
+          patchItem(id, { ...patch, name: patch.name.trim() });
+          set((s) => ({ categoryOverrides: learnCategory(s.categoryOverrides, patch) }));
+        },
+        toggleItem: (id) => patchItem(id, { checkedAt: get().items[id]?.checkedAt ? null : now() }),
+        setItemDeleted: (id, deleted) => patchItem(id, { deletedAt: deleted ? now() : null }),
+      };
+    },
+    {
+      name: 'listahub:guest',
+      version: 1,
+      storage: createJSONStorage(() => deviceStorage),
+      partialize: ({ lists, items, categoryOverrides }): Data => ({ lists, items, categoryOverrides }),
+      merge: (saved, current) => ({ ...current, ...purgeDeleted({ ...EMPTY, ...(saved as Partial<Data>) }) }),
+    },
+  ),
+);
+
+/** Guarda o corredor só quando a escolha difere do palpite automático. */
+function learnCategory(overrides: Record<string, Category>, draft: ItemDraft): Record<string, Category> {
+  if (!draft.category || categorize(draft.name, overrides) === draft.category) return overrides;
+  return { ...overrides, [normalize(draft.name)]: draft.category };
+}

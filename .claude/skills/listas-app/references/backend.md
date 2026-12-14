@@ -1,0 +1,59 @@
+# Backend (Supabase)
+
+## Organização
+
+```
+supabase/
+  migrations/                 SQL versionado, nunca editado depois de aplicado
+  functions/delete-account/   Edge Function
+  tests/                      testes de permissão
+```
+
+Parta de `assets/schema.sql`. Toda mudança de banco é uma nova migração. Alterar pelo painel deixa o repositório desatualizado e o próximo ambiente quebrado.
+
+## Segurança
+
+A chave pública do Supabase vai dentro do app, então qualquer pessoa pode chamar a API. Quem protege os dados é o banco:
+
+- **RLS ativo em toda tabela** do schema `public`, com política por operação.
+- **Acesso via `private.is_list_member`**, função `security definer`. Consultar `list_members` direto na política causaria recursão. Compartilhar listas no futuro reaproveita a mesma regra.
+- **A leitura de `lists` também aceita `owner_id = auth.uid()`**. O vínculo do dono é criado por trigger depois da inserção; sem essa condição, o próprio `insert` falha ao devolver a linha.
+- **Permissão de `update` por coluna.** Impede trocar `owner_id`, mover item entre listas ou forjar `updated_at`.
+- **Sem `delete` para o cliente.** Exclusão é `deleted_at`.
+- **Linhas excluídas continuam visíveis nas políticas**, senão a exclusão não chega aos outros aparelhos. A interface é que filtra.
+- **A chave `service_role` só existe em Edge Functions.** Nunca em variável `EXPO_PUBLIC_*`, que vai para o pacote do app.
+
+Ao criar uma tabela: chave gerada no cliente, `updated_at` com trigger, índice em `(list_id, updated_at)`, RLS, `grant` explícito, teste com dois usuários.
+
+## Login
+
+- Código por e-mail, Google e Apple. Oferecer Google no iOS costuma exigir uma alternativa como a da Apple; confirme a regra vigente da loja.
+- Use o código digitado em vez do link mágico: o link abre outro navegador e perde a sessão do app.
+- Guarde a sessão em armazenamento seguro no celular. O `expo-secure-store` pode limitar o tamanho do valor, então teste com uma sessão real.
+
+## Edge Functions
+
+`delete-account` é exigida para publicar nas lojas:
+
+1. Identifique a pessoa pelo token da requisição, nunca por um id enviado no corpo.
+2. Apague o usuário com a API administrativa. As tabelas caem em cascata.
+3. Responda o mesmo resultado se for chamada de novo.
+4. Depois do sucesso, o app limpa os dados locais daquela conta.
+
+Regras gerais: validar a entrada, limitar tempo e repetição, devolver erro curto com código estável. O app traduz o código para português.
+
+## Privacidade
+
+Nomes de itens podem revelar saúde (Farmácia) e rotina. Não registre conteúdo de listas em logs, métricas ou relatórios de erro; use ids. Colete só o necessário e permita exportar e excluir.
+
+## Testes
+
+Com dois usuários, A e B, e um visitante sem sessão:
+
+- B não lê, altera nem insere nada nas listas de A, inclusive preços e supermercados.
+- Visitante não acessa nenhuma tabela.
+- A não consegue mudar `owner_id` nem `list_id`.
+- Repetir um `insert` não duplica.
+- Excluir a conta remove todas as linhas.
+
+O Supabase local precisa de Docker. Sem ele, rode no CI e diga isso no relato. Para conferir só SQL e RLS sem Docker, o PGlite serve, criando antes versões simples de `auth.users`, `auth.uid()` e dos papéis `anon` e `authenticated`.

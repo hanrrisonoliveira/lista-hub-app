@@ -1,0 +1,55 @@
+import { type Ref } from 'react';
+import { StyleSheet, TextInput, type TextInputInstance, type TextInputProps, View } from 'react-native';
+
+import { colors, fonts, radius, space } from './theme';
+import { Txt } from './Txt';
+
+type Props = TextInputProps & {
+  /** Rótulo visível. Sem ele, informe `accessibilityLabel`. */
+  label?: string;
+  error?: string | null;
+  prefix?: string;
+  ref?: Ref<TextInputInstance>;
+};
+
+export function Field({ label, error, prefix, style, ref, ...props }: Props) {
+  return (
+    <View style={styles.container}>
+      {label ? <Txt variant="support" style={styles.label}>{label}</Txt> : null}
+      <View style={[styles.box, error ? styles.boxError : null]}>
+        {prefix ? <Txt color={colors.textMuted}>{prefix}</Txt> : null}
+        <TextInput
+          ref={ref}
+          accessibilityLabel={label}
+          placeholderTextColor={colors.textMuted}
+          selectionColor={colors.brand}
+          {...props}
+          style={[styles.input, style]}
+        />
+      </View>
+      {error ? (
+        <Txt variant="support" color={colors.danger} accessibilityLiveRegion="polite">
+          {error}
+        </Txt>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { gap: space.xs },
+  label: { fontFamily: fonts.semibold },
+  box: {
+    minHeight: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    borderRadius: radius.control,
+    backgroundColor: colors.surface,
+  },
+  boxError: { borderColor: colors.danger, borderWidth: 2 },
+  input: { flex: 1, minHeight: 48, paddingVertical: 0, fontFamily: fonts.medium, fontSize: 17, color: colors.text },
+});

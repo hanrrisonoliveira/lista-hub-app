@@ -1,0 +1,77 @@
+import Storage from 'expo-sqlite/kv-store';
+
+import { itemsOf, missingSummary, pendingSections, searchItems } from '../lists/selectors';
+import { deviceStorage } from '../lists/storage';
+import { purgeDeleted, useAppStore } from '../lists/store';
+
+const store = () => useAppStore.getState();
+beforeEach(() => useAppStore.setState({ lists: {}, items: {}, categoryOverrides: {} }));
+
+test('cria listas com nomes únicos e reaproveita os supermercados', () => {
+  const first = store().createList('market');
+  store().setStoreNames(first, ['Extra', '  ', 'Assaí']);
+  const second = store().createList('market');
+  expect(store().lists[second].name).toBe('Mercado 2');
+  expect(store().lists[second].storeNames).toEqual(['Extra', 'Mercado 2', 'Assaí']);
+});
+
+test('marca, agrupa por corredor e resume o que falta', () => {
+  const id = store().createList('market');
+  for (const name of ['Leite', 'Banana', 'Tomate', 'Arroz']) store().addItem(id, { name });
+  const items = () => itemsOf(store().items, id);
+  expect(pendingSections(store().lists[id], items(), new Date()).map((s) => s.title)).toEqual([
+    'Hortifruti',
+    'Laticínios',
+    'Mercearia',
+  ]);
+  expect(missingSummary(items())).toBe('Faltam leite, banana, tomate e mais 1');
+  store().toggleItem(items()[0].id);
+  store().toggleItem(items()[3].id);
+  expect(missingSummary(items())).toBe('Faltam banana e tomate');
+  store().uncheckAll(id);
+  expect(items().every((i) => !i.checkedAt)).toBe(true);
+});
+
+test('excluir pode ser desfeito e some ao reabrir', () => {
+  const id = store().createList('home');
+  const item = store().addItem(id, { name: 'Lâmpada' });
+  store().setItemDeleted(item, true);
+  expect(itemsOf(store().items, id)).toHaveLength(0);
+  expect(purgeDeleted(store()).items).toEqual({});
+  store().setItemDeleted(item, false);
+  expect(itemsOf(store().items, id)).toHaveLength(1);
+});
+
+test('duplica com preços e sem marcações', () => {
+  const id = store().createList('market');
+  store().toggleItem(store().addItem(id, { name: 'Café', quantity: 2, prices: [100, 200, 300] }));
+  const copy = store().duplicateList(id)!;
+  const [item] = itemsOf(store().items, copy);
+  expect(item).toMatchObject({ name: 'Café', quantity: 2, prices: [100, 200, 300], checkedAt: null });
+  expect(store().lists[copy].name).toBe('Mercado 2');
+  store().setStoreNames(copy, ['X', 'Y', 'Z']);
+  expect(store().lists[id].storeNames[0]).toBe('Mercado 1');
+});
+
+test('aprende o corredor corrigido', () => {
+  const id = store().createList('market');
+  store().addItem(id, { name: 'Pilha', category: 'cleaning' });
+  const next = store().addItem(id, { name: 'pilha' });
+  expect(store().items[next].category).toBe('cleaning');
+});
+
+test('busca sem acento e ignora listas arquivadas', () => {
+  const id = store().createList('home');
+  store().addItem(id, { name: 'Lâmpada' });
+  expect(searchItems(store().lists, store().items, 'lampada')).toHaveLength(1);
+  store().setListArchived(id, true);
+  expect(searchItems(store().lists, store().items, 'lampada')).toHaveLength(0);
+});
+
+test('grava no aparelho e preserva dados ilegíveis', () => {
+  store().createList('tasks');
+  expect(Storage.getItemSync('listahub:guest')).toContain('Tarefas');
+  Storage.setItemSync('x', '{quebrado');
+  expect(deviceStorage.getItem('x')).toBeNull();
+  expect(Storage.getItemSync('x:corrupted')).toBe('{quebrado');
+});
