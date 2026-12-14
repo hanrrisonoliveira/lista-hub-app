@@ -10,10 +10,13 @@ import { showUndo } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
 
 import { parsePastedItems } from '../items/parsePastedItems';
+import { reorderableDays } from '../items/reorder';
+import { ReorderTasks } from '../items/ReorderTasks';
 import { itemAmount } from '../items/units';
 import { openList } from './openList';
 import { useAppStore } from './store';
 import type { List } from './types';
+import { useToday } from './useToday';
 
 /** Por onde o painel começa. `text` devolve ao campo o que tinha sido colado. */
 export type ListMenuStart = { mode: 'options' | 'rename' } | { mode: 'paste'; text: string };
@@ -28,7 +31,13 @@ type Props = {
 };
 
 export function ListMenu({ list, start, onClose, onLeave, onPasteUndone }: Props) {
-  const [mode, setMode] = useState(start.mode);
+  const [mode, setMode] = useState<ListMenuStart['mode'] | 'reorder'>(start.mode);
+  const today = useToday();
+  const [days] = useState(() =>
+    list.type === 'tasks'
+      ? reorderableDays(Object.values(useAppStore.getState().items).filter((i) => i.listId === list.id))
+      : [],
+  );
   const [name, setName] = useState(start.mode === 'rename' ? '' : list.name);
   const [pasted, setPasted] = useState(start.mode === 'paste' ? start.text : '');
   const actions = useAppStore.getState();
@@ -36,7 +45,7 @@ export function ListMenu({ list, start, onClose, onLeave, onPasteUndone }: Props
     Object.values(s.items).some((i) => i.listId === list.id && i.checkedAt && !i.deletedAt),
   );
 
-  // Os três modos devolvem o mesmo `Sheet`, que troca de conteúdo sem fechar e abrir de novo.
+  // Os modos devolvem o mesmo `Sheet`, que troca de conteúdo sem fechar e abrir de novo.
   if (mode === 'rename') {
     const save = () => {
       actions.renameList(list.id, name);
@@ -134,10 +143,26 @@ export function ListMenu({ list, start, onClose, onLeave, onPasteUndone }: Props
     );
   }
 
+  if (mode === 'reorder') {
+    const theme = listColors[list.type];
+    return (
+      <Sheet
+        title="Mudar a ordem"
+        onClose={onClose}
+        scrolls={false}
+        footer={<Button label="Pronto" onPress={onClose} background={theme.solid} color={theme.onSolid} />}>
+        <ReorderTasks days={days} today={today} />
+      </Sheet>
+    );
+  }
+
   return (
     <Sheet title={list.name} onClose={onClose}>
       <View>
         <Option icon="clipboard-text-outline" label="Colar vários itens" onPress={() => setMode('paste')} />
+        {days.length > 0 ? (
+          <Option icon="swap-vertical" label="Mudar a ordem" onPress={() => setMode('reorder')} />
+        ) : null}
         <Option icon="pencil-outline" label="Mudar o nome" onPress={() => setMode('rename')} />
         {hasChecked ? (
           <Option

@@ -20,3 +20,4 @@ jest.mock('react-native-reanimated/src/css/native/proxy', () => ({
   ...jest.requireActual('react-native-reanimated/src/css/native/proxy'),
   setCSSEventHandler: () => {},
 }));
+require('react-native-gesture-handler/jestSetup');

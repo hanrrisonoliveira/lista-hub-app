@@ -64,6 +64,7 @@ Valores em reais usam `R$ 1.234,50`.
 - **Opções da lista:** o mesmo painel (`ListMenu`) abre pelos 3 pontinhos, dentro da lista, e ao segurar o cartão no Início, com vibração leve. Mantenha os dois: segurar é um gesto escondido.
 - **Colar vários itens:** nas opções da lista e na lista vazia. Um item por linha (`parsePastedItems`), com prévia antes de adicionar, que rola separada do texto para comparar, e "Desfazer" depois, que retira os itens e reabre o painel com o texto colado.
 - **Finalizadas:** botão de texto "Mostrar finalizadas (3)" no fim do Início, recolhido ao abrir; mostra os mesmos cartões de lista.
+- **Mudar a ordem** (`ReorderTasks`): só em Tarefas, nas opções da lista, quando há duas ou mais para o mesmo dia ou sem data. Arrasta pela alça, rola sozinho perto da borda e grava ao soltar; "Pronto" só fecha. O leitor de tela move pelas ações da alça.
 - **Topo da lista:** `solid`, cantos inferiores de 24. Voltar, nome, "3 de 9", mais opções, barra de progresso. No Mercado, também os 3 totais e a conclusão. Com letra acima de 1,2 (`LARGE_TEXT`), os totais rolam com a lista e ficam um por linha, com o nome à esquerda e o valor à direita.
 - **Botões "Faltam" e "No carrinho"** (`ItemTabs`): fixos abaixo do cabeçalho, só com algo marcado; fora do Mercado o segundo é "Concluídos". Substituem o "3 de 9". Marcados vão do mais recente para o mais antigo, e trocar de botão mantém a rolagem de "Faltam".
 - **Linha do item no Mercado:** marcador redondo, nome, quantidade e 3 preços. Nome longo de supermercado é cortado com reticências.
