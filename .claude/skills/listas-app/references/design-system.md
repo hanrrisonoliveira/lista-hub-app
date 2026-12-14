@@ -55,7 +55,7 @@ Valores em reais usam `R$ 1.234,50`.
 - Cantos: 10 (preço), 12 (ícone, campo), 14 (botão), 16 (cartão), 20 (destaque), 24 (topo e formulário).
 - Sem sombra nem degradê; a separação vem do fundo.
 - Ícones de linha, 24 px, traço 2. Sem emoji.
-- Animação curta (até 350 ms) ao marcar e na barra de progresso, desligada com redução de movimento.
+- Animação curta (até 350 ms) ao marcar, na barra de progresso e ao trocar de aba (`shift`: desliza um pouco e aparece), desligada com redução de movimento.
 
 ## Componentes
 
