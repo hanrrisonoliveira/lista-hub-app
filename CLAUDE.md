@@ -33,4 +33,8 @@ Em 13/12/2026:
 
 Em 14/12/2026, no emulador: com letra grande, os totais mostram um mercado por linha, com o nome inteiro.
 
+Também em 14/12/2026, no emulador Android 17: adição rápida, sugestões, colagem com "Desfazer", opções ao segurar, finalizadas, arquivar, excluir e restaurar, troca de abas e o painel de colar com letra 1,5. Tudo passou. O texto selecionado estava ilegível no Android e foi corrigido em `src/ui/selection.ts`.
+
+Se o emulador ligar e ficar "offline", o estado salvo travou: abra com `emulator -avd <nome> -no-snapshot`, que não apaga os dados.
+
 Falta testar em um Android de verdade e ver a letra grande no iPhone. No tamanho máximo, os nomes dos mercados ainda são cortados nos preços de cada item.

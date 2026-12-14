@@ -1,6 +1,7 @@
 import { type Ref } from 'react';
 import { StyleSheet, TextInput, type TextInputInstance, type TextInputProps, View } from 'react-native';
 
+import { selectionProps } from './selection';
 import { colors, fonts, radius, space } from './theme';
 import { Txt } from './Txt';
 
@@ -22,7 +23,7 @@ export function Field({ label, error, prefix, style, ref, ...props }: Props) {
           ref={ref}
           accessibilityLabel={label}
           placeholderTextColor={colors.textMuted}
-          selectionColor={colors.brand}
+          {...selectionProps}
           {...props}
           style={[styles.input, props.multiline && styles.multiline, style]}
         />

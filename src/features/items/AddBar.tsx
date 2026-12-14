@@ -2,6 +2,7 @@ import { type Ref, useMemo, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, type TextInputInstance, View } from 'react-native';
 
 import { IconButton } from '@/ui/Button';
+import { selectionProps } from '@/ui/selection';
 import { colors, fonts, listColors, radius, space } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
 
@@ -65,7 +66,7 @@ export function AddBar({ list, onSubmit, onPick, ref }: Props) {
           accessibilityLabel={type === 'tasks' ? 'Adicionar tarefa' : 'Adicionar item'}
           placeholder={ADD_PLACEHOLDERS[type]}
           placeholderTextColor={colors.textMuted}
-          selectionColor={colors.brand}
+          {...selectionProps}
           style={styles.input}
         />
         <IconButton icon="plus" label="Adicionar" background={theme.solid} color={theme.onSolid} onPress={submit} />
