@@ -42,9 +42,38 @@ test('compra completa: cria a lista, informa preços, vê onde compensa e marca'
   expect(screen.getByText(/compensa/i)).toBeTruthy();
 
   await fireEvent.press(screen.getByRole('checkbox', { name: /^Leite/ }));
-  expect(screen.getByText('1 de 2')).toBeTruthy();
   expect(screen.getByText(/R\$\s30,00/)).toBeTruthy();
-  expect(screen.getByText('Mostrar concluídos (1)')).toBeTruthy();
+  expect(screen.queryByRole('checkbox', { name: /^Leite/ })).toBeNull();
+  expect(screen.getByRole('tab', { name: 'Faltam (1)', selected: true })).toBeTruthy();
+
+  await fireEvent.press(screen.getByRole('tab', { name: 'No carrinho (1)' }));
+  expect(screen.getByRole('checkbox', { name: /^Leite/ })).toBeTruthy();
+  expect(screen.queryByRole('checkbox', { name: /^Arroz/ })).toBeNull();
+
+  // Item novo volta para "Faltam".
+  await addProduct('café', ['1,00', '1,00', '1,00']);
+  expect(screen.getByRole('tab', { name: 'Faltam (2)', selected: true })).toBeTruthy();
+
+  // Sem nada marcado, os botões somem.
+  await fireEvent.press(screen.getByRole('tab', { name: 'No carrinho (1)' }));
+  await fireEvent.press(screen.getByRole('checkbox', { name: /^Leite/ }));
+  expect(screen.queryByRole('tab', { name: /^Faltam/ })).toBeNull();
+  expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+});
+
+test('os marcados aparecem do mais recente para o mais antigo', async () => {
+  await press('Tarefas. Organiza por data');
+  for (const name of ['Um', 'Dois', 'Três']) {
+    await type('Adicionar tarefa', name);
+    await press('Adicionar');
+  }
+  for (const name of ['Dois', 'Três', 'Um']) {
+    await act(async () => jest.advanceTimersByTime(1000));
+    await fireEvent.press(screen.getByRole('checkbox', { name }));
+  }
+  expect(screen.getByText('Tudo pronto!')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Concluídos (3)' }));
+  expect(screen.getAllByRole('checkbox').map((c) => c.props.accessibilityLabel)).toEqual(['Um', 'Três', 'Dois']);
 });
 
 test('troca o nome do supermercado e recusa preço inválido', async () => {
@@ -339,5 +368,5 @@ test('desmarcar tudo pode ser desfeito', async () => {
   await press('Desmarcar tudo');
   expect(screen.getByText('0 de 1')).toBeTruthy();
   await press('Desfazer');
-  expect(screen.getByText('1 de 1')).toBeTruthy();
+  expect(screen.getByRole('tab', { name: 'Concluídos (1)' })).toBeTruthy();
 });
