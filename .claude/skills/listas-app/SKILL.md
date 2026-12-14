@@ -27,7 +27,7 @@ Protótipo aprovado (privado): https://claude.ai/artifact/Y97Vigwvbica9a61x52UUi
 
 ## Estado atual
 
-Fases 1 e 2, **só Android e iOS**: app completo com os dados no aparelho. Da fase 3, já funcionam o login opcional por código no e-mail, a sincronização, sair e excluir a conta, testados com o Supabase local (Docker). Ainda não há projeto na nuvem, então uma versão sem servidor configurado não mostra nada de conta. Web e login com Google e Apple ainda serão feitos; não crie botões ou telas que ainda não funcionam.
+Fases 1 e 2, **só Android e iOS**: app completo com os dados no aparelho. Da fase 3, já funcionam o login opcional por código no e-mail, a sincronização, sair e excluir a conta, testados com o Supabase local (Docker). O projeto na nuvem (`lista-hub-app`, em São Paulo) já tem as tabelas e a função de excluir conta, mas o app ainda não aponta para ele. Uma versão sem servidor configurado não mostra nada de conta. Web e login com Google e Apple ainda serão feitos; não crie botões ou telas que ainda não funcionam.
 
 ## Decisões do produto
 

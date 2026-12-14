@@ -12,7 +12,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 |---|---|
 | 1. Base do projeto | Pronta |
 | 2. Listas no celular | Quase pronta: falta testar em um Android de verdade e decidir os extras |
-| 3. Conta e nuvem | Iniciada: login por e-mail e sincronização prontos no app e testados com o servidor do computador; faltam o serviço na nuvem e os logins do Google e da Apple |
+| 3. Conta e nuvem | Iniciada: login por e-mail e sincronização prontos no app e testados com o servidor do computador; banco na nuvem criado; faltam o envio de e-mails, ligar o app à nuvem e os logins do Google e da Apple |
 | 4. Publicação nas lojas | Não iniciada |
 | Versão web | Adiada: o início é só para celular |
 | 5. Compartilhar listas | Depois do lançamento |
@@ -21,6 +21,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 ## Decisões tomadas
 
 - O app funciona sem conta e sem internet. O login servirá para salvar e sincronizar.
+- O lançamento nas lojas será já com o login (decidido em 14/12/2026).
 - Os preços são digitados pela pessoa, em 3 supermercados por lista, com nomes editáveis.
 - O total inclui os itens já marcados, para o resultado não mudar no meio da compra.
 - Só entra na soma o produto com os 3 preços. O app avisa quantos ficaram de fora.
@@ -78,7 +79,8 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 ## Fase 3: conta e nuvem
 
 - [x] Tabelas e regras de segurança, testadas no Supabase local com Docker
-- [ ] Criar o projeto no Supabase e aplicar as tabelas na nuvem
+- [x] Criar o projeto no Supabase (`lista-hub-app`, São Paulo) e aplicar as tabelas na nuvem, conferidas com contas de teste em 14/12/2026
+- [ ] Ligar o app à nuvem
 - [x] Tabela para os corredores escolhidos pela pessoa acompanharem a conta
 - [x] Login por código no e-mail: servidor pronto e testado no computador
 - [x] Limpeza automática no servidor, 90 dias após a exclusão
@@ -88,13 +90,13 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [x] Conta no Perfil: situação da sincronização, sair e excluir conta
 - [x] Testar o login no iPhone, pelo Expo Go
 - [ ] Login com Google e Apple
-- [ ] Serviço de envio de e-mails para a nuvem
+- [ ] Serviço de envio de e-mails para a nuvem. Sem ele, o plano gratuito não aceita o nosso modelo, e o e-mail padrão não traz o código
 - [x] Motor da sincronização, testado com dois celulares simulados e quedas de internet
 - [x] Levar para a conta as listas criadas antes do login (no motor)
 - [x] Ligar a sincronização ao app, junto com a tela de login
 - [x] Testes garantindo que uma pessoa não acessa as listas de outra
 
-**Depende do dono:** projeto no Supabase, credenciais de login do Google e conta Apple Developer para o login da Apple.
+**Depende do dono:** domínio e serviço de envio de e-mails, credenciais de login do Google e conta Apple Developer para o login da Apple.
 
 ## Fase 4: publicação nas lojas
 
@@ -138,6 +140,6 @@ Ordem de preferência das fontes: APIs oficiais, parcerias com redes, leitura de
 ## Próximos passos sugeridos
 
 1. Testar em um Android de verdade.
-2. Criar o projeto no Supabase e o serviço de envio de e-mails.
+2. Escolher o domínio e o serviço de envio de e-mails e ligar o app à nuvem.
 
 Os detalhes técnicos ficam em [`.claude/skills/listas-app`](.claude/skills/listas-app/SKILL.md).

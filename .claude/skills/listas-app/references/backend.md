@@ -51,8 +51,9 @@ Ao criar uma tabela: chave gerada no cliente, `updated_at` com trigger, índice 
 - Código por e-mail, Google e Apple. Oferecer Google no iOS costuma exigir uma alternativa como a da Apple; confirme a regra vigente da loja.
 - Use o código digitado em vez do link mágico: o link abre outro navegador e perde a sessão do app.
 - **E-mail:** `signInWithOtp({ email })` e depois `verifyOtp({ email, token, type: 'email' })`. O código tem 6 dígitos e vale 10 minutos. O primeiro acesso usa o modelo `confirmation`, e os seguintes, `magic_link`; os dois apontam para `templates/code.html`.
-- Na nuvem, configure os dois modelos e um serviço de envio (SMTP) próprio: o embutido do Supabase é só para testes.
-- O app libera o reenvio após 30 segundos. Na nuvem, ajuste o intervalo mínimo entre e-mails (`max_frequency`) para 30 segundos ou menos; senão o reenvio é recusado.
+- Na nuvem, falta o serviço de envio (SMTP) próprio. O plano gratuito recusa os dois modelos sem ele, e o modelo padrão só traz um link, que o app não usa.
+- Não envie o `config.jsonc` inteiro com `config push`: ele tem endereços e limites que só servem no computador. Envie só os ajustes necessários, de uma pasta à parte com `--workdir`, e veja antes com `config diff`.
+- O app libera o reenvio após 30 segundos. Na nuvem, o intervalo mínimo entre e-mails (`max_frequency`) está em 30 segundos; um valor maior recusaria o reenvio.
 - **Servidor** (`src/utils/supabase-config.ts`): `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_KEY`, com a chave publicável. Sem as duas, em desenvolvimento, usa o Supabase local no computador que serve o app (porta 54321); fora dele, `supabase` é `null` e nada de conta aparece.
 - **Sessão** (`src/utils/session-storage.ts`): no `expo-secure-store`, em partes de até 2.000 bytes. O índice fica nos dados comuns, para uma reinstalação no iPhone não reabrir a conta antiga.
 - O acesso só é renovado com o app na tela.
