@@ -1,5 +1,17 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from './Button';
@@ -31,11 +43,33 @@ function useIosKeyboardOpen() {
   return open;
 }
 
+/**
+ * Sobe o painel a partir da própria altura.
+ * Sem useNativeDriver de propósito: o teclado redesenha o painel durante a subida e, com a animação nativa,
+ * esse redesenho podia devolvê-lo ao ponto de partida, deixando só o fundo escuro na tela.
+ */
+function useSlideUp() {
+  const reducedMotion = useReducedMotion();
+  const [progress] = useState(() => new Animated.Value(reducedMotion ? 1 : 0));
+  useEffect(() => {
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      duration: 280,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [progress]);
+  return progress.interpolate({ inputRange: [0, 1], outputRange: ['100%', '0%'] });
+}
+
 /** Painel que sobe de baixo. Monte só quando estiver aberto. */
 export function Sheet({ title, onClose, children, footer, dirty = false }: Props) {
   const insets = useSafeAreaInsets();
   // O teclado já cobre a área da barra de início; somá-la deixaria um vão abaixo do botão.
   const paddingBottom = useIosKeyboardOpen() ? space.md : insets.bottom + space.lg;
+  const translateY = useSlideUp();
   useEffect(() => holdToast(), []);
 
   const pressOutside = () => {
@@ -44,14 +78,15 @@ export function Sheet({ title, onClose, children, footer, dirty = false }: Props
   };
 
   return (
-    <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+    // "fade" escurece o fundo no lugar; com "slide" ele subiria junto com o painel, como um bloco.
+    <Modal transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       {/* No Android a janela do Modal já encolhe com o teclado; somar o padding esconderia os campos. */}
       <KeyboardAvoidingView behavior="padding" enabled={Platform.OS === 'ios'} style={styles.fill}>
         <Pressable style={styles.scrim} onPress={pressOutside} accessible={false} />
-        <View
+        <Animated.View
           testID="sheet"
           accessibilityViewIsModal
-          style={[styles.sheet, { marginTop: insets.top + space.lg, paddingBottom }]}>
+          style={[styles.sheet, { marginTop: insets.top + space.lg, paddingBottom, transform: [{ translateY }] }]}>
           <View style={styles.header}>
             <Txt variant="cardTitle" accessibilityRole="header" style={styles.title}>
               {title}
@@ -66,7 +101,7 @@ export function Sheet({ title, onClose, children, footer, dirty = false }: Props
             {children}
           </ScrollView>
           {footer}
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );
