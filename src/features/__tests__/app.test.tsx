@@ -107,3 +107,38 @@ test('aba Preços mostra o total e a tabela', async () => {
   expect(screen.getByText('30,00')).toBeTruthy();
   expect(screen.getByText(/comprando cada item onde é mais barato, o total seria R\$\s29,00/i)).toBeTruthy();
 });
+
+test('cancelar o formulário mantém o texto digitado; salvar limpa', async () => {
+  await press('Mercado. Compara 3 mercados');
+  await type('Adicionar item', '3 detergente');
+  await press('Adicionar');
+  expect(screen.getByText('Corredor: Limpeza')).toBeTruthy();
+  await press('Fechar');
+  expect(screen.getByLabelText('Adicionar item')).toHaveDisplayValue('3 detergente');
+
+  await press('Adicionar');
+  await press('Adicionar à lista');
+  expect(screen.getByLabelText('Adicionar item')).toHaveDisplayValue('');
+});
+
+test('Concluído com o campo vazio não abre o formulário', async () => {
+  await press('Mercado. Compara 3 mercados');
+  await fireEvent(screen.getByLabelText('Adicionar item'), 'submitEditing');
+  expect(screen.queryByText('Adicionar à lista')).toBeNull();
+});
+
+test('desmarcar tudo pode ser desfeito', async () => {
+  await press('Tarefas. Organiza por data');
+  await type('Adicionar tarefa', 'varrer');
+  await press('Adicionar');
+  await press('Opções da lista');
+  expect(screen.queryByRole('button', { name: 'Desmarcar tudo' })).toBeNull();
+  await press('Fechar');
+
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Varrer' }));
+  await press('Opções da lista');
+  await press('Desmarcar tudo');
+  expect(screen.getByText('0 de 1')).toBeTruthy();
+  await press('Desfazer');
+  expect(screen.getByText('1 de 1')).toBeTruthy();
+});

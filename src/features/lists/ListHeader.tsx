@@ -9,9 +9,9 @@ import { Txt } from '@/ui/Txt';
 import { StoreTotals } from '../prices/StoreTotals';
 import type { Item, List } from './types';
 
-type Props = { list: List; items: Item[]; onBack: () => void; onMenu: () => void };
+type Props = { list: List; items: Item[]; showTotals: boolean; onBack: () => void; onMenu: () => void };
 
-export function ListHeader({ list, items, onBack, onMenu }: Props) {
+export function ListHeader({ list, items, showTotals, onBack, onMenu }: Props) {
   const insets = useSafeAreaInsets();
   const theme = listColors[list.type];
   const done = items.filter((i) => i.checkedAt).length;
@@ -33,7 +33,7 @@ export function ListHeader({ list, items, onBack, onMenu }: Props) {
       {items.length > 0 ? (
         <ProgressBar value={done / items.length} color={theme.onSolid} track={theme.dark} />
       ) : null}
-      {list.type === 'market' && items.length > 0 ? <StoreTotals list={list} items={items} /> : null}
+      {showTotals ? <StoreTotals list={list} items={items} /> : null}
     </View>
   );
 }

@@ -1,20 +1,35 @@
-import { type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { type ReactNode, useEffect } from 'react';
+import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from './Button';
 import { colors, radius, space } from './theme';
+import { holdToast } from './Toast';
 import { Txt } from './Txt';
 
-type Props = { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode };
+type Props = {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+  /** Com alterações não salvas, tocar fora não fecha o painel. */
+  dirty?: boolean;
+};
 
 /** Painel que sobe de baixo. Monte só quando estiver aberto. */
-export function Sheet({ title, onClose, children, footer }: Props) {
+export function Sheet({ title, onClose, children, footer, dirty = false }: Props) {
   const insets = useSafeAreaInsets();
+  useEffect(() => holdToast(), []);
+
+  const pressOutside = () => {
+    if (Keyboard.isVisible()) Keyboard.dismiss();
+    else if (!dirty) onClose();
+  };
+
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-        <Pressable style={styles.scrim} onPress={onClose} accessible={false} />
+        <Pressable style={styles.scrim} onPress={pressOutside} accessible={false} />
         <View
           accessibilityViewIsModal
           style={[styles.sheet, { marginTop: insets.top + space.lg, paddingBottom: insets.bottom + space.lg }]}>

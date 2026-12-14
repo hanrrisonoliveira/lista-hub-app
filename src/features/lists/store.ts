@@ -22,7 +22,8 @@ type Actions = {
   setListArchived: (id: string, archived: boolean) => void;
   setListDeleted: (id: string, deleted: boolean) => void;
   duplicateList: (id: string) => string | null;
-  uncheckAll: (id: string) => void;
+  /** Desmarca tudo e devolve a função que desfaz. */
+  uncheckAll: (id: string) => () => void;
   addItem: (listId: string, draft: ItemDraft) => string;
   updateItem: (id: string, patch: ItemDraft) => void;
   toggleItem: (id: string) => void;
@@ -126,19 +127,17 @@ export const useAppStore = create<AppStore>()(
           return copyId;
         },
 
-        uncheckAll: (id) =>
-          set((s) => {
-            const at = now();
-            return {
-              items: Object.fromEntries(
-                Object.entries(s.items).map(([key, item]) =>
-                  item.listId === id && item.checkedAt
-                    ? [key, { ...item, checkedAt: null, updatedAt: at }]
-                    : [key, item],
-                ),
-              ),
-            };
-          }),
+        uncheckAll: (id) => {
+          const checked = Object.values(get().items).filter((i) => i.listId === id && i.checkedAt && !i.deletedAt);
+          const setChecked = (value: (item: Item) => string | null) =>
+            set((s) => {
+              const at = now();
+              const changed = checked.map((i) => [i.id, { ...s.items[i.id], checkedAt: value(i), updatedAt: at }]);
+              return { items: { ...s.items, ...Object.fromEntries(changed) } };
+            });
+          setChecked(() => null);
+          return () => setChecked((item) => item.checkedAt);
+        },
 
         addItem: (listId, draft) => {
           const id = randomUUID();

@@ -11,6 +11,7 @@ const BAR_HEIGHT = 60;
 
 const tab = (title: string, icon: IconName, activeIcon: IconName) => ({
   title,
+  tabBarAccessibilityLabel: title,
   tabBarIcon: ({ focused, color }: { focused: boolean; color: unknown }) => (
     <Icon name={focused ? activeIcon : icon} color={color as string} />
   ),
@@ -27,6 +28,7 @@ export default function TabsLayout() {
           tabBarHideOnKeyboard: true,
           tabBarActiveTintColor: colors.brand,
           tabBarInactiveTintColor: colors.textMuted,
+          tabBarAllowFontScaling: false,
           tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 12 },
           tabBarStyle: {
             height: BAR_HEIGHT + insets.bottom,

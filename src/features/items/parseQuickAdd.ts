@@ -4,7 +4,7 @@ import { parseQuantity, type Unit } from './units';
 export type QuickAdd = { name: string; quantity: number; unit: Unit };
 
 const PATTERN =
-  /^(\d+(?:[.,]\d+)?)\s*(kg|quilos?|g|gramas?|ml|l|litros?|un|unidades?|d[uú]zias?|pacotes?|pct)?\s+(?:de\s+)?(.+)$/i;
+  /^(\d+(?:[.,]\d+)?)\s*(kg|quilos?|g|gramas?|mg|mcg|ml|l|litros?|un|unidades?|d[uú]zias?|pacotes?|pct)?\s+(?:de\s+)?(.+)$/i;
 
 function toUnit(word: string): Unit {
   if (/^(kg|quilo)/.test(word)) return 'kg';
@@ -14,7 +14,7 @@ function toUnit(word: string): Unit {
   return 'unit';
 }
 
-/** "2 kg de batata" → Batata, 2, kg. Gramas e ml ficam no nome: são a embalagem. */
+/** "2 kg de batata" → Batata, 2, kg. Gramas, mg e ml ficam no nome: são a embalagem. */
 export function parseQuickAdd(text: string): QuickAdd {
   const clean = text.replace(/\s+/g, ' ').trim();
   const match = PATTERN.exec(clean);
@@ -23,8 +23,8 @@ export function parseQuickAdd(text: string): QuickAdd {
 
   const word = normalize(match[2] ?? '');
   const name = capitalize(match[3]);
-  if (/^(g|ml)/.test(word)) {
-    return { name: `${name} ${match[1]} ${word === 'ml' ? 'ml' : 'g'}`, quantity: 1, unit: 'unit' };
+  if (/^(g|ml|mg|mcg)/.test(word)) {
+    return { name: `${name} ${match[1]} ${word.startsWith('g') ? 'g' : word}`, quantity: 1, unit: 'unit' };
   }
   return { name, quantity, unit: toUnit(word) };
 }

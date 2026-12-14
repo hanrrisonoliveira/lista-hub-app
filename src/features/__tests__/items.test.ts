@@ -9,6 +9,7 @@ test.each([
   ['2 kg de batata', 'Batata', 2, 'kg'],
   ['1,5 kg carne', 'Carne', 1.5, 'kg'],
   ['500g queijo prato', 'Queijo prato 500 g', 1, 'unit'],
+  ['500 mg de paracetamol', 'Paracetamol 500 mg', 1, 'unit'],
   ['350 ml de água', 'Água 350 ml', 1, 'unit'],
   ['2 litros de leite', 'Leite', 2, 'liter'],
   ['2 dúzias de ovos', 'Ovos', 2, 'dozen'],

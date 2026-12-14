@@ -1,5 +1,5 @@
 import { type Ref, useState } from 'react';
-import { StyleSheet, TextInput, type TextInputInstance, View } from 'react-native';
+import { Keyboard, StyleSheet, TextInput, type TextInputInstance, View } from 'react-native';
 
 import { IconButton } from '@/ui/Button';
 import { colors, fonts, listColors, radius, space } from '@/ui/theme';
@@ -7,16 +7,18 @@ import { colors, fonts, listColors, radius, space } from '@/ui/theme';
 import { ADD_PLACEHOLDERS } from '../lists/templates';
 import type { ListType } from '../lists/types';
 
-type Props = { type: ListType; onSubmit: (text: string) => void; ref?: Ref<TextInputInstance> };
+type Props = {
+  type: ListType;
+  /** Chame `clear` quando o item for salvo; até lá o texto continua no campo. */
+  onSubmit: (text: string, clear: () => void) => void;
+  ref?: Ref<TextInputInstance>;
+};
 
 export function AddBar({ type, onSubmit, ref }: Props) {
   const [text, setText] = useState('');
   const theme = listColors[type];
 
-  const submit = () => {
-    onSubmit(text.trim());
-    setText('');
-  };
+  const submit = () => onSubmit(text.trim(), () => setText(''));
 
   return (
     <View style={styles.bar}>
@@ -25,7 +27,7 @@ export function AddBar({ type, onSubmit, ref }: Props) {
           ref={ref}
           value={text}
           onChangeText={setText}
-          onSubmitEditing={submit}
+          onSubmitEditing={() => (text.trim() ? submit() : Keyboard.dismiss())}
           submitBehavior="submit"
           returnKeyType="done"
           maxLength={120}
@@ -53,5 +55,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     backgroundColor: colors.surface,
   },
-  input: { flex: 1, height: 48, paddingVertical: 0, fontFamily: fonts.medium, fontSize: 18, color: colors.text },
+  input: { flex: 1, minHeight: 48, paddingVertical: 0, fontFamily: fonts.medium, fontSize: 18, color: colors.text },
 });

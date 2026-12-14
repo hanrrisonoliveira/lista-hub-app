@@ -50,15 +50,20 @@ export function ItemForm({ list, source, onClose, onSaved }: Props) {
   const [dueOn, setDueOn] = useState(item?.dueOn ?? null);
   const [submitted, setSubmitted] = useState(false);
 
+  const snapshot = JSON.stringify([name, quantity, unit, stores, prices, chosenCategory, note, dueOn]);
+  const [untouched] = useState(snapshot);
+
   const category = chosenCategory ?? categorize(name, overrides);
   const parsedQuantity = parseQuantity(quantity);
   const parsedPrices = prices.map(parseMoney);
   const nameError = submitted && !name.trim() ? 'Informe o nome.' : null;
   const quantityError = submitted && parsedQuantity === null ? 'Use um número maior que zero.' : null;
 
+  const invalid = !name.trim() || parsedQuantity === null || parsedPrices.some((p) => !p.ok);
+
   const save = () => {
     setSubmitted(true);
-    if (!name.trim() || parsedQuantity === null || parsedPrices.some((p) => !p.ok)) return;
+    if (invalid) return;
 
     const draft = {
       name,
@@ -90,13 +95,21 @@ export function ItemForm({ list, source, onClose, onSaved }: Props) {
     <Sheet
       title={title}
       onClose={onClose}
+      dirty={snapshot !== untouched}
       footer={
-        <Button
-          label={item ? 'Salvar' : 'Adicionar à lista'}
-          onPress={save}
-          background={theme.solid}
-          color={theme.onSolid}
-        />
+        <View style={styles.group}>
+          {submitted && invalid ? (
+            <Txt variant="support" color={colors.danger} accessibilityLiveRegion="polite">
+              Confira os campos marcados em vermelho.
+            </Txt>
+          ) : null}
+          <Button
+            label={item ? 'Salvar' : 'Adicionar à lista'}
+            onPress={save}
+            background={theme.solid}
+            color={theme.onSolid}
+          />
+        </View>
       }>
       <Field
         label={isTask ? 'Tarefa' : isMarket ? 'Produto' : 'Item'}
@@ -156,7 +169,7 @@ export function ItemForm({ list, source, onClose, onSaved }: Props) {
 
       {isMarket ? (
         <View style={styles.group}>
-          <Txt variant="strong">Corredor</Txt>
+          <Txt variant="strong">{`Corredor: ${CATEGORY_LABELS[category]}`}</Txt>
           <Chips label="Corredor" options={CATEGORY_OPTIONS} selected={category} onSelect={setChosenCategory} />
         </View>
       ) : null}

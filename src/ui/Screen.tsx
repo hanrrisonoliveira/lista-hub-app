@@ -12,6 +12,8 @@ export function Screen({ title, children }: { title: string; children: ReactNode
     <ScrollView
       style={styles.screen}
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      automaticallyAdjustKeyboardInsets
       contentContainerStyle={[styles.content, { paddingTop: insets.top + space.lg }]}>
       <Txt variant="tabTitle" accessibilityRole="header" style={styles.title}>
         {title}

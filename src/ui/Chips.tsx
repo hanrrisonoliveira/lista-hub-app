@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { useRef } from 'react';
+import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet } from 'react-native';
 
 import { colors, fonts, space } from './theme';
 import { Txt } from './Txt';
@@ -13,8 +14,11 @@ type Props<T extends string> = {
 
 /** Escolha única em linha rolável. */
 export function Chips<T extends string>({ options, selected, onSelect, color = colors.brand, label }: Props<T>) {
+  const scroll = useRef<ScrollViewInstance>(null);
+  const placed = useRef(false);
   return (
     <ScrollView
+      ref={scroll}
       horizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
@@ -28,6 +32,12 @@ export function Chips<T extends string>({ options, selected, onSelect, color = c
           <Pressable
             key={option.value}
             onPress={() => onSelect(option.value)}
+            onLayout={(e) => {
+              // Só na abertura: deixa a opção escolhida à vista.
+              if (!active || placed.current) return;
+              placed.current = true;
+              scroll.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 48), animated: false });
+            }}
             accessibilityRole="radio"
             accessibilityState={{ checked: active }}
             style={[styles.chip, active && { backgroundColor: color, borderColor: color }]}>

@@ -19,6 +19,9 @@ export function ListMenu({ list, startRenaming, onClose, onLeave }: Props) {
   const [renaming, setRenaming] = useState(startRenaming);
   const [name, setName] = useState(startRenaming ? '' : list.name);
   const actions = useAppStore.getState();
+  const hasChecked = useAppStore((s) =>
+    Object.values(s.items).some((i) => i.listId === list.id && i.checkedAt && !i.deletedAt),
+  );
 
   if (renaming) {
     const save = () => {
@@ -51,14 +54,17 @@ export function ListMenu({ list, startRenaming, onClose, onLeave }: Props) {
     <Sheet title={list.name} onClose={onClose}>
       <View>
         <Option icon="pencil-outline" label="Mudar o nome" onPress={() => setRenaming(true)} />
-        <Option
-          icon="checkbox-blank-circle-outline"
-          label="Desmarcar tudo"
-          onPress={() => {
-            actions.uncheckAll(list.id);
-            onClose();
-          }}
-        />
+        {hasChecked ? (
+          <Option
+            icon="checkbox-blank-circle-outline"
+            label="Desmarcar tudo"
+            onPress={() => {
+              const undo = actions.uncheckAll(list.id);
+              onClose();
+              showUndo('Todos os itens foram desmarcados', undo);
+            }}
+          />
+        ) : null}
         <Option
           icon="content-copy"
           label="Duplicar lista"

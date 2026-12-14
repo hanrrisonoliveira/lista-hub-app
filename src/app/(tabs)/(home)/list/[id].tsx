@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from 'expo-router/react-navigation';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, SectionList, StyleSheet, type TextInputInstance, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, SectionList, StyleSheet, type TextInputInstance, useWindowDimensions, View } from 'react-native';
 
 import { AddBar } from '@/features/items/AddBar';
 import { ItemForm } from '@/features/items/ItemForm';
@@ -14,12 +14,13 @@ import { itemsOf, pendingSections, type Section } from '@/features/lists/selecto
 import { useAppStore } from '@/features/lists/store';
 import type { Item } from '@/features/lists/types';
 import { useToday } from '@/features/lists/useToday';
+import { StoreTotals } from '@/features/prices/StoreTotals';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { colors, fonts, listColors, radius, space } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
 
-type Editing = { item: Item } | { draft: QuickAdd } | null;
+type Editing = { item: Item } | { draft: QuickAdd; clear: () => void } | null;
 
 const goHome = () => router.dismissTo('/');
 
@@ -30,6 +31,7 @@ export default function ListScreen() {
   const items = useMemo(() => itemsOf(allItems, id), [allItems, id]);
   const today = useToday();
   const focused = useIsFocused();
+  const { fontScale, height } = useWindowDimensions();
   const addInput = useRef<TextInputInstance>(null);
 
   const [editing, setEditing] = useState<Editing>(null);
@@ -47,24 +49,28 @@ export default function ListScreen() {
   }
 
   const theme = listColors[list.type];
+  const hasTotals = list.type === 'market' && items.length > 0;
+  // Com letra grande ou tela baixa, os totais rolam junto para sobrar espaço para os itens.
+  const totalsScroll = hasTotals && (fontScale > 1.2 || height < 700);
   const done = items.filter((i) => i.checkedAt);
   const sections: Section[] = pendingSections(list, items, today);
   const allDone = items.length > 0 && sections.length === 0;
   if (done.length > 0) sections.push({ key: 'done', title: null, data: showDone ? done : [] });
 
-  const add = (text: string) => {
+  const add = (text: string, clear: () => void) => {
     // No Mercado sempre abre o formulário, para informar os preços.
     if (list.type === 'market' || !text) {
-      setEditing({ draft: parseQuickAdd(text) });
+      setEditing({ draft: parseQuickAdd(text), clear });
     } else {
       useAppStore.getState().addItem(list.id, list.type === 'tasks' ? { name: text } : parseQuickAdd(text));
+      clear();
     }
   };
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       {focused ? <StatusBar style={theme.onSolid === '#FFFFFF' ? 'light' : 'dark'} /> : null}
-      <ListHeader list={list} items={items} onBack={goHome} onMenu={() => setMenu('open')} />
+      <ListHeader list={list} items={items} showTotals={hasTotals && !totalsScroll} onBack={goHome} onMenu={() => setMenu('open')} />
 
       <SectionList
         sections={sections}
@@ -74,14 +80,21 @@ export default function ListScreen() {
         style={styles.list}
         contentContainerStyle={styles.content}
         ListHeaderComponent={
-          allDone ? (
-            <View style={styles.message}>
-              <Icon name="check-circle-outline" size={40} color={theme.dark} />
-              <Txt variant="cardTitle" style={styles.center}>
-                {list.type === 'market' ? 'Tudo no carrinho. Boa compra!' : 'Tudo pronto!'}
-              </Txt>
-            </View>
-          ) : undefined
+          <>
+            {totalsScroll ? (
+              <View style={[styles.totals, { backgroundColor: theme.solid }]}>
+                <StoreTotals list={list} items={items} />
+              </View>
+            ) : null}
+            {allDone ? (
+              <View style={styles.message}>
+                <Icon name="check-circle-outline" size={40} color={theme.dark} />
+                <Txt variant="cardTitle" style={styles.center}>
+                  {list.type === 'market' ? 'Tudo no carrinho. Boa compra!' : 'Tudo pronto!'}
+                </Txt>
+              </View>
+            ) : null}
+          </>
         }
         ListEmptyComponent={
           items.length === 0 ? (
@@ -133,7 +146,10 @@ export default function ListScreen() {
           onSaved={() => {
             setEditing(null);
             // Espera o painel sair para o teclado voltar ao campo e seguir adicionando.
-            if ('draft' in editing) setTimeout(() => addInput.current?.focus(), 350);
+            if ('draft' in editing) {
+              editing.clear();
+              setTimeout(() => addInput.current?.focus(), 350);
+            }
           }}
         />
       ) : null}
@@ -167,6 +183,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     backgroundColor: colors.surface,
   },
+  totals: { padding: space.lg, marginBottom: space.lg, borderRadius: radius.card },
   center: { textAlign: 'center' },
   missing: { flex: 1, justifyContent: 'center', gap: space.lg, padding: space.xxl, backgroundColor: colors.background },
 });
