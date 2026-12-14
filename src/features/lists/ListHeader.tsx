@@ -23,7 +23,8 @@ export function ListHeader({ list, items, showTotals, onBack, onMenu }: Props) {
         <Txt variant="listTitle" color={theme.onSolid} numberOfLines={1} accessibilityRole="header" style={styles.title}>
           {list.name}
         </Txt>
-        {items.length > 0 ? (
+        {/* Com algo marcado, os botões "Faltam" e "No carrinho" já mostram os números. */}
+        {items.length > 0 && done === 0 ? (
           <Txt variant="strong" color={theme.onSolid} accessibilityLabel={`${done} de ${items.length} marcados`}>
             {`${done} de ${items.length}`}
           </Txt>

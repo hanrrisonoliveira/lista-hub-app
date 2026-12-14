@@ -2,15 +2,16 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, SectionList, StyleSheet, type TextInputInstance, useWindowDimensions, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, SectionList, StyleSheet, type TextInputInstance, useWindowDimensions, View } from 'react-native';
 
 import { AddBar } from '@/features/items/AddBar';
 import { ItemForm } from '@/features/items/ItemForm';
 import { ItemRow } from '@/features/items/ItemRow';
 import { parseQuickAdd, type QuickAdd } from '@/features/items/parseQuickAdd';
+import { ItemTabs, type ItemView } from '@/features/lists/ItemTabs';
 import { ListHeader } from '@/features/lists/ListHeader';
 import { ListMenu, type ListMenuStart } from '@/features/lists/ListMenu';
-import { itemsOf, pendingSections, type Section } from '@/features/lists/selectors';
+import { doneItems, itemsOf, pendingSections, type Section } from '@/features/lists/selectors';
 import { useAppStore } from '@/features/lists/store';
 import type { Item } from '@/features/lists/types';
 import { useToday } from '@/features/lists/useToday';
@@ -40,7 +41,16 @@ export default function ListScreen() {
   const [editing, setEditing] = useState<Editing>(null);
   const [menu, setMenu] = useState<ListMenuStart | null>(rename ? { mode: 'rename' } : null);
   const navigation = useNavigation();
-  const [showDone, setShowDone] = useState(false);
+  const [view, setView] = useState<ItemView>('pending');
+  const done = useMemo(() => doneItems(items), [items]);
+  const pendingCount = items.length - done.length;
+  const [counts, setCounts] = useState({ total: items.length, pending: pendingCount });
+  if (counts.total !== items.length || counts.pending !== pendingCount) {
+    setCounts({ total: items.length, pending: pendingCount });
+    // Item novo entra em "Faltam"; sem nada marcado, os botões somem.
+    const added = items.length > counts.total && pendingCount > counts.pending;
+    if (added || done.length === 0) setView('pending');
+  }
   const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => clearTimeout(closing.current ?? undefined), []);
 
@@ -70,10 +80,9 @@ export default function ListScreen() {
   const hasTotals = list.type === 'market' && items.length > 0;
   // Com letra grande ou tela baixa, os totais rolam junto para sobrar espaço para os itens.
   const totalsScroll = hasTotals && (fontScale > LARGE_TEXT || height < 700);
-  const done = items.filter((i) => i.checkedAt);
   const sections: Section[] = pendingSections(list, items, today);
   const allDone = items.length > 0 && sections.length === 0;
-  if (done.length > 0) sections.push({ key: 'done', title: null, data: showDone ? done : [] });
+  const showingDone = view === 'done' && done.length > 0;
 
   const add = (text: string, clear: () => void) => {
     // Só a tarefa entra direto; nas outras listas o formulário mostra a quantidade (e os preços, no Mercado).
@@ -99,75 +108,91 @@ export default function ListScreen() {
       {focused ? <StatusBar style={theme.onSolid === '#FFFFFF' ? 'light' : 'dark'} /> : null}
       <ListHeader list={list} items={items} showTotals={hasTotals && !totalsScroll} onBack={goHome} onMenu={() => setMenu({ mode: 'options' })} />
 
-      <SectionList
-        sections={sections}
-        keyExtractor={(item) => item.id}
-        stickySectionHeadersEnabled={false}
-        keyboardShouldPersistTaps="handled"
-        style={styles.list}
-        contentContainerStyle={styles.content}
-        ListHeaderComponent={
-          <>
-            {totalsScroll ? (
-              <View style={[styles.totals, { backgroundColor: theme.solid }]}>
-                <StoreTotals list={list} items={items} />
-              </View>
-            ) : null}
-            {allDone ? (
-              <View style={styles.message}>
-                <Icon name="check-circle-outline" size={40} color={theme.dark} />
-                <Txt variant="cardTitle" style={styles.center}>
-                  {list.type === 'market' ? 'Tudo no carrinho. Boa compra!' : 'Tudo pronto!'}
+      {done.length > 0 ? (
+        <ItemTabs type={list.type} view={view} pending={pendingCount} done={done.length} onChange={setView} />
+      ) : null}
+
+      <View style={styles.list}>
+        {/* Continua montada por baixo dos concluídos, para não perder o ponto da rolagem. */}
+        <View
+          style={styles.list}
+          accessibilityElementsHidden={showingDone}
+          importantForAccessibility={showingDone ? 'no-hide-descendants' : 'auto'}>
+          <SectionList
+            sections={sections}
+            keyExtractor={(item) => item.id}
+            stickySectionHeadersEnabled={false}
+            keyboardShouldPersistTaps="handled"
+            style={styles.list}
+            contentContainerStyle={styles.content}
+            ListHeaderComponent={
+              <>
+                {totalsScroll ? (
+                  <View style={[styles.totals, { backgroundColor: theme.solid }]}>
+                    <StoreTotals list={list} items={items} />
+                  </View>
+                ) : null}
+                {allDone ? (
+                  <View style={styles.message}>
+                    <Icon name="check-circle-outline" size={40} color={theme.dark} />
+                    <Txt variant="cardTitle" style={styles.center}>
+                      {list.type === 'market' ? 'Tudo no carrinho. Boa compra!' : 'Tudo pronto!'}
+                    </Txt>
+                  </View>
+                ) : null}
+              </>
+            }
+            ListEmptyComponent={
+              items.length === 0 ? (
+                <View style={styles.message}>
+                  <Txt variant="cardTitle" style={styles.center}>A lista está vazia</Txt>
+                  <Txt color={colors.textMuted} style={styles.center}>
+                    {list.type === 'market'
+                      ? 'Digite um produto abaixo e informe o preço nos 3 supermercados.'
+                      : 'Digite abaixo para adicionar o primeiro.'}
+                  </Txt>
+                  <Button
+                    label="Colar vários itens"
+                    background={theme.tint}
+                    color={colors.text}
+                    onPress={() => setMenu({ mode: 'paste', text: '' })}
+                  />
+                </View>
+              ) : undefined
+            }
+            renderSectionHeader={({ section }) =>
+              section.title ? (
+                <Txt variant="support" color={theme.dark} accessibilityRole="header" style={styles.sectionTitle}>
+                  {section.title}
                 </Txt>
-              </View>
-            ) : null}
-          </>
-        }
-        ListEmptyComponent={
-          items.length === 0 ? (
-            <View style={styles.message}>
-              <Txt variant="cardTitle" style={styles.center}>A lista está vazia</Txt>
-              <Txt color={colors.textMuted} style={styles.center}>
-                {list.type === 'market'
-                  ? 'Digite um produto abaixo e informe o preço nos 3 supermercados.'
-                  : 'Digite abaixo para adicionar o primeiro.'}
-              </Txt>
-              <Button
-                label="Colar vários itens"
-                background={theme.tint}
-                color={colors.text}
-                onPress={() => setMenu({ mode: 'paste', text: '' })}
+              ) : null
+            }
+            renderItem={({ item, index, section }) => (
+              <ItemRow
+                item={item}
+                list={list}
+                today={today}
+                first={index === 0}
+                last={index === section.data.length - 1}
+                onEdit={edit}
               />
-            </View>
-          ) : undefined
-        }
-        renderSectionHeader={({ section }) =>
-          section.key === 'done' ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: showDone }}
-              onPress={() => setShowDone(!showDone)}
-              style={styles.doneHeader}>
-              <Txt variant="strong">{`${showDone ? 'Ocultar' : 'Mostrar'} concluídos (${done.length})`}</Txt>
-            </Pressable>
-          ) : section.title ? (
-            <Txt variant="support" color={theme.dark} accessibilityRole="header" style={styles.sectionTitle}>
-              {section.title}
-            </Txt>
-          ) : null
-        }
-        renderItem={({ item, index, section }) => (
-          <ItemRow
-            item={item}
-            list={list}
-            today={today}
-            first={index === 0}
-            last={index === section.data.length - 1}
-            onEdit={edit}
+            )}
+            renderSectionFooter={() => <View style={styles.sectionGap} />}
           />
-        )}
-        renderSectionFooter={() => <View style={styles.sectionGap} />}
-      />
+        </View>
+        {showingDone ? (
+          <FlatList
+            data={done}
+            keyExtractor={(item) => item.id}
+            keyboardShouldPersistTaps="handled"
+            style={styles.done}
+            contentContainerStyle={styles.content}
+            renderItem={({ item, index }) => (
+              <ItemRow item={item} list={list} today={today} first={index === 0} last={index === done.length - 1} onEdit={edit} />
+            )}
+          />
+        ) : null}
+      </View>
 
       <AddBar ref={addInput} list={list} onSubmit={add} onPick={pick} />
 
@@ -211,7 +236,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm },
   sectionTitle: { fontFamily: fonts.bold, paddingHorizontal: space.lg, paddingBottom: 6 },
   sectionGap: { height: space.lg },
-  doneHeader: { minHeight: 48, paddingHorizontal: space.lg, justifyContent: 'center' },
+  done: { ...StyleSheet.absoluteFill, backgroundColor: colors.background },
   message: {
     alignItems: 'center',
     gap: space.sm,

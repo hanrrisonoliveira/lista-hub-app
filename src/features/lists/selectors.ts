@@ -36,6 +36,10 @@ export const itemsOf = (items: Items, listId: string): Item[] =>
     .filter((i) => i.listId === listId && !i.deletedAt)
     .sort((a, b) => a.position - b.position);
 
+/** Já marcados, do mais recente para o mais antigo. */
+export const doneItems = (items: Item[]): Item[] =>
+  items.filter((i) => i.checkedAt).sort((a, b) => b.checkedAt!.localeCompare(a.checkedAt!));
+
 /** Finalizada: tem itens e todos estão marcados. Desmarcar ou adicionar um item reabre a lista. */
 export const isFinished = (items: Item[]): boolean => items.length > 0 && items.every((i) => i.checkedAt);
 
