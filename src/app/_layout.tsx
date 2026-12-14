@@ -6,7 +6,7 @@ import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
-import { colors } from '@/ui/theme';
+import { colors } from '@/utils/theme';
 
 SplashScreen.preventAutoHideAsync();
 

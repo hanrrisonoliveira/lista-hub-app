@@ -29,11 +29,11 @@ Antes de mexer em telas, regras, banco ou textos, use a skill `listas-app` (`.cl
 Em 13/12/2026:
 
 - **iPhone (Expo Go):** o dono testou e aprovou, inclusive a digitação do preço ("12597" vira "125,97").
-- **Emulador Android 17:** o formulário ficava espremido com o teclado aberto; foi corrigido em `src/ui/Sheet.tsx`. Agora o teclado não cobre os campos nem o botão, e volta para o campo de adicionar ao salvar.
+- **Emulador Android 17:** o formulário ficava espremido com o teclado aberto; foi corrigido em `src/components/sheet.tsx`. Agora o teclado não cobre os campos nem o botão, e volta para o campo de adicionar ao salvar.
 
 Em 14/12/2026, no emulador: com letra grande, os totais mostram um mercado por linha, com o nome inteiro.
 
-Também em 14/12/2026, no emulador Android 17: adição rápida, sugestões, colagem com "Desfazer", opções ao segurar, finalizadas, arquivar, excluir e restaurar, troca de abas e o painel de colar com letra 1,5. Tudo passou. O texto selecionado estava ilegível no Android e foi corrigido em `src/ui/selection.ts`.
+Também em 14/12/2026, no emulador Android 17: adição rápida, sugestões, colagem com "Desfazer", opções ao segurar, finalizadas, arquivar, excluir e restaurar, troca de abas e o painel de colar com letra 1,5. Tudo passou. O texto selecionado estava ilegível no Android e foi corrigido em `src/utils/selection.ts`.
 
 Se o emulador ligar e ficar "offline", o estado salvo travou: abra com `emulator -avd <nome> -no-snapshot`, que não apaga os dados.
 

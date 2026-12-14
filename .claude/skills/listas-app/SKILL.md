@@ -15,7 +15,7 @@ Leia só o que a tarefa pede:
 |---|---|
 | Arquitetura, modelo de dados, sincronização, fases | `references/system-design.md` |
 | Banco, RLS, login, Edge Functions | `references/backend.md` |
-| Rotas, estado, formulários, acessibilidade, testes | `references/frontend.md` |
+| Pastas e nomes de arquivos, rotas, estado, formulários, acessibilidade, testes | `references/frontend.md` |
 | Cores, tipografia, componentes, telas, textos | `references/design-system.md` |
 
 Arquivos prontos. Copie e adapte em vez de reescrever:
@@ -51,8 +51,9 @@ Fora da primeira versão: compartilhar listas, busca automática de preços e sc
 
 1. Leia a referência da área e veja o código existente, que mostra o estado real do projeto.
 2. Faça a regra de negócio como função pura, com teste, antes da tela.
-3. Use os tokens do design system. Cor ou medida solta no componente quebra a consistência.
-4. Verifique: `npx tsc --noEmit`, `npm run lint`, `npm test`. Se mudou tela, cubra o fluxo em `src/features/__tests__/app.test.tsx` e peça ao dono para conferir no Expo Go (`npm start`). Se o computador tiver emulador Android, confira nele também; nem todos suportam. Relate o que não deu para testar.
-5. Se uma decisão mudar, atualize esta skill junto com o código.
+3. Antes de criar um arquivo, veja em `references/frontend.md` onde ele fica. O padrão é `app`, `screens`, `components`, `hooks` e `utils`, com nomes em kebab-case.
+4. Use os tokens do design system. Cor ou medida solta no componente quebra a consistência.
+5. Verifique: `npx tsc --noEmit`, `npm run lint`, `npm test`. Se mudou tela, cubra o fluxo em `src/screens/app.test.tsx` e peça ao dono para conferir no Expo Go (`npm start`). Se o computador tiver emulador Android, confira nele também; nem todos suportam. Relate o que não deu para testar.
+6. Se uma decisão mudar, atualize esta skill junto com o código.
 
 Interface em português do Brasil; código, tabelas e nomes de arquivos em inglês. Publicar, criar recurso pago, alterar banco remoto e fazer commit dependem de pedido do dono.

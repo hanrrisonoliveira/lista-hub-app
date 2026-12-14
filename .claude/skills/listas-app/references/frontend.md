@@ -2,23 +2,73 @@
 
 ## Estrutura
 
+Padrão escolhido pelo dono e já usado em todo o código:
+
 ```
-src/app/
-  _layout.tsx                    fontes e carga dos dados locais
-  (tabs)/_layout.tsx             menu inferior e aviso "Desfazer"
-  (tabs)/(home)/index.tsx        Início
-  (tabs)/(home)/list/[id].tsx    lista, com o menu ainda visível
-  (tabs)/{new,search,prices,profile}.tsx
-src/ui/                          tokens e componentes sem regra de negócio
-src/features/lists/              store, modelos de lista, cartões, menu da lista
-src/features/items/              parseQuickAdd, categorize, ItemRow, ItemForm
-src/features/prices/             compareStores, money, totais e tabela
-src/features/__tests__/          regras e fluxos de tela
+assets/                          imagens e ícones
+scripts/                         automações do projeto
+src/
+  app/                           só rotas e layouts
+    _layout.tsx                  fontes e carga dos dados locais
+    (tabs)/_layout.tsx           menu inferior e aviso "Desfazer"
+    (tabs)/(home)/index.tsx      devolve screens/home
+    (tabs)/(home)/list/[id].tsx  devolve screens/list, com o menu ainda visível
+    (tabs)/{new,search,prices,profile}.tsx
+  screens/                       o conteúdo de cada tela
+    home/
+      index.tsx                  a tela
+      list-cards.tsx             componente usado só nesta tela
+    search.tsx                   tela sem componentes próprios: um arquivo só
+  components/                    usados em mais de uma tela
+    button.tsx
+    item-form/
+      index.tsx                  componente com partes próprias vira pasta
+      due-field.tsx
+  hooks/                         use-app-store.ts, use-today.ts
+  utils/                         regras puras, tipos e tokens visuais
+    compare-stores.ts
+    compare-stores.test.ts       teste ao lado do arquivo testado
 ```
 
-`features/auth`, `sync`, login e privacidade entram com a conta (fase 3 em diante).
+Crie uma pasta só quando houver arquivo para ela.
 
-As rotas só montam a tela; a lógica fica em `features/`. `src/app` é o padrão do modelo Expo usado aqui, com o atalho `@/` para `src/`.
+### Onde colocar um arquivo
+
+| O que é | Onde |
+|---|---|
+| Endereço de tela ou layout de navegação | `src/app/` |
+| Conteúdo de uma tela | `src/screens/<tela>.tsx`, ou `<tela>/index.tsx` se tiver partes próprias |
+| Componente de uma tela só | `src/screens/<tela>/` |
+| Componente de duas ou mais telas | `src/components/` |
+| Hook, inclusive a store | `src/hooks/use-*.ts` |
+| Ação que usa a store fora de um componente | `src/hooks/`, sem o prefixo `use-` |
+| Função pura, tipo, constante, token | `src/utils/` |
+
+Comece com o componente na pasta da tela e mova para `components/` quando a segunda tela precisar dele. Uma tela nunca importa de outra.
+
+### Regras
+
+- **Rota curta.** Ela lê os parâmetros do endereço e devolve a tela, sem estilo nem regra. Todo arquivo em `src/app` vira rota, por isso componentes e testes ficam fora de lá.
+
+  ```tsx
+  // src/app/(tabs)/(home)/list/[id].tsx
+  import { useLocalSearchParams } from 'expo-router';
+
+  import { ListScreen } from '@/screens/list';
+
+  export default function ListRoute() {
+    const { id } = useLocalSearchParams<{ id: string }>();
+    return <ListScreen id={id} />;
+  }
+  ```
+
+- **Nomes de arquivo em kebab-case:** `item-row.tsx`, `use-today.ts`. O que é exportado não muda: `ItemRow`, `useToday`. Nas rotas valem os nomes do Expo Router (`_layout`, `[id]`, `(tabs)`).
+- **Importações:** `@/` entre pastas de `src/`; `./` dentro da mesma tela ou componente.
+- **Direção:** `app` → `screens` → `components` → `hooks` → `utils`. Uma pasta não importa das que vêm antes dela.
+- **Web, quando entrar:** `bar-chart.web.tsx` ao lado de `bar-chart.tsx`, e `_layout.web.tsx` ao lado de `_layout.tsx`. Em `src/app`, a versão sem `.web` é obrigatória.
+- **`src/app/api/` e `src/server/`:** o padrão os reserva para rotas de API do Expo (`user+api.ts`) e o código delas. Não os crie hoje: o servidor decidido é o Supabase (`backend.md`), e as rotas de API exigiriam outra hospedagem. Mudar isso é decisão do dono.
+
+### Navegação
 
 A lista fica em uma pilha dentro da aba Início, por isso o menu continua visível. No SDK 58, importe `Tabs` de `expo-router/js-tabs` e `Stack` de `expo-router/stack`.
 
@@ -59,7 +109,7 @@ Gramas e ml entram no nome porque o preço da prateleira é o da embalagem, não
 - `useSafeAreaInsets` no topo e no menu. Não copie os espaçamentos fixos do protótipo.
 - Vibração leve ao marcar, só no celular.
 - Excluir é imediato e mostra "Desfazer" por 5 segundos, sem janela de confirmação.
-- Variação por plataforma em `arquivo.web.ts`, em vez de vários `Platform.OS`.
+- Variação grande por plataforma em arquivo `.web.tsx`, em vez de vários `Platform.OS`.
 
 ## Layout
 
@@ -79,6 +129,8 @@ Hoje só a versão de celular existe. O restante vale quando a web entrar.
 - Respeite a fonte ampliada e a redução de movimento. Na web, foco visível e Esc fecha o formulário.
 
 ## Testes
+
+O teste fica ao lado do arquivo testado (`money.test.ts` junto de `money.ts`), nunca em `src/app`. O que depende da store fica em `src/hooks/use-app-store.test.ts`, e os fluxos que passam por várias telas em `src/screens/app.test.tsx`.
 
 - **Jest:** `compareStores`, `parseMoney`, `parseQuickAdd`, `categorize`, fila e mesclagem.
 - **Jest, telas:** `renderRouter` de `expo-router/testing-library`, com a API assíncrona da Testing Library 14. Botão com ícone e texto precisa de `accessibilityLabel`, senão o desenho do ícone entra no nome lido.

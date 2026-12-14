@@ -29,9 +29,11 @@ npm test
 
 | Pasta | Conteúdo |
 |---|---|
-| `src/app` | Telas e navegação |
-| `src/features` | Regras de listas, itens e preços |
-| `src/ui` | Cores, textos e componentes visuais |
+| `src/app` | Endereços das telas e navegação |
+| `src/screens` | Conteúdo de cada tela |
+| `src/components` | Componentes usados em mais de uma tela |
+| `src/hooks` | Estado do app |
+| `src/utils` | Regras de listas, itens e preços, cores e medidas |
 | `.claude/skills/listas-app` | Guia de produto, design, frontend e backend |
 
 ## Planejamento
