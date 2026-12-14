@@ -1,6 +1,6 @@
 # System design
 
-> Hoje existem só a tela, o estado local e o armazenamento do aparelho. O banco já existe no Supabase local; login e fila de envio são os próximos passos da fase 3. A web vem depois.
+> Hoje existem só a tela, o estado local e o armazenamento do aparelho. O banco já existe no Supabase local; o motor da sincronização está pronto em `src/utils/sync/`, mas nada o liga ainda: faltam o cliente do Supabase, a sessão e a tela de login. A web vem depois.
 
 ## Visão geral
 
@@ -57,6 +57,18 @@ Valores de conferência (lista do protótipo): R$ 132,27, R$ 133,35 e R$ 134,77.
 
 ## Sincronização
 
+| Arquivo em `src/utils/sync/` | Papel |
+|---|---|
+| `ops.ts` | compara o estado antes e depois de cada mudança e monta a fila |
+| `remote.ts` | envia e busca no Supabase, e classifica os erros |
+| `merge.ts` | junta o que veio do servidor ao que está no aparelho |
+| `engine.ts` | `startSync(client, store, onStatus)`: quando sincronizar e novas tentativas |
+| `account.ts` | `openAccount` e `closeAccount`: dados por conta e listas feitas sem login |
+
+As ações do estado não montam operações: o `set` de `use-app-store.ts` faz isso por diferença, só com conta aberta. Um campo novo que deva sincronizar precisa entrar em `ops.ts` e `merge.ts`.
+
+**Para ligar ao app:** crie o cliente com a sessão guardada; com sessão, chame `openAccount(useAppStore, userId)` se `account` for outra e `startSync`; chame `request()` ao voltar ao app e ao recuperar a rede. `signed-out` pede novo login sem apagar nada. Antes de `closeAccount`, avise se `outbox` não estiver vazia. `rejected` guarda o que o servidor recusou e precisa ser avisado.
+
 **Gravar:** a ação altera o estado e acrescenta uma operação à fila, na mesma gravação local. Se fossem separadas, fechar o app no meio perderia a mudança.
 
 ```ts
@@ -70,7 +82,8 @@ type Op = {
 ```
 
 **Enviar:** na ordem da fila, um por vez.
-- `insert` usa upsert com `ignoreDuplicates`; repetir não duplica. Para `list_stores`, `item_prices` e `category_preferences`, que dois aparelhos podem criar ao mesmo tempo, envie em seguida um `patch` com o valor, senão o segundo valor se perde.
+- Inserts seguidos da mesma tabela vão juntos, até 200.
+- `insert` usa upsert com `ignoreDuplicates`; repetir não duplica. Para `list_stores`, `item_prices` e `category_preferences`, que dois aparelhos podem criar ao mesmo tempo, envie um `patch` com o valor das linhas que já existiam, senão o segundo valor se perde.
 - `list_members` só recebe `patch`: a linha do dono nasce com a lista. Depois do `insert` em `lists`, envie a posição e, se houver, o arquivamento.
 - `patch` usa `update` só com os campos alterados. Repetir dá o mesmo resultado.
 - Erro de rede ou 5xx: nova tentativa progressiva, até 5 minutos. Sessão expirada: renovar e repetir.
@@ -82,7 +95,7 @@ type Op = {
 
 **Quando:** ao abrir, ao voltar ao app, ao recuperar a conexão e 1 segundo após uma alteração. Na web, use `navigator.locks` para só uma aba sincronizar.
 
-**Cursor antigo:** linhas excluídas são apagadas de vez após 90 dias (`private.purge_deleted`, todo dia pelo `pg_cron`). O prazo conta por `updated_at`, do servidor, porque `deleted_at` vem do celular e pode estar com a data errada. Se o cursor tiver mais que isso, faça uma busca completa e descarte as linhas locais que não vierem e não estiverem pendentes.
+**Cursor antigo:** linhas excluídas são apagadas de vez após 90 dias (`private.purge_deleted`, todo dia pelo `pg_cron`). O prazo conta por `updated_at`, do servidor, porque `deleted_at` vem do celular e pode estar com a data errada. Se a última busca tiver mais de 60 dias, faça uma busca completa e descarte as linhas locais que não vierem e não estiverem pendentes.
 
 ## Contas e dados locais
 

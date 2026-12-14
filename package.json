@@ -13,12 +13,13 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
-    "test:db": "node --test \"supabase/tests/*.test.mjs\""
+    "test:db": "node --test \"supabase/tests/*.test.mjs\" && jest -c jest.db.config.js"
   },
   "dependencies": {
     "@expo-google-fonts/figtree": "^0.4.1",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-community/datetimepicker": "9.2.1",
+    "@supabase/supabase-js": "^2.120.0",
     "expo": "~58.1.3",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
@@ -41,7 +42,6 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@supabase/supabase-js": "^2.120.0",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 
-import { admin, fails, newUser, ok, removeUsers, visitor } from './helpers.mjs';
+import { admin, fails, newUser, ok, removeUsers, visitor } from './helpers.js';
 
 const TABLES = ['lists', 'list_members', 'list_stores', 'list_items', 'item_prices'];
 const DENIED = '42501';

@@ -21,7 +21,7 @@ Precisa do Docker ligado. Nada aqui toca a nuvem.
 |---|---|
 | `npm run db:start` / `db:stop` | liga e desliga o Supabase local |
 | `npm run db:reset` | recria o banco local a partir das migrações e apaga os dados locais |
-| `npm run test:db` | roda os testes do banco, do login e da exclusão de conta |
+| `npm run test:db` | roda os testes do banco, do login, da exclusão de conta e da sincronização |
 
 Painel em `http://127.0.0.1:54323` e e-mails de teste em `http://127.0.0.1:54324`. Realtime, Storage e Analytics estão desligados em `config.jsonc`; ligue quando a fase precisar.
 
@@ -79,7 +79,7 @@ Com dois usuários, A e B, e um visitante sem sessão:
 - Repetir um `insert` não duplica.
 - Excluir a conta remove todas as linhas.
 
-Ficam em `supabase/tests/`, com o que é comum em `helpers.mjs`, e usam a API do Supabase local. Sem Docker, rode no CI (tarefa `database`) e diga isso no relato.
+`sync.test.ts` simula dois celulares, com quedas de rede, e roda pelo Jest (`jest.db.config.js`); os demais usam o `node --test`. Ficam em `supabase/tests/`, com o que é comum em `helpers.js`, e usam a API do Supabase local. Sem Docker, rode no CI (tarefa `database`) e diga isso no relato.
 
 ## Pendências antes de sincronizar
 

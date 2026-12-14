@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, test } from 'node:test';
 
-import { newUser, ok, removeUsers, sql } from './helpers.mjs';
+import { newUser, ok, removeUsers, sql } from './helpers.js';
 
 after(removeUsers);
 

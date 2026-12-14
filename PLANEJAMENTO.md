@@ -12,7 +12,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 |---|---|
 | 1. Base do projeto | Pronta |
 | 2. Listas no celular | Quase pronta: falta testar em um Android de verdade e decidir os extras |
-| 3. Conta e nuvem | Iniciada: banco pronto e testado no computador; falta o serviço na nuvem, o login e a sincronização |
+| 3. Conta e nuvem | Iniciada: banco e motor da sincronização prontos e testados no computador; faltam a tela de login, ligar tudo ao app e o serviço na nuvem |
 | 4. Publicação nas lojas | Não iniciada |
 | Versão web | Adiada: o início é só para celular |
 | 5. Compartilhar listas | Depois do lançamento |
@@ -83,8 +83,9 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [ ] Tela de login no app
 - [ ] Login com Google e Apple
 - [ ] Serviço de envio de e-mails para a nuvem
-- [ ] Sincronização entre aparelhos, mantendo o uso sem internet
-- [ ] Levar para a conta as listas criadas antes do login
+- [x] Motor da sincronização, testado com dois celulares simulados e quedas de internet
+- [x] Levar para a conta as listas criadas antes do login (no motor)
+- [ ] Ligar a sincronização ao app, junto com a tela de login
 - [x] Testes garantindo que uma pessoa não acessa as listas de outra
 
 **Depende do dono:** projeto no Supabase, credenciais de login do Google e conta Apple Developer para o login da Apple.
@@ -130,7 +131,7 @@ Ordem de preferência das fontes: APIs oficiais, parcerias com redes, leitura de
 ## Próximos passos sugeridos
 
 1. Testar em um Android de verdade.
-2. Criar a tela de login e a sincronização, testando no Supabase local.
+2. Criar a tela de login e ligar a sincronização, testando no Supabase local.
 3. Criar o projeto no Supabase.
 
 Os detalhes técnicos ficam em [`.claude/skills/listas-app`](.claude/skills/listas-app/SKILL.md).
