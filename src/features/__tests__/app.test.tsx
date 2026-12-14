@@ -5,12 +5,16 @@ import { useAppStore } from '../lists/store';
 const press = (label: string | RegExp) => fireEvent.press(screen.getByRole('button', { name: label }));
 const type = (label: string, text: string) => fireEvent.changeText(screen.getByLabelText(label), text);
 
+/** Espera o formulário terminar de fechar. */
+const formClosed = () => act(async () => jest.advanceTimersByTime(400));
+
 async function addProduct(text: string, prices: [string, string, string]) {
   await type('Adicionar item', text);
   await press('Adicionar');
   const stores = useAppStore.getState().lists[Object.keys(useAppStore.getState().lists)[0]].storeNames;
   for (const [i, price] of prices.entries()) await type(`Preço no ${stores[i]}`, price);
   await press('Adicionar à lista');
+  await formClosed();
 }
 
 beforeEach(async () => {
@@ -222,10 +226,26 @@ test('cancelar o formulário mantém o texto digitado; salvar limpa', async () =
   expect(screen.getByText('Corredor: Limpeza')).toBeTruthy();
   await press('Fechar');
   expect(screen.getByLabelText('Adicionar item')).toHaveDisplayValue('3 detergente');
+  await formClosed();
 
   await press('Adicionar');
   await press('Adicionar à lista');
   expect(screen.getByLabelText('Adicionar item')).toHaveDisplayValue('');
+});
+
+test('toque repetido enquanto o formulário fecha não abre outro por cima', async () => {
+  await press('Mercado. Compara 3 mercados');
+  for (const name of ['leite', 'café', 'arroz']) {
+    await type('Adicionar item', name);
+    await press('Adicionar');
+    await press('Adicionar à lista');
+    await press('Adicionar');
+    expect(screen.queryByTestId('sheet')).toBeNull();
+    await formClosed();
+  }
+  expect(Object.values(useAppStore.getState().items).map((i) => i.name)).toEqual(['Leite', 'Café', 'Arroz']);
+  await press('Adicionar');
+  expect(screen.getByTestId('sheet')).toBeTruthy();
 });
 
 test('Concluído com o campo vazio não abre o formulário', async () => {

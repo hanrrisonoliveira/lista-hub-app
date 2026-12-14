@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from 'expo-router/react-navigation';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, SectionList, StyleSheet, type TextInputInstance, useWindowDimensions, View } from 'react-native';
 
 import { AddBar } from '@/features/items/AddBar';
@@ -22,6 +22,9 @@ import { Txt } from '@/ui/Txt';
 
 type Editing = { item: Item } | { draft: QuickAdd; clear: () => void } | null;
 
+/** Tempo para o formulário terminar de fechar. Abrir outro antes disso falha no iPhone. */
+const CLOSING_MS = 350;
+
 const goHome = () => router.dismissTo('/');
 
 export default function ListScreen() {
@@ -37,7 +40,21 @@ export default function ListScreen() {
   const [editing, setEditing] = useState<Editing>(null);
   const [menu, setMenu] = useState<'closed' | 'open' | 'rename'>(rename ? 'rename' : 'closed');
   const [showDone, setShowDone] = useState(false);
-  const edit = useCallback((item: Item) => setEditing({ item }), []);
+  const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => clearTimeout(closing.current ?? undefined), []);
+
+  const openForm = useCallback((next: Editing) => {
+    if (!closing.current) setEditing(next);
+  }, []);
+  const closeForm = (onClosed?: () => void) => {
+    setEditing(null);
+    clearTimeout(closing.current ?? undefined);
+    closing.current = setTimeout(() => {
+      closing.current = null;
+      onClosed?.();
+    }, CLOSING_MS);
+  };
+  const edit = useCallback((item: Item) => openForm({ item }), [openForm]);
 
   if (!list || list.deletedAt) {
     return (
@@ -60,7 +77,7 @@ export default function ListScreen() {
   const add = (text: string, clear: () => void) => {
     // Só a tarefa entra direto; nas outras listas o formulário mostra a quantidade (e os preços, no Mercado).
     if (list.type !== 'tasks' || !text) {
-      setEditing({ draft: parseQuickAdd(text, list.type === 'market'), clear });
+      openForm({ draft: parseQuickAdd(text, list.type === 'market'), clear });
     } else {
       useAppStore.getState().addItem(list.id, { name: text });
       clear();
@@ -142,13 +159,14 @@ export default function ListScreen() {
         <ItemForm
           list={list}
           source={editing}
-          onClose={() => setEditing(null)}
+          onClose={() => closeForm()}
           onSaved={() => {
-            setEditing(null);
-            // Espera o painel sair para o teclado voltar ao campo e seguir adicionando.
             if ('draft' in editing) {
               editing.clear();
-              setTimeout(() => addInput.current?.focus(), 350);
+              // Espera o painel sair para o teclado voltar ao campo e seguir adicionando.
+              closeForm(() => addInput.current?.focus());
+            } else {
+              closeForm();
             }
           }}
         />

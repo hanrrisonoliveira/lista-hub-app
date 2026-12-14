@@ -66,7 +66,7 @@ Valores em reais usam `R$ 1.234,50`.
 - **Topo da lista:** `solid`, cantos inferiores de 24. Voltar, nome, "3 de 9", mais opções, barra de progresso. No Mercado, também os 3 totais e a conclusão. Com letra acima de 1,2 (`LARGE_TEXT`), os totais rolam com a lista e ficam um por linha, com o nome à esquerda e o valor à direita.
 - **Linha do item no Mercado:** marcador redondo, nome, quantidade e 3 preços. Nome longo de supermercado é cortado com reticências.
 - **Campo de adicionar:** fixo acima do menu, com botão `solid`.
-- **Formulário do item:** painel que sobe de baixo no celular.
+- **Painel (`Sheet`, do formulário e das opções):** sobe de baixo em 280 ms enquanto o fundo escurece no lugar; ao fechar, tudo some suavemente. O fundo escuro nunca desliza junto.
 - **Menu inferior:** 5 abas com ícone e nome, ativa em `brand`.
 
 ## Textos
