@@ -30,6 +30,8 @@ type Actions = {
   addItems: (listId: string, drafts: ItemDraft[]) => () => void;
   updateItem: (id: string, patch: ItemDraft) => void;
   toggleItem: (id: string) => void;
+  /** Põe estes itens nesta ordem, sem mexer na posição dos outros. */
+  reorderItems: (ids: string[]) => void;
   setItemDeleted: (id: string, deleted: boolean) => void;
 };
 
@@ -194,6 +196,15 @@ export const useAppStore = create<AppStore>()(
           set((s) => ({ categoryOverrides: learnCategory(s.categoryOverrides, patch) }));
         },
         toggleItem: (id) => patchItem(id, { checkedAt: get().items[id]?.checkedAt ? null : now() }),
+        reorderItems: (ids) =>
+          set((s) => {
+            const known = ids.filter((id) => s.items[id]);
+            const positions = known.map((id) => s.items[id].position).sort((a, b) => a - b);
+            const moved = known.flatMap((id, i) =>
+              s.items[id].position === positions[i] ? [] : [[id, { ...s.items[id], position: positions[i], updatedAt: now() }]],
+            );
+            return moved.length ? { items: { ...s.items, ...Object.fromEntries(moved) } } : s;
+          }),
         setItemDeleted: (id, deleted) => patchItem(id, { deletedAt: deleted ? now() : null }),
       };
     },

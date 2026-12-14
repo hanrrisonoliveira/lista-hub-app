@@ -27,6 +27,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - A lista de mercado é separada por corredor.
 - Lista com todos os itens marcados vai sozinha para "Finalizadas", no fim do Início. Desmarcar ou adicionar um item a traz de volta. Arquivar continua manual, no Perfil.
 - Na lista, dois botões fixos no topo separam "Faltam" e "No carrinho" ("Concluídos" fora do Mercado). Aparecem após o primeiro item marcado, com o último marcado no topo.
+- A ordem das tarefas muda só entre as do mesmo dia, ou entre as sem data. A data continua mandando.
 - Lista excluída fica 30 dias em "Excluídas recentemente", no Perfil, e depois é apagada de vez. Item excluído só tem o "Desfazer".
 - As sugestões vêm só de listas do mesmo tipo, para um remédio não aparecer no mercado. Não trazem preços antigos.
 - Só a lista de mercado tem medida (kg, litro, dúzia, pacote). Farmácia, Casa, Viagem e Outra têm só a quantidade.
@@ -63,7 +64,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [x] Sugerir itens já usados
 - [x] Colar vários itens de uma vez
 - [x] Botões "Faltam" e "No carrinho" no topo da lista
-- [ ] Mudar a ordem das tarefas manualmente
+- [x] Mudar a ordem das tarefas manualmente
 - [ ] Tema escuro
 
 ## Fase 3: conta e nuvem

@@ -370,3 +370,28 @@ test('desmarcar tudo pode ser desfeito', async () => {
   await press('Desfazer');
   expect(screen.getByRole('tab', { name: 'Concluídos (1)' })).toBeTruthy();
 });
+
+test('muda a ordem das tarefas pelo menu', async () => {
+  await press('Tarefas. Organiza por data');
+  const names = () => screen.getAllByRole('checkbox').map((c) => c.props.accessibilityLabel);
+  await type('Adicionar tarefa', 'varrer');
+  await press('Adicionar');
+  // Com uma tarefa só, não há o que reordenar.
+  await press('Opções da lista');
+  expect(screen.queryByRole('button', { name: 'Mudar a ordem' })).toBeNull();
+  await press('Fechar');
+
+  for (const name of ['lavar', 'passar']) {
+    await type('Adicionar tarefa', name);
+    await press('Adicionar');
+  }
+  await press('Opções da lista');
+  await press('Mudar a ordem');
+  const move = (label: string, actionName: string) =>
+    fireEvent(screen.getByLabelText(label), 'accessibilityAction', { nativeEvent: { actionName } });
+  await move('Mover Passar', 'increment');
+  await move('Mover Passar', 'increment');
+  await move('Mover Passar', 'increment');
+  await press('Pronto');
+  expect(names()).toEqual(['Passar', 'Varrer', 'Lavar']);
+});
