@@ -86,7 +86,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [ ] Colocar no app as boas-vindas, o tutorial e a ajuda (não dependem do login; aguardam pedido do dono)
 - [x] Tela de login no app, com código por e-mail
 - [x] Conta no Perfil: situação da sincronização, sair e excluir conta
-- [ ] Testar o login no iPhone, pelo Expo Go
+- [x] Testar o login no iPhone, pelo Expo Go
 - [ ] Login com Google e Apple
 - [ ] Serviço de envio de e-mails para a nuvem
 - [x] Motor da sincronização, testado com dois celulares simulados e quedas de internet
@@ -138,7 +138,6 @@ Ordem de preferência das fontes: APIs oficiais, parcerias com redes, leitura de
 ## Próximos passos sugeridos
 
 1. Testar em um Android de verdade.
-2. Testar o login no iPhone, com o Supabase local ligado.
-3. Criar o projeto no Supabase e o serviço de envio de e-mails.
+2. Criar o projeto no Supabase e o serviço de envio de e-mails.
 
 Os detalhes técnicos ficam em [`.claude/skills/listas-app`](.claude/skills/listas-app/SKILL.md).
