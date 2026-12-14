@@ -82,7 +82,7 @@ type Op = {
 
 **Quando:** ao abrir, ao voltar ao app, ao recuperar a conexão e 1 segundo após uma alteração. Na web, use `navigator.locks` para só uma aba sincronizar.
 
-**Cursor antigo:** linhas excluídas podem ser apagadas de vez após 90 dias. Se o cursor tiver mais que isso, faça uma busca completa e descarte as linhas locais que não vierem e não estiverem pendentes.
+**Cursor antigo:** linhas excluídas são apagadas de vez após 90 dias (`private.purge_deleted`, todo dia pelo `pg_cron`). O prazo conta por `updated_at`, do servidor, porque `deleted_at` vem do celular e pode estar com a data errada. Se o cursor tiver mais que isso, faça uma busca completa e descarte as linhas locais que não vierem e não estiverem pendentes.
 
 ## Contas e dados locais
 

@@ -7,7 +7,7 @@ import { deviceStorage } from '@/utils/device-storage';
 import { trashDaysLeft } from '@/utils/list-selectors';
 import { LIST_TYPE_LABELS } from '@/utils/list-templates';
 import type { Item, ItemDraft, List, ListType, StoreNames } from '@/utils/list-types';
-import { capitalize, normalize } from '@/utils/text';
+import { capitalize, normalize, truncate } from '@/utils/text';
 
 type Data = {
   lists: Record<string, List>;
@@ -44,10 +44,15 @@ const now = () => new Date().toISOString();
 const nextPosition = (rows: { position: number }[]) =>
   rows.reduce((max, row) => Math.max(max, row.position), 0) + 1;
 
+/** Mesmo limite do banco. */
+const MAX_LIST_NAME = 80;
+
 function uniqueName(base: string, lists: List[]): string {
   const taken = new Set(lists.filter((l) => !l.deletedAt).map((l) => normalize(l.name)));
-  let name = base;
-  for (let n = 2; taken.has(normalize(name)); n += 1) name = `${base} ${n}`;
+  let name = truncate(base, MAX_LIST_NAME);
+  for (let n = 2; taken.has(normalize(name)); n += 1) {
+    name = `${truncate(base, MAX_LIST_NAME - ` ${n}`.length)} ${n}`;
+  }
   return name;
 }
 

@@ -1,45 +1,13 @@
-// Testa as regras do banco pela API, como o app faz. Requer o Supabase local ligado (npm run db:start).
 import assert from 'node:assert/strict';
-import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 
-import { createClient } from '@supabase/supabase-js';
+import { admin, fails, newUser, ok, removeUsers, visitor } from './helpers.mjs';
 
 const TABLES = ['lists', 'list_members', 'list_stores', 'list_items', 'item_prices'];
 const DENIED = '42501';
 const FOREIGN_KEY = '23503';
 const CHECK = '23514';
-
-const env = JSON.parse(execSync('npx --no-install supabase status -o json', { encoding: 'utf8', stdio: 'pipe' }));
-assert.match(env.API_URL, /^http:\/\/(127\.0\.0\.1|localhost):/, 'Estes testes só podem rodar no banco local');
-
-const connect = (key) => createClient(env.API_URL, key, { auth: { persistSession: false, autoRefreshToken: false } });
-const admin = connect(env.SECRET_KEY);
-const visitor = connect(env.PUBLISHABLE_KEY);
-const users = [];
-
-async function newUser() {
-  const email = `${randomUUID()}@example.com`;
-  const password = randomUUID();
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-  assert.ifError(error);
-  users.push(data.user.id);
-  const db = connect(env.PUBLISHABLE_KEY);
-  assert.ifError((await db.auth.signInWithPassword({ email, password })).error);
-  return { id: data.user.id, db };
-}
-
-async function ok(query) {
-  const { data, error } = await query;
-  assert.equal(error, null, error?.message);
-  return data;
-}
-
-async function fails(query, code) {
-  const { error } = await query;
-  assert.equal(error?.code, code, error?.message ?? 'deveria ter falhado');
-}
 
 /** Lista com um supermercado, um item e um preço. */
 async function newList({ db }) {
@@ -70,9 +38,7 @@ before(async () => {
   ana = await newUser();
   bruno = await newUser();
 });
-after(async () => {
-  for (const id of users) await admin.auth.admin.deleteUser(id);
-});
+after(removeUsers);
 
 test('a dona lê tudo o que criou', async () => {
   const { list } = await newList(ana);

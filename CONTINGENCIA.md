@@ -40,16 +40,18 @@ Voltar o app só é seguro se **a versão anterior continuar funcionando com o b
 2. Se o banco mudou, teste a compatibilidade com a versão em produção, com o Docker ligado:
    ```bash
    npm run db:reset
-   git show v1.0.0:supabase/tests/permissions.test.mjs > supabase/tests/anterior.test.mjs
-   node --test supabase/tests/anterior.test.mjs
+   git restore --source v1.0.0 supabase/tests
+   npm run test:db
+   git restore supabase/tests
    ```
-   Troque `v1.0.0` pela versão em produção e apague o arquivo no fim.
+   Troque `v1.0.0` pela versão em produção. Faça o commit antes: esses comandos substituem os testes da pasta.
 3. Faça o backup do banco (abaixo).
 4. Confira e aplique as migrações:
    ```bash
    npx supabase db push --remote --dry-run
    npx supabase db push --remote
    ```
+   Se a exclusão de conta mudou: `npx supabase functions deploy delete-account`. Para voltar, publique de novo a partir da marca anterior.
 5. Abra a versão **atual** do app e confirme que ela continua funcionando.
 6. Publique para poucas pessoas: `eas update --channel production --rollout-percentage=10`. Pela loja, use o lançamento em fases (App Store) ou gradual (Google Play).
 7. Acompanhe os erros por 24 horas. Sem problemas, aumente com `eas update:edit`.

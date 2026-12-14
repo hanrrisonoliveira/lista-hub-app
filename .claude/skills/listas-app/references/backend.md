@@ -6,8 +6,9 @@
 supabase/
   config.jsonc                serviços do Supabase local
   migrations/                 SQL versionado, nunca editado depois de aplicado na nuvem
-  tests/                      testes de permissão, feitos pela API
-  functions/delete-account/   Edge Function (fase 4, ainda não existe)
+  tests/                      testes de permissão, conta e limpeza, feitos pela API
+  functions/delete-account/   Edge Function que exclui a conta
+  templates/code.html         e-mail com o código de acesso
 ```
 
 As tabelas estão em `migrations/`. Toda mudança de banco é uma nova migração. Alterar pelo painel deixa o repositório desatualizado e o próximo ambiente quebrado.
@@ -20,9 +21,9 @@ Precisa do Docker ligado. Nada aqui toca a nuvem.
 |---|---|
 | `npm run db:start` / `db:stop` | liga e desliga o Supabase local |
 | `npm run db:reset` | recria o banco local a partir das migrações e apaga os dados locais |
-| `npm run test:db` | roda os testes de permissão |
+| `npm run test:db` | roda os testes do banco, do login e da exclusão de conta |
 
-Painel em `http://127.0.0.1:54323` e e-mails de teste em `http://127.0.0.1:54324`. Realtime, Storage, Edge Functions e Analytics estão desligados em `config.jsonc`; ligue quando a fase precisar.
+Painel em `http://127.0.0.1:54323` e e-mails de teste em `http://127.0.0.1:54324`. Realtime, Storage e Analytics estão desligados em `config.jsonc`; ligue quando a fase precisar.
 
 ## Compatibilidade
 
@@ -49,15 +50,17 @@ Ao criar uma tabela: chave gerada no cliente, `updated_at` com trigger, índice 
 
 - Código por e-mail, Google e Apple. Oferecer Google no iOS costuma exigir uma alternativa como a da Apple; confirme a regra vigente da loja.
 - Use o código digitado em vez do link mágico: o link abre outro navegador e perde a sessão do app.
+- **E-mail:** `signInWithOtp({ email })` e depois `verifyOtp({ email, token, type: 'email' })`. O código tem 6 dígitos e vale 10 minutos. O primeiro acesso usa o modelo `confirmation`, e os seguintes, `magic_link`; os dois apontam para `templates/code.html`.
+- Na nuvem, configure os dois modelos e um serviço de envio (SMTP) próprio: o embutido do Supabase é só para testes.
 - Guarde a sessão em armazenamento seguro no celular. O `expo-secure-store` pode limitar o tamanho do valor, então teste com uma sessão real.
 
 ## Edge Functions
 
-`delete-account` é exigida para publicar nas lojas:
+`delete-account` é exigida para publicar nas lojas. Já existe e é testada; o app ainda não a chama:
 
 1. Identifique a pessoa pelo token da requisição, nunca por um id enviado no corpo.
 2. Apague o usuário com a API administrativa. As tabelas caem em cascata.
-3. Responda o mesmo resultado se for chamada de novo.
+3. Responda o mesmo resultado se for chamada de novo (`user_not_found` conta como sucesso).
 4. Depois do sucesso, o app limpa os dados locais daquela conta.
 
 Regras gerais: validar a entrada, limitar tempo e repetição, devolver erro curto com código estável. O app traduz o código para português.
@@ -76,10 +79,9 @@ Com dois usuários, A e B, e um visitante sem sessão:
 - Repetir um `insert` não duplica.
 - Excluir a conta remove todas as linhas.
 
-Ficam em `supabase/tests/permissions.test.mjs` e usam a API do Supabase local. Sem Docker, rode no CI (tarefa `database`) e diga isso no relato.
+Ficam em `supabase/tests/`, com o que é comum em `helpers.mjs`, e usam a API do Supabase local. Sem Docker, rode no CI (tarefa `database`) e diga isso no relato.
 
 ## Pendências antes de sincronizar
 
-- **Nome da lista com mais de 80 caracteres:** `uniqueName` acrescenta " 2" sem cortar, e o banco recusaria. Limite no app.
-- **Limpeza da lixeira:** o app apaga listas excluídas após 30 dias, mas no servidor falta a rotina de exclusão definitiva (90 dias, veja `system-design.md`).
+- **Login da Apple:** ao excluir a conta, a Apple também pede a revogação do acesso. Acrescente em `delete-account` quando esse login existir.
 - **Conta excluída apaga as listas compartilhadas por ela.** Decidir na fase 5 se passam para outra pessoa.

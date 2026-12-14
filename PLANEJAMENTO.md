@@ -78,7 +78,11 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [x] Tabelas e regras de segurança, testadas no Supabase local com Docker
 - [ ] Criar o projeto no Supabase e aplicar as tabelas na nuvem
 - [x] Tabela para os corredores escolhidos pela pessoa acompanharem a conta
-- [ ] Login por código no e-mail, Google e Apple
+- [x] Login por código no e-mail: servidor pronto e testado no computador
+- [x] Limpeza automática no servidor, 90 dias após a exclusão
+- [ ] Tela de login no app
+- [ ] Login com Google e Apple
+- [ ] Serviço de envio de e-mails para a nuvem
 - [ ] Sincronização entre aparelhos, mantendo o uso sem internet
 - [ ] Levar para a conta as listas criadas antes do login
 - [x] Testes garantindo que uma pessoa não acessa as listas de outra
@@ -88,6 +92,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 ## Fase 4: publicação nas lojas
 
 - [ ] Política de privacidade
+- [x] Exclusão de conta: servidor pronto e testado no computador
 - [ ] Exclusão de conta no app e por uma página web
 - [ ] Exportação dos dados (LGPD)
 - [ ] Aviso automático de erros, sem expor o conteúdo das listas
@@ -125,6 +130,7 @@ Ordem de preferência das fontes: APIs oficiais, parcerias com redes, leitura de
 ## Próximos passos sugeridos
 
 1. Testar em um Android de verdade.
-2. Criar o projeto no Supabase e seguir com o login.
+2. Criar a tela de login e a sincronização, testando no Supabase local.
+3. Criar o projeto no Supabase.
 
 Os detalhes técnicos ficam em [`.claude/skills/listas-app`](.claude/skills/listas-app/SKILL.md).

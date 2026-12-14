@@ -173,3 +173,12 @@ test('voltar para uma versão anterior do app mantém as listas salvas pela mais
   expect(store().lists[id].name).toBe('Mercado');
   expect(itemsOf(store().items, id)).toHaveLength(1);
 });
+
+test('nome repetido respeita o limite de 80 caracteres do banco', () => {
+  const id = store().createList('home', 'a'.repeat(80));
+  const copy = store().duplicateList(id)!;
+  expect(store().lists[copy].name).toBe(`${'a'.repeat(78)} 2`);
+  const emoji = store().createList('home', `${'b'.repeat(77)}🎉`);
+  const emojiCopy = store().duplicateList(emoji)!;
+  expect(store().lists[emojiCopy].name).toBe(`${'b'.repeat(77)}🎉 2`);
+});
