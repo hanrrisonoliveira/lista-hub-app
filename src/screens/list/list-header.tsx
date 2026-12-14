@@ -3,11 +3,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/button';
 import { ProgressBar } from '@/components/progress-bar';
+import { StoreTotals } from '@/components/store-totals';
 import { Txt } from '@/components/txt';
 import type { Item, List } from '@/utils/list-types';
 import { listColors, radius, space } from '@/utils/theme';
-
-import { StoreTotals } from './store-totals';
 
 type Props = { list: List; items: Item[]; showTotals: boolean; onBack: () => void; onMenu: () => void };
 
@@ -34,7 +33,7 @@ export function ListHeader({ list, items, showTotals, onBack, onMenu }: Props) {
       {items.length > 0 ? (
         <ProgressBar value={done / items.length} color={theme.onSolid} track={theme.dark} />
       ) : null}
-      {showTotals ? <StoreTotals list={list} items={items} /> : null}
+      {showTotals ? <StoreTotals storeNames={list.storeNames} items={items} /> : null}
     </View>
   );
 }

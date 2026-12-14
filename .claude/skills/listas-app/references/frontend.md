@@ -14,7 +14,7 @@ src/
     (tabs)/(home)/index.tsx      devolve screens/home
     (tabs)/(home)/list/[id].tsx  devolve screens/list, com o menu ainda visível
     (tabs)/{new,search,prices,profile}.tsx
-    login.tsx                    tela cheia, sem o menu inferior
+    {welcome,tutorial,login,help}.tsx  telas cheias, sem o menu inferior
   screens/                       o conteúdo de cada tela
     home/
       index.tsx                  a tela
@@ -132,7 +132,9 @@ Hoje só a versão de celular existe. O restante vale quando a web entrar.
 
 ## Testes
 
-O teste fica ao lado do arquivo testado (`money.test.ts` junto de `money.ts`), nunca em `src/app`. O que depende da store fica em `src/hooks/use-app-store.test.ts`, e os fluxos que passam por várias telas em `src/screens/app.test.tsx`. Os de conta ficam em `src/screens/account.test.tsx`, com o Supabase simulado.
+O teste fica ao lado do arquivo testado (`money.test.ts` junto de `money.ts`), nunca em `src/app`. O que depende da store fica em `src/hooks/use-app-store.test.ts`, e os fluxos que passam por várias telas em `src/screens/app.test.tsx`. Os de conta ficam em `src/screens/account.test.tsx`, com o Supabase simulado, e os da primeira abertura em `src/screens/welcome.test.tsx`. Teste que começa sem listas chama `markWelcomeSeen()` antes, ou cai nas boas-vindas.
+
+Para ver as boas-vindas em um aparelho que já tem listas, abra `exp://<endereço>:8081/--/welcome`.
 
 - **Jest:** `compareStores`, `parseMoney`, `parseQuickAdd`, `categorize`, fila e mesclagem.
 - **Jest, telas:** `renderRouter` de `expo-router/testing-library`, com a API assíncrona da Testing Library 14. Botão com ícone e texto precisa de `accessibilityLabel`, senão o desenho do ícone entra no nome lido.

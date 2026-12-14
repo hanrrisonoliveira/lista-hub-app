@@ -1,8 +1,11 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { router } from 'expo-router';
+import { act, cleanup, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { AppState } from 'react-native';
 
 import { rememberEmail, useAccount } from '@/hooks/use-account';
 import { useAppStore } from '@/hooks/use-app-store';
+import { markWelcomeSeen, needsWelcome } from '@/hooks/welcome';
+import { deviceStorage } from '@/utils/device-storage';
 import { eraseAccount } from '@/utils/sync/account';
 
 /** Supabase simulado: guarda as linhas em memória e responde como a API. O nome com `mock` é exigido pelo Jest. */
@@ -147,6 +150,7 @@ beforeEach(async () => {
     online: true, session: null, rows: [], emails: [], sendError: null, deletions: [], syncs: 0, refusedTable: null,
   });
   useAppStore.setState({ lists: {}, items: {}, outbox: [], rejected: [] });
+  markWelcomeSeen();
   await renderRouter('./src/app', { initialUrl: '/profile' });
 });
 
@@ -381,5 +385,43 @@ test('há um motor só, mesmo remontando o app, e ele confere ao voltar para a t
 
   await act(async () => listeners.mock.calls.forEach(([, listener]) => listener('active')));
   expect(mockServer.syncs).toBe(before + 2);
-  listeners.mockRestore();
+  listeners.mockClear();
+});
+
+describe('na primeira abertura', () => {
+  beforeEach(async () => {
+    await cleanup();
+    deviceStorage.removeItem('listahub:welcome-seen');
+    await renderRouter('./src/app', { initialUrl: '/' });
+  });
+
+  test('o tutorial leva ao login, e a conta pronta abre o Início', async () => {
+    expect(screen).toHavePathname('/welcome');
+    await press('Ver como funciona');
+    for (let i = 0; i < 3; i += 1) await press('Continuar');
+    await press('Guardar minhas listas');
+    await wait(0);
+    expect(screen).toHavePathname('/login');
+    await type('E-mail', 'ana@casa.com');
+    await press('Receber código');
+    await wait(0);
+    await type('Código de 6 números', '123456');
+    await wait(0);
+
+    await press('Ver dicas de uso');
+    expect(screen).toHavePathname('/help');
+    await press('Voltar');
+    await press('Ir para minhas listas');
+    await wait(0);
+    expect(screen).toHavePathname('/');
+    expect(needsWelcome()).toBe(false);
+  });
+
+  test('"Continuar sem conta" abre o Início em vez de voltar às boas-vindas', async () => {
+    await press('Entrar ou criar conta');
+    await press('Continuar sem conta');
+    await wait(0);
+    expect(screen).toHavePathname('/');
+    expect(router.canGoBack()).toBe(false);
+  });
 });

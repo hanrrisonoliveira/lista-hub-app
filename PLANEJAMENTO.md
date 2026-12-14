@@ -36,6 +36,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - Arquivar e ordenar listas vale só para a própria pessoa, mesmo em lista compartilhada.
 - Os corredores escolhidos pela pessoa acompanham a conta.
 - Toda versão nova precisa permitir voltar à anterior: o banco só recebe acréscimos e muda antes do app.
+- As boas-vindas aparecem só na primeira abertura, para quem não tem listas nem conta. O tutorial e a ajuda continuam disponíveis no Perfil.
 - Sair da conta tira as listas dela do aparelho. Se algo ainda não foi salvo, o app avisa e oferece salvar antes.
 - Os testes do banco rodam no computador, com Docker.
 - O visual é colorido com equilíbrio, uma cor por tipo de lista, com menu inferior.
@@ -85,7 +86,8 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [x] Login por código no e-mail: servidor pronto e testado no computador
 - [x] Limpeza automática no servidor, 90 dias após a exclusão
 - [x] Protótipo da entrada (boas-vindas, tutorial, login e ajuda), aprovado em 14/12/2026 e guardado para depois: https://claude.ai/artifact/7jDrH2EtLr8JXUp7yB5Rrz (privado)
-- [ ] Colocar no app as boas-vindas, o tutorial e a ajuda (não dependem do login; aguardam pedido do dono)
+- [x] Colocar no app as boas-vindas, o tutorial e a ajuda, conferidos no tablet e no emulador Android
+- [x] Conferir as boas-vindas, o tutorial e a ajuda no iPhone
 - [x] Tela de login no app, com código por e-mail
 - [x] Conta no Perfil: situação da sincronização, sair e excluir conta
 - [x] Testar o login no iPhone, pelo Expo Go
