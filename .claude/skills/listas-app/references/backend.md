@@ -4,12 +4,29 @@
 
 ```
 supabase/
-  migrations/                 SQL versionado, nunca editado depois de aplicado
-  functions/delete-account/   Edge Function
-  tests/                      testes de permissão
+  config.jsonc                serviços do Supabase local
+  migrations/                 SQL versionado, nunca editado depois de aplicado na nuvem
+  tests/                      testes de permissão, feitos pela API
+  functions/delete-account/   Edge Function (fase 4, ainda não existe)
 ```
 
-Parta de `assets/schema.sql`. Toda mudança de banco é uma nova migração. Alterar pelo painel deixa o repositório desatualizado e o próximo ambiente quebrado.
+As tabelas estão em `migrations/`. Toda mudança de banco é uma nova migração. Alterar pelo painel deixa o repositório desatualizado e o próximo ambiente quebrado.
+
+## Banco local
+
+Precisa do Docker ligado. Nada aqui toca a nuvem.
+
+| Comando | O que faz |
+|---|---|
+| `npm run db:start` / `db:stop` | liga e desliga o Supabase local |
+| `npm run db:reset` | recria o banco local a partir das migrações e apaga os dados locais |
+| `npm run test:db` | roda os testes de permissão |
+
+Painel em `http://127.0.0.1:54323` e e-mails de teste em `http://127.0.0.1:54324`. Realtime, Storage, Edge Functions e Analytics estão desligados em `config.jsonc`; ligue quando a fase precisar.
+
+## Compatibilidade
+
+Migração só acrescenta, e o banco muda antes do app: a versão anterior precisa continuar funcionando para haver volta. Remover ou renomear leva duas versões. Regras e roteiro em `CONTINGENCIA.md`, na raiz.
 
 ## Segurança
 
@@ -19,6 +36,9 @@ A chave pública do Supabase vai dentro do app, então qualquer pessoa pode cham
 - **Acesso via `private.is_list_member`**, função `security definer`. Consultar `list_members` direto na política causaria recursão. Compartilhar listas no futuro reaproveita a mesma regra.
 - **A leitura de `lists` também aceita `owner_id = auth.uid()`**. O vínculo do dono é criado por trigger depois da inserção; sem essa condição, o próprio `insert` falha ao devolver a linha.
 - **Permissão de `update` por coluna.** Impede trocar `owner_id`, mover item entre listas ou forjar `updated_at`.
+- **Arquivamento e posição ficam em `list_members`**, e cada pessoa só altera a própria linha. O `insert` em `lists` cria essa linha por trigger; em seguida, o app a atualiza com a posição.
+- **Só o dono altera `lists`.** O editor altera itens, supermercados e preços.
+- **Update bloqueado pela RLS não dá erro**: devolve zero linhas. Confira o dado, não só a ausência de erro.
 - **Sem `delete` para o cliente.** Exclusão é `deleted_at`.
 - **Linhas excluídas continuam visíveis nas políticas**, senão a exclusão não chega aos outros aparelhos. A interface é que filtra.
 - **A chave `service_role` só existe em Edge Functions.** Nunca em variável `EXPO_PUBLIC_*`, que vai para o pacote do app.
@@ -56,4 +76,10 @@ Com dois usuários, A e B, e um visitante sem sessão:
 - Repetir um `insert` não duplica.
 - Excluir a conta remove todas as linhas.
 
-O Supabase local precisa de Docker. Sem ele, rode no CI e diga isso no relato. Para conferir só SQL e RLS sem Docker, o PGlite serve, criando antes versões simples de `auth.users`, `auth.uid()` e dos papéis `anon` e `authenticated`.
+Ficam em `supabase/tests/permissions.test.mjs` e usam a API do Supabase local. Sem Docker, rode no CI (tarefa `database`) e diga isso no relato.
+
+## Pendências antes de sincronizar
+
+- **Nome da lista com mais de 80 caracteres:** `uniqueName` acrescenta " 2" sem cortar, e o banco recusaria. Limite no app.
+- **Limpeza da lixeira:** o app apaga listas excluídas após 30 dias, mas no servidor falta a rotina de exclusão definitiva (90 dias, veja `system-design.md`).
+- **Conta excluída apaga as listas compartilhadas por ela.** Decidir na fase 5 se passam para outra pessoa.

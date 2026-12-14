@@ -1,6 +1,6 @@
 # System design
 
-> Hoje existem só a tela, o estado local e o armazenamento do aparelho. Fila de envio, Supabase e contas entram na fase 3; a web, depois.
+> Hoje existem só a tela, o estado local e o armazenamento do aparelho. O banco já existe no Supabase local; login e fila de envio são os próximos passos da fase 3. A web vem depois.
 
 ## Visão geral
 
@@ -30,11 +30,12 @@ A sincronização é própria e pequena. Em dezembro de 2026, o Legend-State 3 e
 
 | Tabela | Chave | Conteúdo |
 |---|---|---|
-| `lists` | `id` | tipo, nome, posição, arquivada |
-| `list_members` | `list_id, user_id` | papel; na v1, só o dono |
+| `lists` | `id` | tipo, nome |
+| `list_members` | `list_id, user_id` | papel (na v1, só o dono), posição e arquivamento de cada pessoa |
 | `list_stores` | `list_id, slot` | nome do supermercado 1, 2 e 3 |
 | `list_items` | `id` | nome, quantidade, medida, corredor, data, marcado |
 | `item_prices` | `item_id, slot` | preço por medida, em centavos |
+| `category_preferences` | `user_id, item_name` | corredor escolhido pela pessoa (`categoryOverrides` no app) |
 
 - **Ids são UUIDs gerados no aparelho**, para criar sem internet.
 - **`slot` (1 a 3) faz parte da chave.** Dois aparelhos que informem o mesmo preço offline atingem a mesma linha, sem duplicar.
@@ -61,7 +62,7 @@ Valores de conferência (lista do protótipo): R$ 132,27, R$ 133,35 e R$ 134,77.
 ```ts
 type Op = {
   id: string;
-  table: 'lists' | 'list_stores' | 'list_items' | 'item_prices';
+  table: 'lists' | 'list_members' | 'list_stores' | 'list_items' | 'item_prices' | 'category_preferences';
   key: Record<string, string | number>;
   kind: 'insert' | 'patch';
   fields: Record<string, unknown>; // no patch, só o que mudou
@@ -69,7 +70,8 @@ type Op = {
 ```
 
 **Enviar:** na ordem da fila, um por vez.
-- `insert` usa upsert com `ignoreDuplicates`; repetir não duplica. Para `list_stores` e `item_prices`, que dois aparelhos podem criar ao mesmo tempo, envie em seguida um `patch` com o valor, senão o segundo valor se perde.
+- `insert` usa upsert com `ignoreDuplicates`; repetir não duplica. Para `list_stores`, `item_prices` e `category_preferences`, que dois aparelhos podem criar ao mesmo tempo, envie em seguida um `patch` com o valor, senão o segundo valor se perde.
+- `list_members` só recebe `patch`: a linha do dono nasce com a lista. Depois do `insert` em `lists`, envie a posição e, se houver, o arquivamento.
 - `patch` usa `update` só com os campos alterados. Repetir dá o mesmo resultado.
 - Erro de rede ou 5xx: nova tentativa progressiva, até 5 minutos. Sessão expirada: renovar e repetir.
 - Erro definitivo (permissão, validação): tirar da fila de envio, guardar em uma lista de falhas e avisar. Uma operação inválida não pode travar as outras.
@@ -95,5 +97,5 @@ type Op = {
 2. **Listas locais com preços e comparação**, sem servidor. Parada para o dono testar.
 3. **Conta e sincronização.**
 4. **Publicação:** exclusão de conta no app e na web, exportar dados, privacidade (LGPD), ícone, lojas.
-5. **Depois:** compartilhar listas.
+5. **Depois:** compartilhar listas. Ao entrar em uma lista, busque-a por inteiro: as linhas antigas têm `updated_at` anterior ao cursor e não viriam na busca normal.
 6. **Depois:** preços automáticos. Cada fonte vira um adaptador no servidor que grava com `source` diferente de `manual` e nunca sobrescreve o preço digitado. Prefira API oficial ou parceria; scraping só após avaliar termos de uso e aspectos legais.

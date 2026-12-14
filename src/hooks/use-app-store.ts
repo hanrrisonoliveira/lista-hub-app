@@ -211,6 +211,8 @@ export const useAppStore = create<AppStore>()(
     {
       name: 'listahub:guest',
       version: 1,
+      // Sem isto, voltar para uma versão anterior do app descartaria as listas salvas pela mais nova.
+      migrate: (saved) => saved as Data,
       storage: createJSONStorage(() => deviceStorage),
       partialize: ({ lists, items, categoryOverrides }): Data => ({ lists, items, categoryOverrides }),
       merge: (saved, current) => ({ ...current, ...purgeDeleted({ ...EMPTY, ...(saved as Partial<Data>) }) }),

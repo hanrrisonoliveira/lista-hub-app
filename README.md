@@ -25,6 +25,18 @@ npm run lint
 npm test
 ```
 
+## Banco de dados local
+
+Com o [Docker](https://www.docker.com/products/docker-desktop/) ligado:
+
+```bash
+npm run db:start   # liga; a primeira vez demora
+npm run test:db    # testa as regras de acesso
+npm run db:stop    # desliga
+```
+
+As tabelas podem ser vistas em http://127.0.0.1:54323. O app ainda não usa este banco.
+
 ## Onde fica cada coisa
 
 | Pasta | Conteúdo |
@@ -34,6 +46,7 @@ npm test
 | `src/components` | Componentes usados em mais de uma tela |
 | `src/hooks` | Estado do app |
 | `src/utils` | Regras de listas, itens e preços, cores e medidas |
+| `supabase` | Tabelas, regras de acesso e testes do banco |
 | `.claude/skills/listas-app` | Guia de produto, design, frontend e backend |
 
 ## Planejamento

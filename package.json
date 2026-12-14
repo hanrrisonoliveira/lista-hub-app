@@ -9,7 +9,11 @@
     "ios": "expo start --ios",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "test:db": "node --test supabase/tests/permissions.test.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/figtree": "^0.4.1",
@@ -37,6 +41,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
@@ -44,6 +49,7 @@
     "eslint-config-expo": "~58.0.4",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
+    "supabase": "^3.6.0",
     "typescript": "~6.0.3"
   }
 }

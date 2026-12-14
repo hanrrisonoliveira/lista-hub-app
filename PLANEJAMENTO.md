@@ -12,7 +12,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 |---|---|
 | 1. Base do projeto | Pronta |
 | 2. Listas no celular | Quase pronta: falta testar em um Android de verdade e decidir os extras |
-| 3. Conta e nuvem | Não iniciada |
+| 3. Conta e nuvem | Iniciada: banco pronto e testado no computador; falta o serviço na nuvem, o login e a sincronização |
 | 4. Publicação nas lojas | Não iniciada |
 | Versão web | Adiada: o início é só para celular |
 | 5. Compartilhar listas | Depois do lançamento |
@@ -31,6 +31,11 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - Lista excluída fica 30 dias em "Excluídas recentemente", no Perfil, e depois é apagada de vez. Item excluído só tem o "Desfazer".
 - As sugestões vêm só de listas do mesmo tipo, para um remédio não aparecer no mercado. Não trazem preços antigos.
 - Só a lista de mercado tem medida (kg, litro, dúzia, pacote). Farmácia, Casa, Viagem e Outra têm só a quantidade.
+- O banco é o PostgreSQL do Supabase, com um só backend para celular e web. O acesso é controlado por lista, sem multi-tenant.
+- Arquivar e ordenar listas vale só para a própria pessoa, mesmo em lista compartilhada.
+- Os corredores escolhidos pela pessoa acompanham a conta.
+- Toda versão nova precisa permitir voltar à anterior: o banco só recebe acréscimos e muda antes do app.
+- Os testes do banco rodam no computador, com Docker.
 - O visual é colorido com equilíbrio, uma cor por tipo de lista, com menu inferior.
 - Os testes no celular são feitos pelo Expo Go. O emulador Android é um apoio, no computador que o tiver.
 
@@ -70,11 +75,13 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 
 ## Fase 3: conta e nuvem
 
-- [ ] Banco de dados no Supabase (o desenho existe, falta testar no serviço real)
+- [x] Tabelas e regras de segurança, testadas no Supabase local com Docker
+- [ ] Criar o projeto no Supabase e aplicar as tabelas na nuvem
+- [x] Tabela para os corredores escolhidos pela pessoa acompanharem a conta
 - [ ] Login por código no e-mail, Google e Apple
 - [ ] Sincronização entre aparelhos, mantendo o uso sem internet
 - [ ] Levar para a conta as listas criadas antes do login
-- [ ] Testes garantindo que uma pessoa não acessa as listas de outra
+- [x] Testes garantindo que uma pessoa não acessa as listas de outra
 
 **Depende do dono:** projeto no Supabase, credenciais de login do Google e conta Apple Developer para o login da Apple.
 
@@ -84,6 +91,8 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [ ] Exclusão de conta no app e por uma página web
 - [ ] Exportação dos dados (LGPD)
 - [ ] Aviso automático de erros, sem expor o conteúdo das listas
+- [x] Plano para voltar de versão e restaurar o banco ([CONTINGENCIA.md](CONTINGENCIA.md))
+- [ ] Preparar o que o plano exige e ensaiar uma volta de versão
 - [ ] Gerar os aplicativos e enviar para a App Store e o Google Play
 
 **Depende do dono:** contas Apple Developer (anual) e Google Play (taxa única) e um domínio. O Google pode exigir um teste fechado antes do lançamento; confirmar a regra vigente.
@@ -116,6 +125,6 @@ Ordem de preferência das fontes: APIs oficiais, parcerias com redes, leitura de
 ## Próximos passos sugeridos
 
 1. Testar em um Android de verdade.
-2. Criar o projeto no Supabase e iniciar a fase 3.
+2. Criar o projeto no Supabase e seguir com o login.
 
 Os detalhes técnicos ficam em [`.claude/skills/listas-app`](.claude/skills/listas-app/SKILL.md).

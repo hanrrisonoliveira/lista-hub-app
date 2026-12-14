@@ -1,4 +1,4 @@
--- Base da primeira migração. Requer o schema auth e os papéis do Supabase.
+-- Listas, participantes, supermercados, itens e preços.
 
 create schema if not exists private;
 revoke all on schema private from public;
@@ -11,18 +11,20 @@ create table public.lists (
   owner_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   type text not null check (type in ('market', 'pharmacy', 'tasks', 'home', 'travel', 'custom')),
   name text not null check (char_length(btrim(name)) between 1 and 80),
-  position double precision not null default 0,
-  archived_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz
 );
 
+-- Posição no Início e arquivamento são de cada pessoa, não da lista.
 create table public.list_members (
   list_id uuid not null references public.lists (id) on delete cascade,
   user_id uuid not null references auth.users (id) on delete cascade,
   role text not null check (role in ('owner', 'editor')),
+  position double precision not null default 0,
+  archived_at timestamptz,
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
   primary key (list_id, user_id)
 );
 
@@ -64,7 +66,7 @@ create table public.item_prices (
 );
 
 create index on public.lists (owner_id, updated_at);
-create index on public.list_members (user_id);
+create index on public.list_members (user_id, updated_at);
 create index on public.list_stores (list_id, updated_at);
 create index on public.list_items (list_id, updated_at);
 create index on public.item_prices (list_id, updated_at);
@@ -103,6 +105,8 @@ $$;
 
 create trigger touch before insert or update on public.lists
   for each row execute function private.touch_updated_at();
+create trigger touch before insert or update on public.list_members
+  for each row execute function private.touch_updated_at();
 create trigger touch before insert or update on public.list_stores
   for each row execute function private.touch_updated_at();
 create trigger touch before insert or update on public.list_items
@@ -129,6 +133,8 @@ create policy lists_update on public.lists for update to authenticated
 
 create policy members_select on public.list_members for select to authenticated
   using (user_id = (select auth.uid()));
+create policy members_update on public.list_members for update to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 create policy stores_select on public.list_stores for select to authenticated
   using (private.is_list_member(list_id));
@@ -161,7 +167,8 @@ grant select on public.lists, public.list_members, public.list_stores,
 grant insert on public.lists, public.list_stores, public.list_items,
   public.item_prices to authenticated;
 
-grant update (name, type, position, archived_at, deleted_at) on public.lists to authenticated;
+grant update (name, type, deleted_at) on public.lists to authenticated;
+grant update (position, archived_at) on public.list_members to authenticated;
 grant update (name) on public.list_stores to authenticated;
 grant update (name, quantity, unit, note, category, due_on, checked_at, position, deleted_at)
   on public.list_items to authenticated;

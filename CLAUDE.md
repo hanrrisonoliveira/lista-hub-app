@@ -17,11 +17,13 @@ Antes de mexer em telas, regras, banco ou textos, use a skill `listas-app` (`.cl
 
 - `npm install` e `npm start`: abrir o app. No iPhone, o computador (`npx expo login`) e o Expo Go precisam estar na mesma conta Expo. O login é feito por ele.
 - `npm run typecheck`, `npm run lint` e `npm test`: rodar antes de cada commit.
+- `npm run db:start`, `npm run db:reset` e `npm run test:db`: ligar, recriar e testar o banco local. Precisam do Docker ligado; rodar ao mudar algo em `supabase/`.
 
 ## Cuidados
 
 - O projeto usa Expo SDK 58. Confira a documentação dessa versão; as importações de navegação mudaram (veja `references/frontend.md` na skill).
 - O Expo Go das lojas abre uma versão do SDK por vez. Antes de atualizar o SDK, confirme que o Expo Go do iPhone já a aceita.
+- Antes de publicar, criar migração ou mudar o formato dos dados salvos no celular, siga `CONTINGENCIA.md`.
 - Ao concluir algo, marque em `PLANEJAMENTO.md`. Se uma decisão mudar, atualize também a skill.
 
 ## Testes em aparelho
