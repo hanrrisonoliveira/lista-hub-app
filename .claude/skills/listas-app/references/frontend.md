@@ -46,7 +46,7 @@ A lista fica em uma pilha dentro da aba Início, por isso o menu continua visív
 
 Gramas e ml entram no nome porque o preço da prateleira é o da embalagem, não o do grama.
 
-**Formulário:** só o produto é obrigatório. O nome do supermercado vem da lista, e mudá-lo vale para a lista toda. O título indica a medida ("Preço por kg"). Aceite `2,49`, `2.49`, `R$ 2,49` e `1.234,50`. Se o texto não for um valor válido, mostre o erro no campo em vez de descartar em silêncio. Tocar nos preços de um item abre a edição.
+**Formulário:** só o produto é obrigatório. O nome do supermercado vem da lista, e mudá-lo vale para a lista toda. O título indica a medida ("Preço por kg"). Aceite `2,49`, `2.49`, `R$ 2,49` e `1.234,50`. O campo de preço funciona como em app de banco (`formatMoneyInput`): os dois últimos números são os centavos, e `12597` vira `125,97`. Se o texto não for um valor válido, mostre o erro no campo em vez de descartar em silêncio. Tocar nos preços de um item abre a edição.
 
 **Corredor:** `categorize` usa um dicionário local em português, comparando palavras inteiras sem acento. A correção da pessoa fica salva e tem prioridade.
 

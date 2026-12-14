@@ -9,7 +9,7 @@ Antes de mexer em telas, regras, banco ou textos, use a skill `listas-app` (`.cl
 ## Como trabalhar com o dono do projeto
 
 - Responda em português do Brasil, com linguagem simples e sem jargão.
-- Ele testa no próprio iPhone, pelo Expo Go. Não use emulador: o computador em que o projeto começou não suporta.
+- Ele testa no próprio iPhone, pelo Expo Go. O emulador Android pode ser usado no computador que o tiver (`emulator -list-avds`); o computador em que o projeto começou não suporta.
 - Visual: ele rejeitou verde, cores chamativas demais e o monocromático. O equilíbrio atual foi aprovado.
 - Publicar, criar recurso pago ou alterar banco remoto só com pedido dele.
 
@@ -24,10 +24,11 @@ Antes de mexer em telas, regras, banco ou textos, use a skill `listas-app` (`.cl
 - O Expo Go das lojas abre uma versão do SDK por vez. Antes de atualizar o SDK, confirme que o Expo Go do iPhone já a aceita.
 - Ao concluir algo, marque em `PLANEJAMENTO.md`. Se uma decisão mudar, atualize também a skill.
 
-## Falta conferir em um aparelho
+## Testes em aparelho
 
-Nenhum resultado de teste em celular foi registrado até 13/12/2026. Quando houver, atualize esta seção.
+Em 13/12/2026:
 
-- O teclado cobre o terceiro preço, a observação ou o botão "Adicionar à lista"?
-- Depois de salvar um produto, o teclado volta para o campo de adicionar?
-- As cores e os tamanhos estão como no layout aprovado?
+- **iPhone (Expo Go):** o dono testou e aprovou, inclusive a digitação do preço ("12597" vira "125,97").
+- **Emulador Android 17:** o formulário ficava espremido com o teclado aberto; foi corrigido em `src/ui/Sheet.tsx`. Agora o teclado não cobre os campos nem o botão, e volta para o campo de adicionar ao salvar.
+
+Falta testar em um Android de verdade. Com letra grande, os nomes dos 3 mercados aparecem cortados nos totais ("Mercad...").

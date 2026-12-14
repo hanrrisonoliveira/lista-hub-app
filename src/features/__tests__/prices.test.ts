@@ -1,6 +1,6 @@
 import { compareStores, lineTotal, type PricedItem } from '../prices/compareStores';
 import { describeComparison } from '../prices/describeComparison';
-import { formatMoney, parseMoney, speakMoney } from '../prices/money';
+import { formatMoney, formatMoneyInput, parseMoney, speakMoney } from '../prices/money';
 
 const STORES = ['Super A', 'Super B', 'Super C'];
 const LIST: PricedItem[] = [
@@ -66,4 +66,38 @@ test('escreve valores em português', () => {
   expect(formatMoney(5)).toBe('R$ 0,05');
   expect(speakMoney(790)).toBe('7 reais e 90 centavos');
   expect(speakMoney(101)).toBe('1 real e 1 centavo');
+});
+
+const typeMoney = (keys: string) => [...keys].reduce((text, key) => formatMoneyInput(text + key, text), '');
+
+test.each([
+  ['12597', '125,97'],
+  ['125,97', '125,97'],
+  ['5', '0,05'],
+  ['0,50', '0,50'],
+  ['1000', '10,00'],
+  ['798025', '7.980,25'],
+  ['7980,25', '7.980,25'],
+  ['7,980,25', '7.980,25'],
+  ['2.49', '2,49'],
+  ['0', ''],
+  ['99999999', '99.999,99'],
+])('ao digitar %p o campo mostra %p', (keys, shown) => {
+  expect(typeMoney(keys)).toBe(shown);
+});
+
+test.each([
+  ['R$ 1234,50', '1.234,50'],
+  ['7,980,25', '7.980,25'],
+  ['2.5', '2,50'],
+  ['1.234', '1.234,00'],
+  ['abc', 'abc'],
+  ['99999999', '99999999'],
+])('ao colar %p o campo mostra %p', (text, shown) => {
+  expect(formatMoneyInput(text)).toBe(shown);
+});
+
+test('apagar tira o último número, até o campo ficar vazio', () => {
+  expect(formatMoneyInput('125,9', '125,97')).toBe('12,59');
+  expect(formatMoneyInput('0,0', '0,05')).toBe('');
 });

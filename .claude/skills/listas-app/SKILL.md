@@ -48,7 +48,7 @@ Fora da primeira versão: compartilhar listas, busca automática de preços e sc
 1. Leia a referência da área e veja o código existente, que mostra o estado real do projeto.
 2. Faça a regra de negócio como função pura, com teste, antes da tela.
 3. Use os tokens do design system. Cor ou medida solta no componente quebra a consistência.
-4. Verifique: `npx tsc --noEmit`, `npm run lint`, `npm test`. Se mudou tela, cubra o fluxo em `src/features/__tests__/app.test.tsx` e peça ao dono para conferir no Expo Go (`npm start`). O computador dele não suporta emulador, então não tente usar um. Relate o que não deu para testar.
+4. Verifique: `npx tsc --noEmit`, `npm run lint`, `npm test`. Se mudou tela, cubra o fluxo em `src/features/__tests__/app.test.tsx` e peça ao dono para conferir no Expo Go (`npm start`). Se o computador tiver emulador Android, confira nele também; nem todos suportam. Relate o que não deu para testar.
 5. Se uma decisão mudar, atualize esta skill junto com o código.
 
 Interface em português do Brasil; código, tabelas e nomes de arquivos em inglês. Publicar, criar recurso pago, alterar banco remoto e fazer commit dependem de pedido do dono.

@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect } from 'react';
-import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from './Button';
@@ -28,7 +28,8 @@ export function Sheet({ title, onClose, children, footer, dirty = false }: Props
 
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+      {/* No Android a janela do Modal já encolhe com o teclado; somar o padding esconderia os campos. */}
+      <KeyboardAvoidingView behavior="padding" enabled={Platform.OS === 'ios'} style={styles.fill}>
         <Pressable style={styles.scrim} onPress={pressOutside} accessible={false} />
         <View
           accessibilityViewIsModal

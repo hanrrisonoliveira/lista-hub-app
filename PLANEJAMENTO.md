@@ -11,7 +11,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 | Fase | Situação |
 |---|---|
 | 1. Base do projeto | Pronta |
-| 2. Listas no celular | Quase pronta: falta testar no aparelho e decidir os extras |
+| 2. Listas no celular | Quase pronta: falta testar em um Android de verdade e decidir os extras |
 | 3. Conta e nuvem | Não iniciada |
 | 4. Publicação nas lojas | Não iniciada |
 | Versão web | Adiada: o início é só para celular |
@@ -26,7 +26,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - Só entra na soma o produto com os 3 preços. O app avisa quantos ficaram de fora.
 - A lista de mercado é separada por corredor.
 - O visual é colorido com equilíbrio, uma cor por tipo de lista, com menu inferior.
-- Os testes no celular são feitos pelo Expo Go, sem emulador.
+- Os testes no celular são feitos pelo Expo Go. O emulador Android é um apoio, no computador que o tiver.
 
 ## Fase 1: base do projeto
 
@@ -44,8 +44,10 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [x] Datas nas tarefas
 - [x] Busca, aba Preços e Perfil
 - [x] Desfazer ao excluir, arquivar e desmarcar tudo
-- [ ] Testar no iPhone e ajustar
-- [ ] Testar em um Android
+- [x] Testar no iPhone e ajustar
+- [x] Testar no emulador Android e corrigir o formulário com o teclado aberto
+- [x] Preço no formato brasileiro, com centavos automáticos ("12597" vira "125,97")
+- [ ] Testar em um Android de verdade
 - [ ] Sugerir itens já usados
 - [ ] Colar vários itens de uma vez
 - [ ] Mudar a ordem das tarefas manualmente
@@ -98,7 +100,7 @@ Ordem de preferência das fontes: APIs oficiais, parcerias com redes, leitura de
 
 ## Próximos passos sugeridos
 
-1. Testar no iPhone e ajustar o que for preciso.
+1. Testar em um Android de verdade.
 2. Fazer a sugestão de itens já usados e a opção de colar vários itens.
 3. Criar o projeto no Supabase e iniciar a fase 3.
 

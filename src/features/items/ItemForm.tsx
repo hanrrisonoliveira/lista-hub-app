@@ -11,7 +11,7 @@ import { Txt } from '@/ui/Txt';
 
 import { useAppStore } from '../lists/store';
 import type { Item, List, Prices, StoreNames } from '../lists/types';
-import { formatAmount, parseMoney } from '../prices/money';
+import { formatAmount, formatMoneyInput, parseMoney } from '../prices/money';
 import { CATEGORIES, CATEGORY_LABELS, categorize, type Category } from './categorize';
 import { DueField } from './DueField';
 import type { QuickAdd } from './parseQuickAdd';
@@ -154,7 +154,7 @@ export function ItemForm({ list, source, onClose, onSaved }: Props) {
                   prefix="R$"
                   placeholder="0,00"
                   value={prices[i]}
-                  onChangeText={(text) => setPrices(replaceAt(prices, i, text))}
+                  onChangeText={(text) => setPrices(replaceAt(prices, i, formatMoneyInput(text, prices[i])))}
                   keyboardType="decimal-pad"
                   error={submitted && !parsedPrices[i].ok ? 'Ex.: 7,90' : null}
                 />

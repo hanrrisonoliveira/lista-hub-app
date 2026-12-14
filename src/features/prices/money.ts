@@ -47,3 +47,23 @@ export function parseMoney(text: string): ParsedMoney {
   const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
   return cents > 0 && cents <= MAX_CENTS ? { ok: true, cents } : { ok: false };
 }
+
+/**
+ * Formata o preço enquanto a pessoa digita. Os dois últimos números são os centavos: "12597" vira "125,97".
+ * `previous` é o texto que estava no campo. O que não parece preço volta igual, para o erro aparecer ao salvar.
+ */
+export function formatMoneyInput(text: string, previous = ''): string {
+  const clean = text.replace(/R\$/i, '').replace(/\s/g, '');
+  if (/[^\d.,]/.test(clean)) return text;
+
+  // Valor colado já com separador, como "2.5" ou "1.234": vale o que está escrito.
+  const pasted = clean.length > previous.length + 1;
+  if (pasted && /[.,]/.test(clean)) {
+    const parsed = parseMoney(clean);
+    if (parsed.ok && parsed.cents !== null) return formatAmount(parsed.cents);
+  }
+
+  const cents = Number(clean.replace(/\D/g, ''));
+  if (cents > MAX_CENTS) return pasted ? text : previous;
+  return cents === 0 ? '' : formatAmount(cents);
+}
