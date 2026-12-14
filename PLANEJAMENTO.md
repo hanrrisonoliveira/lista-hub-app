@@ -1,0 +1,105 @@
+# Planejamento do ListaHub
+
+Atualizado em 13/12/2026. Marque os itens conforme forem concluídos.
+
+## Objetivo
+
+Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, casa, viagem ou qualquer outra coisa. O diferencial é comparar o preço da compra em 3 supermercados e mostrar em qual compensa comprar tudo.
+
+## Situação
+
+| Fase | Situação |
+|---|---|
+| 1. Base do projeto | Pronta |
+| 2. Listas no celular | Quase pronta: falta testar no aparelho e decidir os extras |
+| 3. Conta e nuvem | Não iniciada |
+| 4. Publicação nas lojas | Não iniciada |
+| Versão web | Adiada: o início é só para celular |
+| 5. Compartilhar listas | Depois do lançamento |
+| 6. Preços automáticos | Depois do lançamento |
+
+## Decisões tomadas
+
+- O app funciona sem conta e sem internet. O login servirá para salvar e sincronizar.
+- Os preços são digitados pela pessoa, em 3 supermercados por lista, com nomes editáveis.
+- O total inclui os itens já marcados, para o resultado não mudar no meio da compra.
+- Só entra na soma o produto com os 3 preços. O app avisa quantos ficaram de fora.
+- A lista de mercado é separada por corredor.
+- O visual é colorido com equilíbrio, uma cor por tipo de lista, com menu inferior.
+- Os testes no celular são feitos pelo Expo Go, sem emulador.
+
+## Fase 1: base do projeto
+
+- [x] Projeto para Android e iOS
+- [x] Cores, textos e componentes visuais
+- [x] Testes automáticos e checagem no GitHub
+- [x] Repositório `lista-hub-app`
+
+## Fase 2: listas no celular
+
+- [x] Criar, renomear, duplicar, arquivar e excluir listas
+- [x] Adicionar itens com quantidade e medida ("2 kg de batata")
+- [x] Preço em 3 supermercados, soma e indicação de onde compensa
+- [x] Separação por corredor
+- [x] Datas nas tarefas
+- [x] Busca, aba Preços e Perfil
+- [x] Desfazer ao excluir, arquivar e desmarcar tudo
+- [ ] Testar no iPhone e ajustar
+- [ ] Testar em um Android
+- [ ] Sugerir itens já usados
+- [ ] Colar vários itens de uma vez
+- [ ] Mudar a ordem das tarefas manualmente
+- [ ] Tema escuro
+
+## Fase 3: conta e nuvem
+
+- [ ] Banco de dados no Supabase (o desenho existe, falta testar no serviço real)
+- [ ] Login por código no e-mail, Google e Apple
+- [ ] Sincronização entre aparelhos, mantendo o uso sem internet
+- [ ] Levar para a conta as listas criadas antes do login
+- [ ] Testes garantindo que uma pessoa não acessa as listas de outra
+
+**Depende do dono:** projeto no Supabase, credenciais de login do Google e conta Apple Developer para o login da Apple.
+
+## Fase 4: publicação nas lojas
+
+- [ ] Política de privacidade
+- [ ] Exclusão de conta no app e por uma página web
+- [ ] Exportação dos dados (LGPD)
+- [ ] Aviso automático de erros, sem expor o conteúdo das listas
+- [ ] Gerar os aplicativos e enviar para a App Store e o Google Play
+
+**Depende do dono:** contas Apple Developer (anual) e Google Play (taxa única) e um domínio. O Google pode exigir um teste fechado antes do lançamento; confirmar a regra vigente.
+
+## Versão web
+
+- [ ] Adaptar para o navegador, com menu lateral em telas largas
+- [ ] Testar em diferentes tamanhos de tela
+- [ ] Hospedar
+
+Ainda sem data. Pode entrar antes ou depois do lançamento nas lojas.
+
+## Depois do lançamento
+
+### Fase 5: compartilhar listas
+
+- [ ] Convite por link
+- [ ] Alterações aparecendo na hora para todos
+
+### Fase 6: preços automáticos
+
+- [ ] Pesquisar as fontes de preço disponíveis na cidade escolhida
+- [ ] Piloto em uma cidade
+- [ ] Mostrar o preço nos 3 supermercados mais próximos, com distância e data
+
+Ordem de preferência das fontes: APIs oficiais, parcerias com redes, leitura de notas fiscais com consentimento e, por último, scraping, após avaliar os termos de uso e a lei.
+
+**Maior risco:** a cobertura varia por estado. Validar a fonte antes de programar.
+
+## Próximos passos sugeridos
+
+1. Testar no iPhone e ajustar o que for preciso.
+2. Fazer a sugestão de itens já usados e a opção de colar vários itens.
+3. Criar o projeto no Supabase e iniciar a fase 3.
+
+Os detalhes técnicos ficam em [`.claude/skills/listas-app`](.claude/skills/listas-app/SKILL.md).

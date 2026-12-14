@@ -33,3 +33,7 @@ npm test
 | `src/features` | Regras de listas, itens e preços |
 | `src/ui` | Cores, textos e componentes visuais |
 | `.claude/skills/listas-app` | Guia de produto, design, frontend e backend |
+
+## Planejamento
+
+O que está pronto e o que falta: [PLANEJAMENTO.md](PLANEJAMENTO.md).
