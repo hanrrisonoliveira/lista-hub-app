@@ -25,6 +25,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - O total inclui os itens já marcados, para o resultado não mudar no meio da compra.
 - Só entra na soma o produto com os 3 preços. O app avisa quantos ficaram de fora.
 - A lista de mercado é separada por corredor.
+- Lista com todos os itens marcados vai sozinha para "Finalizadas", no fim do Início. Desmarcar ou adicionar um item a traz de volta. Arquivar continua manual, no Perfil.
 - Só a lista de mercado tem medida (kg, litro, dúzia, pacote). Farmácia, Casa, Viagem e Outra têm só a quantidade.
 - O visual é colorido com equilíbrio, uma cor por tipo de lista, com menu inferior.
 - Os testes no celular são feitos pelo Expo Go. O emulador Android é um apoio, no computador que o tiver.
@@ -50,6 +51,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [x] Preço no formato brasileiro, com centavos automáticos ("12597" vira "125,97")
 - [x] Nomes dos mercados inteiros nos totais com letra grande
 - [x] Tirar a medida das listas que não são de mercado
+- [x] Separar as listas finalizadas no Início
 - [ ] Testar em um Android de verdade
 - [ ] Sugerir itens já usados
 - [ ] Colar vários itens de uma vez

@@ -41,6 +41,7 @@ Foram tomadas com o dono do produto. Se uma tarefa exigir mudar alguma, pergunte
 6. **Menu inferior no celular** (Início, Buscar, Nova lista, Preços, Perfil) e menu lateral em telas largas.
 7. **Visual:** colorido com equilíbrio, uma cor por lista. O dono rejeitou verde, cores neon e o monocromático.
 8. **Só o Mercado tem medida** (kg, litro, dúzia, pacote). Farmácia, Casa, Viagem e Outra têm só a quantidade.
+9. **Lista com tudo marcado vai sozinha para "Finalizadas"**, seção recolhida no fim do Início. É calculado pelos itens (`isFinished`), sem campo no banco; desmarcar ou adicionar um item reabre. Arquivar é manual e fica no Perfil.
 
 Fora da primeira versão: compartilhar listas, busca automática de preços e scraping. O modelo de dados já prevê espaço para eles; não construa telas antes da hora.
 

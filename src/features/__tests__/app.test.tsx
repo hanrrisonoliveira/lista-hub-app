@@ -120,6 +120,38 @@ test('busca encontra o item e abre a lista; Voltar leva ao Início', async () =>
   expect(within(screen.root!).getByText('Suas listas')).toBeTruthy();
 });
 
+test('lista com tudo marcado vai para as finalizadas e volta ao ser reaberta', async () => {
+  let item = '';
+  await act(async () => {
+    const store = useAppStore.getState();
+    store.createList('travel');
+    item = store.addItem(store.createList('home'), { name: 'Lâmpada' });
+  });
+  expect(screen.getByText('Casa')).toBeTruthy();
+  expect(screen.queryByText(/finalizadas/)).toBeNull();
+
+  await act(async () => useAppStore.getState().toggleItem(item));
+  expect(screen.queryByText('Casa')).toBeNull();
+  // Lista vazia ainda não foi finalizada.
+  expect(screen.getByText('Viagem')).toBeTruthy();
+  await press('Mostrar finalizadas (1)');
+  expect(screen.getByText('Casa')).toBeTruthy();
+  await press('Ocultar finalizadas (1)');
+
+  await act(async () => useAppStore.getState().toggleItem(item));
+  expect(screen.getByText('Casa')).toBeTruthy();
+  expect(screen.queryByText(/finalizadas/)).toBeNull();
+});
+
+test('com todas finalizadas, o Início avisa que não há lista em aberto', async () => {
+  await act(async () => {
+    const store = useAppStore.getState();
+    store.toggleItem(store.addItem(store.createList('market'), { name: 'Leite' }));
+  });
+  expect(screen.getByText(/Nenhuma lista em aberto/)).toBeTruthy();
+  expect(screen.getByText('Mostrar finalizadas (1)')).toBeTruthy();
+});
+
 test('aba Preços mostra o total e a tabela', async () => {
   await act(async () => {
     const id = useAppStore.getState().createList('market');

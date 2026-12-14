@@ -21,6 +21,9 @@ export const itemsOf = (items: Items, listId: string): Item[] =>
     .filter((i) => i.listId === listId && !i.deletedAt)
     .sort((a, b) => a.position - b.position);
 
+/** Finalizada: tem itens e todos estão marcados. Desmarcar ou adicionar um item reabre a lista. */
+export const isFinished = (items: Item[]): boolean => items.length > 0 && items.every((i) => i.checkedAt);
+
 export type Section = { key: string; title: string | null; data: Item[] };
 
 /** Itens a fazer: Mercado por corredor, Tarefas por data, os demais sem divisão. */
