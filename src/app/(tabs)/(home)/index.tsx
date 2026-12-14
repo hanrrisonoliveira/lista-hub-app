@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { FeaturedListCard, ListCard } from '@/features/lists/ListCards';
+import { ListMenu } from '@/features/lists/ListMenu';
 import { createAndOpen, openList } from '@/features/lists/openList';
 import { activeLists, isFinished, itemsOf } from '@/features/lists/selectors';
 import { useAppStore } from '@/features/lists/store';
@@ -18,6 +19,7 @@ export default function HomeScreen() {
   const allItems = useAppStore((s) => s.items);
   const lists = activeLists(allLists);
   const [showFinished, setShowFinished] = useState(false);
+  const [menuId, setMenuId] = useState<string | null>(null);
 
   if (lists.length === 0) {
     return (
@@ -38,32 +40,40 @@ export default function HomeScreen() {
       items={itemsOf(allItems, list.id)}
       today={today}
       onPress={() => openList(list.id)}
+      onOptions={() => setMenuId(list.id)}
     />
   );
 
+  const menuList = lists.find((l) => l.id === menuId);
+  const closeMenu = () => setMenuId(null);
+
   return (
-    <Screen title="Suas listas">
-      {featured ? (
-        <FeaturedListCard
-          list={featured}
-          items={itemsOf(allItems, featured.id)}
-          onPress={() => openList(featured.id)}
-        />
-      ) : (
-        <Txt color={colors.textMuted}>Nenhuma lista em aberto. Toque em Nova lista para começar outra.</Txt>
-      )}
-      {open.filter((l) => l !== featured).map(card)}
-      {finished.length > 0 ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: showFinished }}
-          onPress={() => setShowFinished(!showFinished)}
-          style={styles.finishedHeader}>
-          <Txt variant="strong">{`${showFinished ? 'Ocultar' : 'Mostrar'} finalizadas (${finished.length})`}</Txt>
-        </Pressable>
-      ) : null}
-      {showFinished ? finished.map(card) : null}
-    </Screen>
+    <>
+      <Screen title="Suas listas">
+        {featured ? (
+          <FeaturedListCard
+            list={featured}
+            items={itemsOf(allItems, featured.id)}
+            onPress={() => openList(featured.id)}
+            onOptions={() => setMenuId(featured.id)}
+          />
+        ) : (
+          <Txt color={colors.textMuted}>Nenhuma lista em aberto. Toque em Nova lista para começar outra.</Txt>
+        )}
+        {open.filter((l) => l !== featured).map(card)}
+        {finished.length > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showFinished }}
+            onPress={() => setShowFinished(!showFinished)}
+            style={styles.finishedHeader}>
+            <Txt variant="strong">{`${showFinished ? 'Ocultar' : 'Mostrar'} finalizadas (${finished.length})`}</Txt>
+          </Pressable>
+        ) : null}
+        {showFinished ? finished.map(card) : null}
+      </Screen>
+      {menuList ? <ListMenu list={menuList} startRenaming={false} onClose={closeMenu} onLeave={closeMenu} /> : null}
+    </>
   );
 }
 

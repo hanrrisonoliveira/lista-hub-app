@@ -63,6 +63,7 @@ export function Toast({ bottom }: { bottom: number }) {
   return (
     <Animated.View
       key={id}
+      testID="toast"
       entering={FadeInDown.duration(200)}
       exiting={FadeOutDown.duration(150)}
       style={[styles.toast, { bottom: keyboard > 0 ? Math.max(bottom, keyboard + 120) : bottom }]}>

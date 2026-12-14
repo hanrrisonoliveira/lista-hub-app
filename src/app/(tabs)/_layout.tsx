@@ -1,13 +1,16 @@
+import { usePathname } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/ui/Icon';
-import { colors, fonts } from '@/ui/theme';
+import { colors, fonts, space } from '@/ui/theme';
 import { Toast } from '@/ui/Toast';
 
 const BAR_HEIGHT = 60;
+/** Campo de adicionar, que só existe dentro da lista, mais um respiro. */
+const ADD_BAR_SPACE = 84;
 
 const tab = (title: string, icon: IconName, activeIcon: IconName) => ({
   title,
@@ -19,6 +22,7 @@ const tab = (title: string, icon: IconName, activeIcon: IconName) => ({
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const inList = usePathname().startsWith('/list/');
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style="dark" />
@@ -44,7 +48,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="prices" options={tab('Preços', 'tag-outline', 'tag')} />
         <Tabs.Screen name="profile" options={tab('Perfil', 'account-outline', 'account')} />
       </Tabs>
-      <Toast bottom={BAR_HEIGHT + insets.bottom + 84} />
+      <Toast bottom={BAR_HEIGHT + insets.bottom + (inList ? ADD_BAR_SPACE : space.md)} />
     </View>
   );
 }

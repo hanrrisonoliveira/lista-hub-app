@@ -1,8 +1,10 @@
 import Constants from 'expo-constants';
 import { StyleSheet, View } from 'react-native';
 
-import { archivedLists } from '@/features/lists/selectors';
+import { archivedLists, TRASH_DAYS, trashDaysLeft, trashedLists } from '@/features/lists/selectors';
 import { useAppStore } from '@/features/lists/store';
+import type { List } from '@/features/lists/types';
+import { useToday } from '@/features/lists/useToday';
 import { Button } from '@/ui/Button';
 import { ListBadge } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
@@ -10,8 +12,11 @@ import { colors, radius, space } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
 
 export default function ProfileScreen() {
-  const archived = archivedLists(useAppStore((s) => s.lists));
-  const restore = useAppStore((s) => s.setListArchived);
+  const today = useToday();
+  const lists = useAppStore((s) => s.lists);
+  const { setListArchived, setListDeleted } = useAppStore.getState();
+  const archived = archivedLists(lists);
+  const trashed = trashedLists(lists, today);
 
   return (
     <Screen title="Perfil">
@@ -27,22 +32,43 @@ export default function ProfileScreen() {
         <Txt color={colors.textMuted} style={styles.inset}>Nenhuma lista arquivada.</Txt>
       ) : (
         archived.map((list) => (
-          <View key={list.id} style={[styles.card, styles.row]}>
-            <ListBadge type={list.type} />
-            <Txt variant="item" style={styles.name}>{list.name}</Txt>
-            <Button
-              label="Restaurar"
-              accessibilityLabel={`Restaurar ${list.name}`}
-              onPress={() => restore(list.id, false)}
-            />
-          </View>
+          <RestoreRow key={list.id} list={list} onRestore={() => setListArchived(list.id, false)} />
         ))
       )}
+
+      <Txt variant="cardTitle" accessibilityRole="header" style={styles.heading}>Excluídas recentemente</Txt>
+      <Txt color={colors.textMuted} style={styles.inset}>
+        {`As listas excluídas ficam aqui por ${TRASH_DAYS} dias e depois são apagadas de vez.`}
+      </Txt>
+      {trashed.map((list) => {
+        const days = trashDaysLeft(list.deletedAt, today);
+        return (
+          <RestoreRow
+            key={list.id}
+            list={list}
+            detail={days === 1 ? 'Falta 1 dia' : `Faltam ${days} dias`}
+            onRestore={() => setListDeleted(list.id, false)}
+          />
+        );
+      })}
 
       <Txt variant="support" color={colors.textMuted} style={styles.version}>
         {`ListaHub ${Constants.expoConfig?.version ?? ''}`}
       </Txt>
     </Screen>
+  );
+}
+
+function RestoreRow({ list, detail, onRestore }: { list: List; detail?: string; onRestore: () => void }) {
+  return (
+    <View style={[styles.card, styles.row]}>
+      <ListBadge type={list.type} />
+      <View style={styles.name}>
+        <Txt variant="item">{list.name}</Txt>
+        {detail ? <Txt variant="support" color={colors.textMuted}>{detail}</Txt> : null}
+      </View>
+      <Button label="Restaurar" accessibilityLabel={`Restaurar ${list.name}`} onPress={onRestore} />
+    </View>
   );
 }
 

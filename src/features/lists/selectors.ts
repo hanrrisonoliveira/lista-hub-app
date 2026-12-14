@@ -16,6 +16,21 @@ export const archivedLists = (lists: Lists): List[] =>
     .filter((l) => !l.deletedAt && l.archivedAt)
     .sort((a, b) => a.position - b.position);
 
+export const TRASH_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Dias até a lista excluída ser apagada de vez. Zero ou menos: já venceu. */
+export function trashDaysLeft(deletedAt: string, now: Date): number {
+  const left = Date.parse(deletedAt) + TRASH_DAYS * DAY_MS - now.getTime();
+  return Math.min(Math.ceil(left / DAY_MS), TRASH_DAYS);
+}
+
+/** Excluídas que ainda podem ser restauradas, da mais recente para a mais antiga. */
+export const trashedLists = (lists: Lists, now: Date): (List & { deletedAt: string })[] =>
+  Object.values(lists)
+    .filter((l): l is List & { deletedAt: string } => !!l.deletedAt && trashDaysLeft(l.deletedAt, now) > 0)
+    .sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
+
 export const itemsOf = (items: Items, listId: string): Item[] =>
   Object.values(items)
     .filter((i) => i.listId === listId && !i.deletedAt)

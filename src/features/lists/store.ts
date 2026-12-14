@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { categorize, type Category } from '../items/categorize';
 import { capitalize, normalize } from '../items/text';
+import { trashDaysLeft } from './selectors';
 import { deviceStorage } from './storage';
 import { LIST_TYPE_LABELS } from './templates';
 import type { Item, ItemDraft, List, ListType, StoreNames } from './types';
@@ -46,9 +47,11 @@ function uniqueName(base: string, lists: List[]): string {
   return name;
 }
 
-/** Sem sincronização ainda, o que foi excluído pode sair de vez ao abrir o app. */
-export function purgeDeleted(data: Data): Data {
-  const lists = Object.fromEntries(Object.entries(data.lists).filter(([, l]) => !l.deletedAt));
+/** Ao abrir o app, saem de vez os itens excluídos e as listas excluídas cujo prazo de restauração venceu. */
+export function purgeDeleted(data: Data, today = new Date()): Data {
+  const lists = Object.fromEntries(
+    Object.entries(data.lists).filter(([, l]) => !l.deletedAt || trashDaysLeft(l.deletedAt, today) > 0),
+  );
   const items = Object.fromEntries(
     Object.entries(data.items).filter(([, i]) => !i.deletedAt && lists[i.listId]),
   );

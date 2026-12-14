@@ -1,6 +1,6 @@
 import Storage from 'expo-sqlite/kv-store';
 
-import { itemsOf, missingSummary, pendingSections, searchItems } from '../lists/selectors';
+import { itemsOf, missingSummary, pendingSections, searchItems, trashDaysLeft, trashedLists } from '../lists/selectors';
 import { deviceStorage } from '../lists/storage';
 import { purgeDeleted, useAppStore } from '../lists/store';
 
@@ -13,6 +13,9 @@ test('cria listas com nomes únicos e reaproveita os supermercados', () => {
   const second = store().createList('market');
   expect(store().lists[second].name).toBe('Mercado 2');
   expect(store().lists[second].storeNames).toEqual(['Extra', 'Mercado 2', 'Assaí']);
+  // Trocar o nome na lista nova não mexe na antiga.
+  store().setStoreNames(second, ['Carrefour', 'Dia', 'Assaí']);
+  expect(store().lists[first].storeNames).toEqual(['Extra', 'Mercado 2', 'Assaí']);
 });
 
 test('marca, agrupa por corredor e resume o que falta', () => {
@@ -40,6 +43,22 @@ test('excluir pode ser desfeito e some ao reabrir', () => {
   expect(purgeDeleted(store()).items).toEqual({});
   store().setItemDeleted(item, false);
   expect(itemsOf(store().items, id)).toHaveLength(1);
+});
+
+test('lista excluída pode ser restaurada por 30 dias, com os itens', () => {
+  const id = store().createList('home');
+  store().addItem(id, { name: 'Lâmpada' });
+  store().setListDeleted(id, true);
+  const deletedAt = store().lists[id].deletedAt!;
+  const after = (days: number) => new Date(Date.parse(deletedAt) + days * 24 * 60 * 60 * 1000);
+
+  expect(trashDaysLeft(deletedAt, after(0))).toBe(30);
+  expect(trashDaysLeft(deletedAt, after(29.5))).toBe(1);
+  expect(trashedLists(store().lists, after(29.5))).toHaveLength(1);
+  expect(Object.keys(purgeDeleted(store(), after(29.5)).items)).toHaveLength(1);
+
+  expect(trashedLists(store().lists, after(30))).toHaveLength(0);
+  expect(purgeDeleted(store(), after(30))).toMatchObject({ lists: {}, items: {} });
 });
 
 test('duplica com preços e sem marcações', () => {
