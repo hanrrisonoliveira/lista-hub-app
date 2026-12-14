@@ -1,0 +1,397 @@
+import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
+
+import { useAppStore } from '@/hooks/use-app-store';
+
+const press = (label: string | RegExp) => fireEvent.press(screen.getByRole('button', { name: label }));
+const type = (label: string, text: string) => fireEvent.changeText(screen.getByLabelText(label), text);
+
+/** Espera o formulário terminar de fechar. */
+const formClosed = () => act(async () => jest.advanceTimersByTime(400));
+
+async function addProduct(text: string, prices: [string, string, string]) {
+  await type('Adicionar item', text);
+  await press('Adicionar');
+  const stores = useAppStore.getState().lists[Object.keys(useAppStore.getState().lists)[0]].storeNames;
+  for (const [i, price] of prices.entries()) await type(`Preço no ${stores[i]}`, price);
+  await press('Adicionar à lista');
+  await formClosed();
+}
+
+beforeEach(async () => {
+  jest.useFakeTimers();
+  useAppStore.setState({ lists: {}, items: {} });
+  await renderRouter('./src/app', { initialUrl: '/' });
+});
+
+afterEach(async () => {
+  await act(async () => jest.runOnlyPendingTimers());
+  jest.useRealTimers();
+});
+
+test('compra completa: cria a lista, informa preços, vê onde compensa e marca', async () => {
+  expect(screen.getByText('Boas-vindas ao ListaHub')).toBeTruthy();
+  await press('Mercado. Compara 3 mercados');
+  expect(screen.getByText('A lista está vazia')).toBeTruthy();
+
+  await addProduct('2 leite', ['5,00', '4,50', '6,00']);
+  await addProduct('arroz', ['20,00', '25,00', '22,00']);
+
+  // 2 x 5,00 + 20,00 = 30,00 no primeiro; 34,00 nos outros dois.
+  expect(screen.getByText(/R\$\s30,00/)).toBeTruthy();
+  expect(screen.getAllByText(/R\$\s34,00/)).toHaveLength(2);
+  expect(screen.getByText(/compensa/i)).toBeTruthy();
+
+  await fireEvent.press(screen.getByRole('checkbox', { name: /^Leite/ }));
+  expect(screen.getByText(/R\$\s30,00/)).toBeTruthy();
+  expect(screen.queryByRole('checkbox', { name: /^Leite/ })).toBeNull();
+  expect(screen.getByRole('tab', { name: 'Faltam (1)', selected: true })).toBeTruthy();
+
+  await fireEvent.press(screen.getByRole('tab', { name: 'No carrinho (1)' }));
+  expect(screen.getByRole('checkbox', { name: /^Leite/ })).toBeTruthy();
+  expect(screen.queryByRole('checkbox', { name: /^Arroz/ })).toBeNull();
+
+  // Item novo volta para "Faltam".
+  await addProduct('café', ['1,00', '1,00', '1,00']);
+  expect(screen.getByRole('tab', { name: 'Faltam (2)', selected: true })).toBeTruthy();
+
+  // Sem nada marcado, os botões somem.
+  await fireEvent.press(screen.getByRole('tab', { name: 'No carrinho (1)' }));
+  await fireEvent.press(screen.getByRole('checkbox', { name: /^Leite/ }));
+  expect(screen.queryByRole('tab', { name: /^Faltam/ })).toBeNull();
+  expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+});
+
+test('os marcados aparecem do mais recente para o mais antigo', async () => {
+  await press('Tarefas. Organiza por data');
+  for (const name of ['Um', 'Dois', 'Três']) {
+    await type('Adicionar tarefa', name);
+    await press('Adicionar');
+  }
+  for (const name of ['Dois', 'Três', 'Um']) {
+    await act(async () => jest.advanceTimersByTime(1000));
+    await fireEvent.press(screen.getByRole('checkbox', { name }));
+  }
+  expect(screen.getByText('Tudo pronto!')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Concluídos (3)' }));
+  expect(screen.getAllByRole('checkbox').map((c) => c.props.accessibilityLabel)).toEqual(['Um', 'Três', 'Dois']);
+});
+
+test('troca o nome do supermercado e recusa preço inválido', async () => {
+  await press('Mercado. Compara 3 mercados');
+  await type('Adicionar item', 'café');
+  await press('Adicionar');
+  await type('Nome do supermercado 1', 'Mercado da Praça');
+  await type('Preço no Mercado da Praça', 'abc');
+  await press('Adicionar à lista');
+  expect(screen.getByText('Ex.: 7,90')).toBeTruthy();
+
+  await type('Preço no Mercado da Praça', '18,90');
+  await press('Adicionar à lista');
+  expect(screen.getByRole('button', { name: /^Alterar preços de Café\. Mercado da Praça, / })).toBeTruthy();
+});
+
+test('tarefas: adiciona direto, remove e desfaz', async () => {
+  await press('Tarefas. Organiza por data');
+  await type('Adicionar tarefa', 'pagar a conta de luz');
+  await press('Adicionar');
+  await press('Editar Pagar a conta de luz');
+  await press('Remover da lista');
+  expect(screen.queryByRole('checkbox')).toBeNull();
+  await press('Desfazer');
+  expect(screen.getByRole('checkbox', { name: 'Pagar a conta de luz' })).toBeTruthy();
+});
+
+test.each(['Farmácia. Dose e observação', 'Casa. Reparos e utensílios', 'Viagem. O que levar na mala', 'Outra. Do seu jeito'])(
+  '%s: pede a quantidade ao adicionar, sem medida',
+  async (card) => {
+    await press(card);
+    if (card.startsWith('Outra')) await press('Fechar');
+    await type('Adicionar item', 'pilha');
+    await press('Adicionar');
+    expect(screen.getByLabelText('Quantidade')).toHaveDisplayValue('1');
+    expect(screen.queryByRole('radio', { name: 'kg' })).toBeNull();
+    await type('Quantidade', '3');
+    await press('Adicionar à lista');
+    expect(screen.getByRole('checkbox', { name: 'Pilha, 3' })).toBeTruthy();
+    expect(screen.getByLabelText('Adicionar item')).toHaveDisplayValue('');
+  },
+);
+
+test('Mercado continua com a medida', async () => {
+  await press('Mercado. Compara 3 mercados');
+  await type('Adicionar item', '2 kg de batata');
+  await press('Adicionar');
+  expect(screen.getByRole('radio', { name: 'kg' })).toBeTruthy();
+});
+
+test('"Outra" pede o nome da lista; arquivar leva ao Perfil e permite restaurar', async () => {
+  await press('Outra. Do seu jeito');
+  await type('Nome', 'Festa da Ana');
+  await press('Salvar');
+  await press('Opções da lista');
+  await press('Arquivar');
+  expect(screen.getByText('Boas-vindas ao ListaHub')).toBeTruthy();
+
+  await fireEvent.press(screen.getByRole('button', { name: /Perfil/ }));
+  await press('Restaurar Festa da Ana');
+  expect(Object.values(useAppStore.getState().lists)[0].archivedAt).toBeNull();
+});
+
+test('busca encontra o item e abre a lista; Voltar leva ao Início', async () => {
+  let id = '';
+  await act(async () => {
+    id = useAppStore.getState().createList('market');
+    useAppStore.getState().addItem(id, { name: 'Maçã', prices: [100, 200, 300] });
+  });
+
+  await fireEvent.press(screen.getByRole('button', { name: /Buscar/ }));
+  await type('Buscar item nas suas listas', 'maca');
+  await fireEvent.press(screen.getByText('Em Mercado'));
+  expect(screen).toHavePathname(`/list/${id}`);
+  await press('Voltar');
+  expect(screen).toHavePathname('/');
+  expect(within(screen.root!).getByText('Suas listas')).toBeTruthy();
+});
+
+test('lista com tudo marcado vai para as finalizadas e volta ao ser reaberta', async () => {
+  let item = '';
+  await act(async () => {
+    const store = useAppStore.getState();
+    store.createList('travel');
+    item = store.addItem(store.createList('home'), { name: 'Lâmpada' });
+  });
+  expect(screen.getByText('Casa')).toBeTruthy();
+  expect(screen.queryByText(/finalizadas/)).toBeNull();
+
+  await act(async () => useAppStore.getState().toggleItem(item));
+  expect(screen.queryByText('Casa')).toBeNull();
+  // Lista vazia ainda não foi finalizada.
+  expect(screen.getByText('Viagem')).toBeTruthy();
+  await press('Mostrar finalizadas (1)');
+  expect(screen.getByText('Casa')).toBeTruthy();
+  await press('Ocultar finalizadas (1)');
+
+  await act(async () => useAppStore.getState().toggleItem(item));
+  expect(screen.getByText('Casa')).toBeTruthy();
+  expect(screen.queryByText(/finalizadas/)).toBeNull();
+});
+
+test('com todas finalizadas, o Início avisa que não há lista em aberto', async () => {
+  await act(async () => {
+    const store = useAppStore.getState();
+    store.toggleItem(store.addItem(store.createList('market'), { name: 'Leite' }));
+  });
+  expect(screen.getByText(/Nenhuma lista em aberto/)).toBeTruthy();
+  expect(screen.getByText('Mostrar finalizadas (1)')).toBeTruthy();
+});
+
+test('segurar a lista no Início abre as opções, sem entrar nela', async () => {
+  await act(async () => {
+    const store = useAppStore.getState();
+    store.createList('market');
+    store.createList('home');
+  });
+  const hold = (name: RegExp) => fireEvent(screen.getByRole('button', { name }), 'longPress');
+
+  await hold(/^Mercado\. /);
+  await press('Mudar o nome');
+  await type('Nome', 'Feira');
+  await press('Salvar');
+  expect(screen).toHavePathname('/');
+  expect(screen.getByText('Feira')).toBeTruthy();
+
+  await hold(/^Casa\. /);
+  await press('Excluir lista');
+  expect(screen).toHavePathname('/');
+  expect(screen.queryByText('Casa')).toBeNull();
+  await press('Desfazer');
+  expect(screen.getByText('Casa')).toBeTruthy();
+  expect(screen.queryByText('Excluir lista')).toBeNull();
+});
+
+test('o aviso Desfazer fica junto do menu no Início e acima do campo de adicionar na lista', async () => {
+  await act(async () => {
+    const store = useAppStore.getState();
+    store.createList('market');
+    store.addItem(store.createList('home'), { name: 'Lâmpada' });
+  });
+  await fireEvent(screen.getByRole('button', { name: /^Mercado\. / }), 'longPress');
+  await press('Excluir lista');
+  expect(screen.getByTestId('toast')).toHaveStyle({ bottom: 72 });
+
+  await fireEvent.press(screen.getByRole('button', { name: /^Casa\. / }));
+  await press('Editar Lâmpada');
+  await press('Remover da lista');
+  expect(screen.getByTestId('toast')).toHaveStyle({ bottom: 144 });
+});
+
+test('lista excluída aparece no Perfil e pode ser restaurada', async () => {
+  await act(async () => {
+    const store = useAppStore.getState();
+    store.setListDeleted(store.createList('home'), true);
+  });
+  await fireEvent.press(screen.getByRole('button', { name: /Perfil/ }));
+  expect(screen.getByText('Faltam 30 dias')).toBeTruthy();
+  await press('Restaurar Casa');
+  expect(screen.queryByText('Faltam 30 dias')).toBeNull();
+  expect(Object.values(useAppStore.getState().lists)[0].deletedAt).toBeNull();
+});
+
+test('aba Preços mostra o total e a tabela', async () => {
+  await act(async () => {
+    const id = useAppStore.getState().createList('market');
+    useAppStore.getState().addItem(id, { name: 'Pão', prices: [1000, 900, 1100] });
+    useAppStore.getState().addItem(id, { name: 'Queijo', prices: [2000, 2500, 2400] });
+  });
+  await fireEvent.press(screen.getByRole('button', { name: /Preços/ }));
+  expect(screen.getByText('30,00')).toBeTruthy();
+  expect(screen.getByText(/comprando cada item onde é mais barato, o total seria R\$\s29,00/i)).toBeTruthy();
+});
+
+test('cancelar o formulário mantém o texto digitado; salvar limpa', async () => {
+  await press('Mercado. Compara 3 mercados');
+  await type('Adicionar item', '3 detergente');
+  await press('Adicionar');
+  expect(screen.getByText('Corredor: Limpeza')).toBeTruthy();
+  await press('Fechar');
+  expect(screen.getByLabelText('Adicionar item')).toHaveDisplayValue('3 detergente');
+  await formClosed();
+
+  await press('Adicionar');
+  await press('Adicionar à lista');
+  expect(screen.getByLabelText('Adicionar item')).toHaveDisplayValue('');
+});
+
+test('toque repetido enquanto o formulário fecha não abre outro por cima', async () => {
+  await press('Mercado. Compara 3 mercados');
+  for (const name of ['leite', 'café', 'arroz']) {
+    await type('Adicionar item', name);
+    await press('Adicionar');
+    await press('Adicionar à lista');
+    await press('Adicionar');
+    expect(screen.queryByTestId('sheet')).toBeNull();
+    await formClosed();
+  }
+  expect(Object.values(useAppStore.getState().items).map((i) => i.name)).toEqual(['Leite', 'Café', 'Arroz']);
+  await press('Adicionar');
+  expect(screen.getByTestId('sheet')).toBeTruthy();
+});
+
+test('sugestão abre o formulário preenchido; em Tarefas entra direto', async () => {
+  let market = '';
+  let tasks = '';
+  await act(async () => {
+    const store = useAppStore.getState();
+    store.addItem(store.createList('market'), { name: 'Leite' });
+    store.addItem(store.createList('tasks'), { name: 'Pagar a luz' });
+    market = store.createList('market');
+    tasks = store.createList('tasks');
+  });
+
+  await fireEvent.press(screen.getByRole('button', { name: /^Mercado 2\. / }));
+  await type('Adicionar item', '2 lei');
+  await press('Adicionar Leite');
+  expect(screen.getByLabelText('Produto')).toHaveDisplayValue('Leite');
+  expect(screen.getByLabelText('Quantidade')).toHaveDisplayValue('2');
+  await press('Adicionar à lista');
+  await formClosed();
+  expect(screen.getByLabelText('Adicionar item')).toHaveDisplayValue('');
+  await press('Voltar');
+
+  await fireEvent.press(screen.getByRole('button', { name: /^Tarefas 2\. / }));
+  await type('Adicionar tarefa', 'pag');
+  await press('Adicionar Pagar a luz');
+  expect(screen.getByRole('checkbox', { name: 'Pagar a luz' })).toBeTruthy();
+  expect(screen.queryByTestId('sheet')).toBeNull();
+
+  const added = Object.values(useAppStore.getState().items);
+  expect(added.filter((i) => i.listId === market)).toMatchObject([{ name: 'Leite', quantity: 2 }]);
+  expect(added.filter((i) => i.listId === tasks)).toHaveLength(1);
+});
+
+test('cola vários itens, confere, adiciona e desfaz', async () => {
+  await press('Mercado. Compara 3 mercados');
+  await press('Colar vários itens');
+  expect(screen.getByRole('button', { name: 'Adicionar', disabled: true })).toBeTruthy();
+  await type('Um item por linha', '2 leite\npão\nPão');
+  expect(screen.getByText('1 repetido ficou de fora.')).toBeTruthy();
+  await press('Adicionar 2 itens');
+  expect(screen.getByRole('checkbox', { name: 'Leite, 2 un' })).toBeTruthy();
+  expect(screen.getByRole('checkbox', { name: 'Pão, 1 un' })).toBeTruthy();
+  await press('Desfazer');
+  expect(screen.queryByRole('checkbox')).toBeNull();
+
+  // O texto volta para corrigir e adicionar de novo.
+  expect(screen.getByLabelText('Um item por linha')).toHaveDisplayValue('2 leite\npão\nPão');
+  await type('Um item por linha', '2 leite');
+  await press('Adicionar 1 item');
+  expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+});
+
+test('cola vários itens pelo Início, sem entrar na lista', async () => {
+  await act(async () => void useAppStore.getState().createList('tasks'));
+  await fireEvent(screen.getByRole('button', { name: /^Tarefas\. / }), 'longPress');
+  await press('Colar vários itens');
+  await type('Um item por linha', '- pagar a luz\n- varrer');
+  await press('Adicionar 2 itens');
+  expect(screen).toHavePathname('/');
+  expect(screen.getByText('2 itens adicionados')).toBeTruthy();
+  expect(Object.values(useAppStore.getState().items).map((i) => i.name)).toEqual(['Pagar a luz', 'Varrer']);
+
+  await press('Desfazer');
+  expect(screen.getByLabelText('Um item por linha')).toHaveDisplayValue('- pagar a luz\n- varrer');
+  await press('Adicionar 2 itens');
+
+  // Em outra aba, só retira os itens.
+  await fireEvent.press(screen.getByRole('button', { name: /Perfil/ }));
+  await press('Desfazer');
+  expect(screen.queryByTestId('sheet')).toBeNull();
+  expect(Object.values(useAppStore.getState().items).every((i) => i.deletedAt)).toBe(true);
+});
+
+test('Concluído com o campo vazio não abre o formulário', async () => {
+  await press('Mercado. Compara 3 mercados');
+  await fireEvent(screen.getByLabelText('Adicionar item'), 'submitEditing');
+  expect(screen.queryByText('Adicionar à lista')).toBeNull();
+});
+
+test('desmarcar tudo pode ser desfeito', async () => {
+  await press('Tarefas. Organiza por data');
+  await type('Adicionar tarefa', 'varrer');
+  await press('Adicionar');
+  await press('Opções da lista');
+  expect(screen.queryByRole('button', { name: 'Desmarcar tudo' })).toBeNull();
+  await press('Fechar');
+
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Varrer' }));
+  await press('Opções da lista');
+  await press('Desmarcar tudo');
+  expect(screen.getByText('0 de 1')).toBeTruthy();
+  await press('Desfazer');
+  expect(screen.getByRole('tab', { name: 'Concluídos (1)' })).toBeTruthy();
+});
+
+test('muda a ordem das tarefas pelo menu', async () => {
+  await press('Tarefas. Organiza por data');
+  const names = () => screen.getAllByRole('checkbox').map((c) => c.props.accessibilityLabel);
+  await type('Adicionar tarefa', 'varrer');
+  await press('Adicionar');
+  // Com uma tarefa só, não há o que reordenar.
+  await press('Opções da lista');
+  expect(screen.queryByRole('button', { name: 'Mudar a ordem' })).toBeNull();
+  await press('Fechar');
+
+  for (const name of ['lavar', 'passar']) {
+    await type('Adicionar tarefa', name);
+    await press('Adicionar');
+  }
+  await press('Opções da lista');
+  await press('Mudar a ordem');
+  const move = (label: string, actionName: string) =>
+    fireEvent(screen.getByLabelText(label), 'accessibilityAction', { nativeEvent: { actionName } });
+  await move('Mover Passar', 'increment');
+  await move('Mover Passar', 'increment');
+  await move('Mover Passar', 'increment');
+  await press('Pronto');
+  expect(names()).toEqual(['Passar', 'Varrer', 'Lavar']);
+});

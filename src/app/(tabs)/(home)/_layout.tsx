@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router/stack';
 
-import { colors } from '@/ui/theme';
+import { colors } from '@/utils/theme';
 
 export const unstable_settings = { anchor: 'index' };
 

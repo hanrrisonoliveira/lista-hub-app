@@ -5,9 +5,9 @@ import { View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon, type IconName } from '@/ui/Icon';
-import { colors, fonts, space } from '@/ui/theme';
-import { Toast } from '@/ui/Toast';
+import { Icon, type IconName } from '@/components/icon';
+import { Toast } from '@/components/toast';
+import { colors, fonts, space } from '@/utils/theme';
 
 const BAR_HEIGHT = 60;
 /** Campo de adicionar, que só existe dentro da lista, mais um respiro. */

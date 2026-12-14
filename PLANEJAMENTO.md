@@ -40,6 +40,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [x] Cores, textos e componentes visuais
 - [x] Testes automáticos e checagem no GitHub
 - [x] Repositório `lista-hub-app`
+- [x] Código organizado em `app`, `screens`, `components`, `hooks` e `utils`
 
 ## Fase 2: listas no celular
 

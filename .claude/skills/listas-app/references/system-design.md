@@ -24,7 +24,7 @@ A interface só conversa com o estado local. Nenhuma tela espera a rede ou chama
 | Backend | Supabase: Postgres, Auth, Edge Functions |
 | Builds | EAS Build e Submit (o iOS é gerado sem Mac) |
 
-A sincronização é própria e pequena. Em dezembro de 2026, o Legend-State 3 era beta e o PowerSync tinha web em beta e custo mensal. Fica isolada em `src/sync/` para poder ser trocada.
+A sincronização é própria e pequena. Em dezembro de 2026, o Legend-State 3 era beta e o PowerSync tinha web em beta e custo mensal. Fica isolada em `src/utils/sync/` para poder ser trocada.
 
 ## Modelo de dados
 
