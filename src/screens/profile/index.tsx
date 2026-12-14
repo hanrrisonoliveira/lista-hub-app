@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -23,6 +24,7 @@ export function ProfileScreen() {
   return (
     <Screen title="Perfil">
       <AccountCard />
+      <Button label="Como usar o app" background={colors.surface} color={colors.brand} onPress={() => router.push('/help')} />
 
       <Txt variant="cardTitle" accessibilityRole="header" style={styles.heading}>Listas arquivadas</Txt>
       {archived.length === 0 ? (

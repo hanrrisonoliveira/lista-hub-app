@@ -1,7 +1,8 @@
-import { useNavigation } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
+import { Button } from '@/components/button';
 import { ListMenu, type ListMenuStart } from '@/components/list-menu';
 import { Screen } from '@/components/screen';
 import { Txt } from '@/components/txt';
@@ -29,6 +30,7 @@ export function HomeScreen() {
       <Screen title="Boas-vindas ao ListaHub">
         <Txt color={colors.textMuted}>Escolha o tipo da sua primeira lista. Tudo fica salvo neste aparelho.</Txt>
         <TypeGrid onSelect={createAndOpen} />
+        <Button label="Como usar o app" background="transparent" color={colors.brand} onPress={() => router.push('/help')} />
       </Screen>
     );
   }

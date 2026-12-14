@@ -1,6 +1,6 @@
 # System design
 
-> Tudo abaixo já existe e funciona com o Supabase local. Faltam o projeto na nuvem e a web.
+> Tudo abaixo já existe e funciona com o Supabase local. O banco na nuvem está pronto; faltam ligar o app a ele e a web.
 
 ## Visão geral
 

@@ -29,6 +29,9 @@ export const listColors: Record<ListType, ListColors> = {
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 } as const;
 export const radius = { price: 10, control: 12, button: 14, card: 16, feature: 20, sheet: 24 } as const;
 
+/** Largura máxima do conteúdo das telas de entrada e ajuda, para não esticar no tablet. */
+export const CONTENT_WIDTH = 560;
+
 /** Acima desta ampliação da letra, o que fica lado a lado passa a ocupar a largura toda. */
 export const LARGE_TEXT = 1.2;
 

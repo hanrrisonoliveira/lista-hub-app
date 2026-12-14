@@ -15,9 +15,11 @@ type Props = {
   /** Envia o código. Devolve o aviso de erro, ou `null`. */
   onSend: (email: string) => Promise<string | null>;
   onLeave: () => void;
+  onSkip: () => void;
+  onHelp: () => void;
 };
 
-export function EmailStep({ initialEmail, onSend, onLeave }: Props) {
+export function EmailStep({ initialEmail, onSend, onLeave, onSkip, onHelp }: Props) {
   const [email, setEmail] = useState(initialEmail);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -41,7 +43,7 @@ export function EmailStep({ initialEmail, onSend, onLeave }: Props) {
   };
 
   return (
-    <StepLayout onBack={onLeave} waiting={sending ? 'Enviando o código…' : null}>
+    <StepLayout onBack={onLeave} onHelp={onHelp} waiting={sending ? 'Enviando o código…' : null}>
       <PhonesArt />
       <View style={styles.text}>
         <Txt variant="listTitle" accessibilityRole="header">Guarde suas listas</Txt>
@@ -69,7 +71,7 @@ export function EmailStep({ initialEmail, onSend, onLeave }: Props) {
       />
       <Button label="Receber código" onPress={submit} />
       <Txt variant="support" color={colors.textMuted}>Sem senha para lembrar.</Txt>
-      <Button label="Continuar sem conta" background="transparent" color={colors.brand} onPress={onLeave} />
+      <Button label="Continuar sem conta" background="transparent" color={colors.brand} onPress={onSkip} />
     </StepLayout>
   );
 }

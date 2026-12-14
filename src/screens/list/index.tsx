@@ -7,7 +7,9 @@ import { FlatList, KeyboardAvoidingView, SectionList, StyleSheet, type TextInput
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { ItemForm } from '@/components/item-form';
+import { ItemTabs, type ItemView } from '@/components/item-tabs';
 import { ListMenu, type ListMenuStart } from '@/components/list-menu';
+import { StoreTotals } from '@/components/store-totals';
 import { Txt } from '@/components/txt';
 import { useAppStore } from '@/hooks/use-app-store';
 import { useToday } from '@/hooks/use-today';
@@ -18,9 +20,7 @@ import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/utils/th
 
 import { AddBar } from './add-bar';
 import { ItemRow } from './item-row';
-import { ItemTabs, type ItemView } from './item-tabs';
 import { ListHeader } from './list-header';
-import { StoreTotals } from './store-totals';
 
 type Editing = { item: Item } | { draft: QuickAdd; clear: () => void } | null;
 
@@ -129,7 +129,7 @@ export function ListScreen({ id, rename }: { id: string; rename?: string }) {
               <>
                 {totalsScroll ? (
                   <View style={[styles.totals, { backgroundColor: theme.solid }]}>
-                    <StoreTotals list={list} items={items} />
+                    <StoreTotals storeNames={list.storeNames} items={items} />
                   </View>
                 ) : null}
                 {allDone ? (

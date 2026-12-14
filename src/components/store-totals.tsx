@@ -1,16 +1,16 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Txt } from '@/components/txt';
-import { compareStores } from '@/utils/compare-stores';
+import { compareStores, type PricedItem } from '@/utils/compare-stores';
 import { describeComparison } from '@/utils/describe-comparison';
-import type { Item, List } from '@/utils/list-types';
+import type { StoreNames } from '@/utils/list-types';
 import { formatMoney } from '@/utils/money';
 import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/utils/theme';
 
 /** Total da lista em cada supermercado e a conclusão. */
-export function StoreTotals({ list, items }: { list: List; items: Item[] }) {
+export function StoreTotals({ storeNames, items }: { storeNames: StoreNames; items: PricedItem[] }) {
   const result = compareStores(items);
-  const verdict = describeComparison(result, list.storeNames);
+  const verdict = describeComparison(result, storeNames);
   const { onSolid, dark } = listColors.market;
   // Com letra grande, um mercado por linha: lado a lado, os nomes seriam cortados e ficariam iguais.
   const stacked = useWindowDimensions().fontScale > LARGE_TEXT;
@@ -27,7 +27,7 @@ export function StoreTotals({ list, items }: { list: List; items: Item[] }) {
                 key={i}
                 accessible
                 style={[styles.box, stacked ? styles.line : styles.column, { backgroundColor: best ? colors.totalBest : dark }]}>
-                <Txt variant="support" color={color} numberOfLines={stacked ? 2 : 1} style={styles.name}>{list.storeNames[i]}</Txt>
+                <Txt variant="support" color={color} numberOfLines={stacked ? 2 : 1} style={styles.name}>{storeNames[i]}</Txt>
                 <Txt variant="strong" color={color} numberOfLines={1} adjustsFontSizeToFit style={[styles.total, stacked && styles.right]}>
                   {formatMoney(total)}
                 </Txt>

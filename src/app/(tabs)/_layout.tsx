@@ -1,12 +1,14 @@
-import { usePathname } from 'expo-router';
+import { Redirect, usePathname } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icon';
 import { Toast } from '@/components/toast';
+import { needsWelcome } from '@/hooks/welcome';
 import { colors, fonts, space } from '@/utils/theme';
 
 const BAR_HEIGHT = 60;
@@ -24,6 +26,9 @@ const tab = (title: string, icon: IconName, activeIcon: IconName) => ({
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
+  // Decidido só na abertura: ficar sem listas depois, como ao sair da conta, não traz a entrada de volta.
+  const [welcome] = useState(needsWelcome);
+  if (welcome) return <Redirect href="/welcome" />;
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style="dark" />

@@ -1,6 +1,7 @@
 import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
 
 import { useAppStore } from '@/hooks/use-app-store';
+import { markWelcomeSeen } from '@/hooks/welcome';
 
 const press = (label: string | RegExp) => fireEvent.press(screen.getByRole('button', { name: label }));
 const type = (label: string, text: string) => fireEvent.changeText(screen.getByLabelText(label), text);
@@ -20,6 +21,7 @@ async function addProduct(text: string, prices: [string, string, string]) {
 beforeEach(async () => {
   jest.useFakeTimers();
   useAppStore.setState({ lists: {}, items: {} });
+  markWelcomeSeen();
   await renderRouter('./src/app', { initialUrl: '/' });
 });
 

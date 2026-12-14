@@ -70,7 +70,11 @@ Valores em reais usam `R$ 1.234,50`.
 - **Linha do item no Mercado:** marcador redondo, nome, quantidade e 3 preços. Nome longo de supermercado é cortado com reticências.
 - **Campo de adicionar:** fixo acima do menu, com botão `solid`. A partir de 2 letras, mostra em cima uma linha rolável de sugestões em `tint`.
 - **Painel (`Sheet`, do formulário e das opções):** sobe de baixo em 280 ms enquanto o fundo escurece no lugar; ao fechar, tudo some suavemente. O fundo escuro nunca desliza junto.
-- **Entrar** (`screens/login`): uma tela com três passos (e-mail, código e conta pronta), com as ilustrações do protótipo da entrada. Só abre pelo Perfil. O código é um campo só sobre seis quadros, para colar e o preenchimento automático funcionarem, e é conferido ao completar.
+- **Entrar** (`screens/login`): uma tela com três passos (e-mail, código e conta pronta), com as ilustrações do protótipo da entrada. Abre pelas boas-vindas, pelo fim do tutorial ou pelo Perfil. O código é um campo só sobre seis quadros, para colar e o preenchimento automático funcionarem, e é conferido ao completar.
+- **Boas-vindas** (`screens/welcome`): ilustração no topo, "Ver como funciona", "Entrar ou criar conta" e "Usar sem conta". Sem servidor configurado, some o botão da conta e o último vira "Começar a usar".
+- **Tutorial** (`screens/tutorial`): 4 passos que deslizam, com exemplos que respondem ao toque. Os exemplos usam as regras e os componentes reais do app e não mexem nas listas.
+- **Como usar** (`screens/help`): assuntos que abrem o passo a passo. Cita botões pelo nome; ao mudar um botão, mude o texto.
+- Em tela larga, o conteúdo da entrada, do login e da ajuda fica centralizado (`CONTENT_WIDTH`).
 - **Conta no Perfil** (`AccountCard`): e-mail, situação com ícone e texto, "Sair" e "Excluir conta". Sair e excluir são as exceções à regra de não pedir confirmação, porque não têm "Desfazer".
 - **Menu inferior:** 5 abas com ícone e nome, ativa em `brand`.
 
