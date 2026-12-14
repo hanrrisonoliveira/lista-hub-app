@@ -39,4 +39,6 @@ Também em 14/12/2026, no emulador Android 17: adição rápida, sugestões, col
 
 Se o emulador ligar e ficar "offline", o estado salvo travou: abra com `emulator -avd <nome> -no-snapshot`, que não apaga os dados.
 
-Falta testar em um Android de verdade e ver a letra grande no iPhone. No tamanho máximo, os nomes dos mercados ainda são cortados nos preços de cada item.
+Ainda em 14/12/2026, no tablet Samsung SM-X205 (Android 14): o teclado cobria os formulários e o botão ficava atrás da barra do sistema. Corrigido em `src/components/sheet.tsx` e conferido também no emulador Android 17 e, pelo dono, no iPhone. Nesse tablet só os formulários foram testados.
+
+Falta testar o resto do app em um Android de verdade e ver a letra grande no iPhone. No tamanho máximo, os nomes dos mercados ainda são cortados nos preços de cada item.

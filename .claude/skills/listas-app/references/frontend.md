@@ -105,7 +105,8 @@ Gramas e ml entram no nome porque o preço da prateleira é o da embalagem, não
 ## Componentes nativos
 
 - `FlatList` ou `SectionList` para itens; `ScrollView` com `map` trava em listas longas.
-- `KeyboardAvoidingView` no campo de adicionar e no formulário, pois o teclado cobriria os dois.
+- `KeyboardAvoidingView` no campo de adicionar e no formulário, pois o teclado cobriria os dois. No `Sheet` ele vale também no Android: em alguns aparelhos (tablet Samsung com Android 14) a janela do Modal não encolhe com o teclado.
+- O `Sheet` tem um `SafeAreaProvider` próprio. As margens herdadas da aba terminam no menu inferior e deixariam o botão atrás da barra do sistema.
 - `useSafeAreaInsets` no topo e no menu. Não copie os espaçamentos fixos do protótipo.
 - Vibração leve ao marcar, só no celular.
 - Excluir é imediato e mostra "Desfazer" por 5 segundos, sem janela de confirmação.

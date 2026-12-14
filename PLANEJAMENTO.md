@@ -66,7 +66,8 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [x] Restaurar listas excluídas há até 30 dias, no Perfil
 - [x] Animação suave ao trocar de aba
 - [x] Fundo escuro dos painéis aparece suavemente, sem subir junto
-- [ ] Testar em um Android de verdade
+- [x] Corrigir o teclado sobre os formulários e o botão atrás da barra do sistema, vistos no tablet Android
+- [ ] Testar o app inteiro em um Android de verdade
 - [x] Sugerir itens já usados
 - [x] Colar vários itens de uma vez
 - [x] Botões "Faltam" e "No carrinho" no topo da lista
