@@ -38,6 +38,9 @@ yarn-error.*
 
 example
 
+# cópias do banco, com dados pessoais
+/backups/
+
 # generated native folders
 /ios
 /android

@@ -3,17 +3,38 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { categorize, type Category } from '@/utils/categorize';
-import { deviceStorage } from '@/utils/device-storage';
+import { ACTIVE_KEY, deviceStorage, GUEST_KEY, storageKey, type DeviceStorage } from '@/utils/device-storage';
 import { trashDaysLeft } from '@/utils/list-selectors';
 import { LIST_TYPE_LABELS } from '@/utils/list-templates';
-import type { Item, ItemDraft, List, ListType, StoreNames } from '@/utils/list-types';
-import { capitalize, normalize } from '@/utils/text';
+import { DEFAULT_STORES, type Item, type ItemDraft, type List, type ListType, type StoreNames } from '@/utils/list-types';
+import { mergeRows, type Rows } from '@/utils/sync/merge';
+import { diff, enqueue, type Op, type SyncedData } from '@/utils/sync/ops';
+import type { Cursors } from '@/utils/sync/remote';
+import { capitalize, normalize, truncate } from '@/utils/text';
 
 type Data = {
   lists: Record<string, List>;
   items: Record<string, Item>;
   /** Corredor escolhido pela pessoa, por nome normalizado. */
   categoryOverrides: Record<string, Category>;
+  /** Conta aberta. Sem conta, nada entra na fila. */
+  account: string | null;
+  /** Mudanças ainda não enviadas, gravadas junto com os dados. */
+  outbox: Op[];
+  /** Mudanças que o servidor recusou de vez. */
+  rejected: Op[];
+  /** Até onde já foi buscado, por tabela. */
+  cursors: Cursors;
+  /** Hora da última busca; `null` pede uma busca completa. */
+  pulledAt: number | null;
+};
+
+type SyncActions = {
+  /** Traz as listas feitas sem login para a conta aberta. */
+  adopt: (guest: Partial<SyncedData>) => void;
+  opsSent: (ops: Op[]) => void;
+  opRejected: (op: Op) => void;
+  applyPull: (rows: Rows, cursors: Cursors, full: boolean) => void;
 };
 
 type Actions = {
@@ -35,24 +56,37 @@ type Actions = {
   setItemDeleted: (id: string, deleted: boolean) => void;
 };
 
-export type AppStore = Data & Actions;
+export type AppStore = Data & Actions & SyncActions;
 
-const DEFAULT_STORES: StoreNames = ['Mercado 1', 'Mercado 2', 'Mercado 3'];
-const EMPTY: Data = { lists: {}, items: {}, categoryOverrides: {} };
+const EMPTY: Data = {
+  lists: {},
+  items: {},
+  categoryOverrides: {},
+  account: null,
+  outbox: [],
+  rejected: [],
+  cursors: {},
+  pulledAt: null,
+};
 
 const now = () => new Date().toISOString();
 const nextPosition = (rows: { position: number }[]) =>
   rows.reduce((max, row) => Math.max(max, row.position), 0) + 1;
 
+/** Mesmo limite do banco. */
+const MAX_LIST_NAME = 80;
+
 function uniqueName(base: string, lists: List[]): string {
   const taken = new Set(lists.filter((l) => !l.deletedAt).map((l) => normalize(l.name)));
-  let name = base;
-  for (let n = 2; taken.has(normalize(name)); n += 1) name = `${base} ${n}`;
+  let name = truncate(base, MAX_LIST_NAME);
+  for (let n = 2; taken.has(normalize(name)); n += 1) {
+    name = `${truncate(base, MAX_LIST_NAME - ` ${n}`.length)} ${n}`;
+  }
   return name;
 }
 
 /** Ao abrir o app, saem de vez os itens excluídos e as listas excluídas cujo prazo de restauração venceu. */
-export function purgeDeleted(data: Data, today = new Date()): Data {
+export function purgeDeleted<T extends SyncedData>(data: T, today = new Date()): T {
   const lists = Object.fromEntries(
     Object.entries(data.lists).filter(([, l]) => !l.deletedAt || trashDaysLeft(l.deletedAt, today) > 0),
   );
@@ -62,9 +96,16 @@ export function purgeDeleted(data: Data, today = new Date()): Data {
   return { ...data, lists, items };
 }
 
-export const useAppStore = create<AppStore>()(
+const createStore = (storage: DeviceStorage) => create<AppStore>()(
   persist(
-    (set, get) => {
+    (write, get) => {
+      /** Toda mudança feita pela pessoa passa por aqui, para entrar na fila na mesma gravação. */
+      const set = (change: (s: AppStore) => Partial<AppStore>) =>
+        write((s) => {
+          const next = change(s);
+          if (next === s || !s.account) return next;
+          return { ...next, outbox: enqueue(s.outbox, diff(s, { ...s, ...next }), randomUUID) };
+        });
       const patchList = (id: string, patch: Partial<List>) =>
         set((s) =>
           s.lists[id] ? { lists: { ...s.lists, [id]: { ...s.lists[id], ...patch, updatedAt: now() } } } : s,
@@ -206,17 +247,52 @@ export const useAppStore = create<AppStore>()(
             return moved.length ? { items: { ...s.items, ...Object.fromEntries(moved) } } : s;
           }),
         setItemDeleted: (id, deleted) => patchItem(id, { deletedAt: deleted ? now() : null }),
+
+        adopt: (guest) =>
+          set((s) => {
+            const kept = purgeDeleted({ lists: {}, items: {}, categoryOverrides: {}, ...guest });
+            return {
+              lists: { ...kept.lists, ...s.lists },
+              items: { ...kept.items, ...s.items },
+              categoryOverrides: { ...kept.categoryOverrides, ...s.categoryOverrides },
+            };
+          }),
+        opsSent: (ops) => {
+          const ids = new Set(ops.map((op) => op.id));
+          write((s) => ({ outbox: s.outbox.filter((op) => !ids.has(op.id)) }));
+        },
+        opRejected: (op) =>
+          write((s) => ({ outbox: s.outbox.filter((o) => o.id !== op.id), rejected: [...s.rejected, op] })),
+        applyPull: (rows, cursors, full) =>
+          write((s) => ({
+            ...mergeRows(s, rows, s.outbox, { full, keep: s.rejected }),
+            cursors,
+            pulledAt: Date.now(),
+          })),
       };
     },
     {
-      name: 'listahub:guest',
+      name: activeKey(storage),
       version: 1,
-      storage: createJSONStorage(() => deviceStorage),
-      partialize: ({ lists, items, categoryOverrides }): Data => ({ lists, items, categoryOverrides }),
+      // Sem isto, voltar para uma versão anterior do app descartaria as listas salvas pela mais nova.
+      migrate: (saved) => saved as Data,
+      storage: createJSONStorage(() => storage),
+      partialize: (s) => Object.fromEntries(Object.keys(EMPTY).map((key) => [key, s[key as keyof Data]])) as Data,
       merge: (saved, current) => ({ ...current, ...purgeDeleted({ ...EMPTY, ...(saved as Partial<Data>) }) }),
     },
   ),
 );
+
+function activeKey(storage: DeviceStorage): string {
+  const active = storage.getItem(ACTIVE_KEY);
+  return active === null ? GUEST_KEY : storageKey(JSON.parse(active) as string);
+}
+
+/** Um estado por aparelho. Os testes criam mais de um para simular dois celulares. */
+export const createAppStore = (storage: DeviceStorage) => Object.assign(createStore(storage), { storage });
+export type AppStoreApi = ReturnType<typeof createAppStore>;
+
+export const useAppStore = createAppStore(deviceStorage);
 
 /** Guarda o corredor só quando a escolha difere do palpite automático. */
 function learnCategory(overrides: Record<string, Category>, draft: ItemDraft): Record<string, Category> {

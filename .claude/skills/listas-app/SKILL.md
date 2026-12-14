@@ -15,19 +15,19 @@ Leia só o que a tarefa pede:
 |---|---|
 | Arquitetura, modelo de dados, sincronização, fases | `references/system-design.md` |
 | Banco, RLS, login, Edge Functions | `references/backend.md` |
+| Publicar, voltar versão, backup, formato dos dados salvos | `CONTINGENCIA.md`, na raiz |
 | Pastas e nomes de arquivos, rotas, estado, formulários, acessibilidade, testes | `references/frontend.md` |
 | Cores, tipografia, componentes, telas, textos | `references/design-system.md` |
 
-Arquivos prontos. Copie e adapte em vez de reescrever:
+Arquivo pronto. Copie e adapte em vez de reescrever:
 
-- `assets/schema.sql`: base da primeira migração, com RLS e permissões.
 - `assets/compare-stores.ts`: soma da lista e escolha do supermercado.
 
 Protótipo aprovado (privado): https://claude.ai/artifact/Y97Vigwvbica9a61x52UUi
 
 ## Estado atual
 
-Fases 1 e 2, **só Android e iOS**: app completo com os dados no aparelho, sem login, servidor ou sincronização. O que as referências dizem sobre web, Supabase e sincronização é para as próximas fases; não crie botões ou telas que ainda não funcionam.
+Fases 1 e 2, **só Android e iOS**: app completo com os dados no aparelho. Da fase 3, já funcionam o login opcional por código no e-mail, a sincronização, sair e excluir a conta, testados com o Supabase local (Docker). Ainda não há projeto na nuvem, então uma versão sem servidor configurado não mostra nada de conta. Web e login com Google e Apple ainda serão feitos; não crie botões ou telas que ainda não funcionam.
 
 ## Decisões do produto
 
@@ -44,6 +44,7 @@ Foram tomadas com o dono do produto. Se uma tarefa exigir mudar alguma, pergunte
 9. **Lista com tudo marcado vai sozinha para "Finalizadas"**, seção recolhida no fim do Início. É calculado pelos itens (`isFinished`), sem campo no banco; desmarcar ou adicionar um item reabre. Arquivar é manual e fica no Perfil.
 10. **Lista excluída pode ser restaurada por 30 dias** em "Excluídas recentemente", no Perfil (`TRASH_DAYS`). Vencido o prazo, é apagada ao abrir o app. Item excluído só tem o "Desfazer".
 11. **Sugestões de itens já usados** (`suggestItems`) vêm só de listas do mesmo tipo, para um remédio não aparecer no Mercado, e nunca de listas excluídas. Não trazem preço antigo, que pode estar vencido.
+12. **Acesso por lista, sem multi-tenant.** `list_members` diz quem participa. Arquivamento e posição no Início são de cada pessoa e ficam nela, para uma não sumir com a lista da outra.
 
 Fora da primeira versão: compartilhar listas, busca automática de preços e scraping. O modelo de dados já prevê espaço para eles; não construa telas antes da hora.
 
@@ -53,7 +54,7 @@ Fora da primeira versão: compartilhar listas, busca automática de preços e sc
 2. Faça a regra de negócio como função pura, com teste, antes da tela.
 3. Antes de criar um arquivo, veja em `references/frontend.md` onde ele fica. O padrão é `app`, `screens`, `components`, `hooks` e `utils`, com nomes em kebab-case.
 4. Use os tokens do design system. Cor ou medida solta no componente quebra a consistência.
-5. Verifique: `npx tsc --noEmit`, `npm run lint`, `npm test`. Se mudou tela, cubra o fluxo em `src/screens/app.test.tsx` e peça ao dono para conferir no Expo Go (`npm start`). Se o computador tiver emulador Android, confira nele também; nem todos suportam. Relate o que não deu para testar.
+5. Verifique: `npx tsc --noEmit`, `npm run lint`, `npm test`. Se mudou o banco, rode também `npm run db:reset` e `npm run test:db`. Se mudou tela, cubra o fluxo em `src/screens/app.test.tsx` e peça ao dono para conferir no Expo Go (`npm start`). Se o computador tiver emulador Android, confira nele também; nem todos suportam. Relate o que não deu para testar.
 6. Se uma decisão mudar, atualize esta skill junto com o código.
 
 Interface em português do Brasil; código, tabelas e nomes de arquivos em inglês. Publicar, criar recurso pago, alterar banco remoto e fazer commit dependem de pedido do dono.

@@ -6,5 +6,5 @@
     "paths": { "@/*": ["./src/*"], "@/assets/*": ["./assets/*"] }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  "exclude": ["node_modules", ".claude"]
+  "exclude": ["node_modules", ".claude", "supabase/functions"]
 }

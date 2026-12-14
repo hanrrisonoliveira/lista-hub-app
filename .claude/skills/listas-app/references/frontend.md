@@ -14,6 +14,7 @@ src/
     (tabs)/(home)/index.tsx      devolve screens/home
     (tabs)/(home)/list/[id].tsx  devolve screens/list, com o menu ainda visível
     (tabs)/{new,search,prices,profile}.tsx
+    login.tsx                    tela cheia, sem o menu inferior
   screens/                       o conteúdo de cada tela
     home/
       index.tsx                  a tela
@@ -24,7 +25,7 @@ src/
     item-form/
       index.tsx                  componente com partes próprias vira pasta
       due-field.tsx
-  hooks/                         use-app-store.ts, use-today.ts
+  hooks/                         use-app-store.ts, use-account.ts, account.ts, use-today.ts
   utils/                         regras puras, tipos e tokens visuais
     compare-stores.ts
     compare-stores.test.ts       teste ao lado do arquivo testado
@@ -105,7 +106,8 @@ Gramas e ml entram no nome porque o preço da prateleira é o da embalagem, não
 ## Componentes nativos
 
 - `FlatList` ou `SectionList` para itens; `ScrollView` com `map` trava em listas longas.
-- `KeyboardAvoidingView` no campo de adicionar e no formulário, pois o teclado cobriria os dois.
+- `KeyboardAvoidingView` no campo de adicionar e no formulário, pois o teclado cobriria os dois. No `Sheet` ele vale também no Android: em alguns aparelhos (tablet Samsung com Android 14) a janela do Modal não encolhe com o teclado.
+- O `Sheet` tem um `SafeAreaProvider` próprio. As margens herdadas da aba terminam no menu inferior e deixariam o botão atrás da barra do sistema.
 - `useSafeAreaInsets` no topo e no menu. Não copie os espaçamentos fixos do protótipo.
 - Vibração leve ao marcar, só no celular.
 - Excluir é imediato e mostra "Desfazer" por 5 segundos, sem janela de confirmação.
@@ -130,7 +132,7 @@ Hoje só a versão de celular existe. O restante vale quando a web entrar.
 
 ## Testes
 
-O teste fica ao lado do arquivo testado (`money.test.ts` junto de `money.ts`), nunca em `src/app`. O que depende da store fica em `src/hooks/use-app-store.test.ts`, e os fluxos que passam por várias telas em `src/screens/app.test.tsx`.
+O teste fica ao lado do arquivo testado (`money.test.ts` junto de `money.ts`), nunca em `src/app`. O que depende da store fica em `src/hooks/use-app-store.test.ts`, e os fluxos que passam por várias telas em `src/screens/app.test.tsx`. Os de conta ficam em `src/screens/account.test.tsx`, com o Supabase simulado.
 
 - **Jest:** `compareStores`, `parseMoney`, `parseQuickAdd`, `categorize`, fila e mesclagem.
 - **Jest, telas:** `renderRouter` de `expo-router/testing-library`, com a API assíncrona da Testing Library 14. Botão com ícone e texto precisa de `accessibilityLabel`, senão o desenho do ícone entra no nome lido.

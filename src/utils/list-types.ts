@@ -5,6 +5,7 @@ export const LIST_TYPES = ['market', 'pharmacy', 'tasks', 'home', 'travel', 'cus
 export type ListType = (typeof LIST_TYPES)[number];
 
 export type StoreNames = [string, string, string];
+export const DEFAULT_STORES: StoreNames = ['Mercado 1', 'Mercado 2', 'Mercado 3'];
 export type Prices = [number | null, number | null, number | null];
 
 export type List = {

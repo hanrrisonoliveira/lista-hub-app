@@ -1,6 +1,6 @@
 # System design
 
-> Hoje existem só a tela, o estado local e o armazenamento do aparelho. Fila de envio, Supabase e contas entram na fase 3; a web, depois.
+> Tudo abaixo já existe e funciona com o Supabase local. Faltam o projeto na nuvem e a web.
 
 ## Visão geral
 
@@ -30,11 +30,12 @@ A sincronização é própria e pequena. Em dezembro de 2026, o Legend-State 3 e
 
 | Tabela | Chave | Conteúdo |
 |---|---|---|
-| `lists` | `id` | tipo, nome, posição, arquivada |
-| `list_members` | `list_id, user_id` | papel; na v1, só o dono |
+| `lists` | `id` | tipo, nome |
+| `list_members` | `list_id, user_id` | papel (na v1, só o dono), posição e arquivamento de cada pessoa |
 | `list_stores` | `list_id, slot` | nome do supermercado 1, 2 e 3 |
 | `list_items` | `id` | nome, quantidade, medida, corredor, data, marcado |
 | `item_prices` | `item_id, slot` | preço por medida, em centavos |
+| `category_preferences` | `user_id, item_name` | corredor escolhido pela pessoa (`categoryOverrides` no app) |
 
 - **Ids são UUIDs gerados no aparelho**, para criar sem internet.
 - **`slot` (1 a 3) faz parte da chave.** Dois aparelhos que informem o mesmo preço offline atingem a mesma linha, sem duplicar.
@@ -56,12 +57,29 @@ Valores de conferência (lista do protótipo): R$ 132,27, R$ 133,35 e R$ 134,77.
 
 ## Sincronização
 
+| Arquivo em `src/utils/sync/` | Papel |
+|---|---|
+| `ops.ts` | compara o estado antes e depois de cada mudança e monta a fila |
+| `remote.ts` | envia e busca no Supabase, e classifica os erros |
+| `merge.ts` | junta o que veio do servidor ao que está no aparelho |
+| `engine.ts` | `startSync(client, store, onStatus)`: quando sincronizar e novas tentativas |
+| `account.ts` | `openAccount`, `closeAccount` e `eraseAccount`: dados por conta e listas feitas sem login |
+
+As ações do estado não montam operações: o `set` de `use-app-store.ts` faz isso por diferença, só com conta aberta. Um campo novo que deva sincronizar precisa entrar em `ops.ts` e `merge.ts`.
+
+**Ligação com o app** (`src/hooks/account.ts`): `connectAccount`, chamado só em `src/app/_layout.tsx`, acompanha a sessão, a rede e a volta ao app. O motor fica nesse arquivo, fora dos componentes, para haver um só mesmo com remontagem. As telas leem `useAccount` (e-mail e situação) e chamam `sendCode`, `verifyCode`, `saveNow`, `signOut` e `deleteAccount`.
+
+- Sessão perdida (`signed-out`) pede novo login no Perfil e não apaga nada.
+- Entrar com outra conta nesse momento abre os dados dela; os da anterior, com a fila, esperam no aparelho.
+- `outbox` e `rejected` somem ao sair, por isso a saída avisa.
+- Depois de parado, um motor não grava mais nada, e o próximo espera o pedido dele terminar. Todo passo novo em `engine.ts` depois de um `await` precisa conferir `active()`.
+
 **Gravar:** a ação altera o estado e acrescenta uma operação à fila, na mesma gravação local. Se fossem separadas, fechar o app no meio perderia a mudança.
 
 ```ts
 type Op = {
   id: string;
-  table: 'lists' | 'list_stores' | 'list_items' | 'item_prices';
+  table: 'lists' | 'list_members' | 'list_stores' | 'list_items' | 'item_prices' | 'category_preferences';
   key: Record<string, string | number>;
   kind: 'insert' | 'patch';
   fields: Record<string, unknown>; // no patch, só o que mudou
@@ -69,9 +87,11 @@ type Op = {
 ```
 
 **Enviar:** na ordem da fila, um por vez.
-- `insert` usa upsert com `ignoreDuplicates`; repetir não duplica. Para `list_stores` e `item_prices`, que dois aparelhos podem criar ao mesmo tempo, envie em seguida um `patch` com o valor, senão o segundo valor se perde.
+- Inserts seguidos da mesma tabela vão juntos, até 200.
+- `insert` usa upsert com `ignoreDuplicates`; repetir não duplica. Para `list_stores`, `item_prices` e `category_preferences`, que dois aparelhos podem criar ao mesmo tempo, envie um `patch` com o valor das linhas que já existiam, senão o segundo valor se perde.
+- `list_members` só recebe `patch`: a linha do dono nasce com a lista. Depois do `insert` em `lists`, envie a posição e, se houver, o arquivamento.
 - `patch` usa `update` só com os campos alterados. Repetir dá o mesmo resultado.
-- Erro de rede ou 5xx: nova tentativa progressiva, até 5 minutos. Sessão expirada: renovar e repetir.
+- Erro de rede ou 5xx: nova tentativa progressiva, até 5 minutos. Sessão expirada: renovar uma vez e repetir. Cada pedido tem prazo de 30 segundos.
 - Erro definitivo (permissão, validação): tirar da fila de envio, guardar em uma lista de falhas e avisar. Uma operação inválida não pode travar as outras.
 
 **Buscar:** por tabela, linhas com `updated_at` maior que o último cursor, menos 60 segundos. A sobreposição cobre transações que terminam fora de ordem; como aplicar uma linha duas vezes é inofensivo, não há custo. Pagine por `updated_at` mais a chave.
@@ -80,7 +100,7 @@ type Op = {
 
 **Quando:** ao abrir, ao voltar ao app, ao recuperar a conexão e 1 segundo após uma alteração. Na web, use `navigator.locks` para só uma aba sincronizar.
 
-**Cursor antigo:** linhas excluídas podem ser apagadas de vez após 90 dias. Se o cursor tiver mais que isso, faça uma busca completa e descarte as linhas locais que não vierem e não estiverem pendentes.
+**Cursor antigo:** linhas excluídas são apagadas de vez após 90 dias (`private.purge_deleted`, todo dia pelo `pg_cron`). O prazo conta por `updated_at`, do servidor, porque `deleted_at` vem do celular e pode estar com a data errada. Se a última busca tiver mais de 60 dias, faça uma busca completa e descarte as linhas locais que não vierem e não estiverem pendentes.
 
 ## Contas e dados locais
 
@@ -95,5 +115,5 @@ type Op = {
 2. **Listas locais com preços e comparação**, sem servidor. Parada para o dono testar.
 3. **Conta e sincronização.**
 4. **Publicação:** exclusão de conta no app e na web, exportar dados, privacidade (LGPD), ícone, lojas.
-5. **Depois:** compartilhar listas.
+5. **Depois:** compartilhar listas. Ao entrar em uma lista, busque-a por inteiro: as linhas antigas têm `updated_at` anterior ao cursor e não viriam na busca normal.
 6. **Depois:** preços automáticos. Cada fonte vira um adaptador no servidor que grava com `source` diferente de `manual` e nunca sobrescreve o preço digitado. Prefira API oficial ou parceria; scraping só após avaliar termos de uso e aspectos legais.

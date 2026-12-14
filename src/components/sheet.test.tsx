@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react-native';
 import { act, screen } from 'expo-router/testing-library';
-import { Keyboard, StyleSheet } from 'react-native';
+import { Keyboard, Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Sheet } from './sheet';
@@ -25,13 +25,19 @@ test('o painel sobe até o lugar mesmo se o teclado mexer nele no meio', async (
   jest.useRealTimers();
 });
 
-test('com o teclado aberto no iPhone, não sobra espaço abaixo do botão', async () => {
-  const listeners: Record<string, (() => void)[]> = {};
+afterEach(() => jest.restoreAllMocks());
+
+test.each([
+  ['ios', 'keyboardWillShow', 'keyboardWillHide'],
+  ['android', 'keyboardDidShow', 'keyboardDidHide'],
+] as const)('com o teclado aberto (%s), não sobra espaço abaixo do botão', async (os, show, hide) => {
+  jest.replaceProperty(Platform, 'OS', os);
+  const listeners: Record<string, ((event: unknown) => void)[]> = {};
   jest.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
-    (listeners[name] ??= []).push(listener as () => void);
+    (listeners[name] ??= []).push(listener as (event: unknown) => void);
     return { remove: () => {} } as ReturnType<typeof Keyboard.addListener>;
   });
-  const emit = (name: string) => act(async () => listeners[name].forEach((listener) => listener()));
+  const emit = (name: string) => act(async () => listeners[name].forEach((listener) => listener({ endCoordinates: { screenY: 500, height: 344 } })));
 
   await render(
     <SafeAreaProvider
@@ -43,8 +49,8 @@ test('com o teclado aberto no iPhone, não sobra espaço abaixo do botão', asyn
     </SafeAreaProvider>,
   );
   expect(screen.getByTestId('sheet')).toHaveStyle({ paddingBottom: 50 });
-  await emit('keyboardWillShow');
+  await emit(show);
   expect(screen.getByTestId('sheet')).toHaveStyle({ paddingBottom: 12 });
-  await emit('keyboardWillHide');
+  await emit(hide);
   expect(screen.getByTestId('sheet')).toHaveStyle({ paddingBottom: 50 });
 });

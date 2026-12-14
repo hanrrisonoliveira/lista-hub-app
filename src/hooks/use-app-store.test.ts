@@ -161,3 +161,24 @@ test('reordena só as tarefas do mesmo dia e mantém a posição das outras', ()
   store.reorderItems([b, a]);
   expect(useAppStore.getState().items).toBe(same);
 });
+
+test('voltar para uma versão anterior do app mantém as listas salvas pela mais nova', async () => {
+  const id = store().createList('market');
+  store().addItem(id, { name: 'Arroz' });
+  const saved = JSON.parse(Storage.getItemSync('listahub:guest')!);
+  useAppStore.setState({ lists: {}, items: {}, categoryOverrides: {} });
+  Storage.setItemSync('listahub:guest', JSON.stringify({ ...saved, version: 99 }));
+
+  await useAppStore.persist.rehydrate();
+  expect(store().lists[id].name).toBe('Mercado');
+  expect(itemsOf(store().items, id)).toHaveLength(1);
+});
+
+test('nome repetido respeita o limite de 80 caracteres do banco', () => {
+  const id = store().createList('home', 'a'.repeat(80));
+  const copy = store().duplicateList(id)!;
+  expect(store().lists[copy].name).toBe(`${'a'.repeat(78)} 2`);
+  const emoji = store().createList('home', `${'b'.repeat(77)}🎉`);
+  const emojiCopy = store().duplicateList(emoji)!;
+  expect(store().lists[emojiCopy].name).toBe(`${'b'.repeat(77)}🎉 2`);
+});

@@ -4,12 +4,30 @@
 
 ```
 supabase/
-  migrations/                 SQL versionado, nunca editado depois de aplicado
-  functions/delete-account/   Edge Function
-  tests/                      testes de permissão
+  config.jsonc                serviços do Supabase local
+  migrations/                 SQL versionado, nunca editado depois de aplicado na nuvem
+  tests/                      testes de permissão, conta e limpeza, feitos pela API
+  functions/delete-account/   Edge Function que exclui a conta
+  templates/code.html         e-mail com o código de acesso
 ```
 
-Parta de `assets/schema.sql`. Toda mudança de banco é uma nova migração. Alterar pelo painel deixa o repositório desatualizado e o próximo ambiente quebrado.
+As tabelas estão em `migrations/`. Toda mudança de banco é uma nova migração. Alterar pelo painel deixa o repositório desatualizado e o próximo ambiente quebrado.
+
+## Banco local
+
+Precisa do Docker ligado. Nada aqui toca a nuvem.
+
+| Comando | O que faz |
+|---|---|
+| `npm run db:start` / `db:stop` | liga e desliga o Supabase local |
+| `npm run db:reset` | recria o banco local a partir das migrações e apaga os dados locais |
+| `npm run test:db` | roda os testes do banco, do login, da exclusão de conta e da sincronização |
+
+Painel em `http://127.0.0.1:54323` e e-mails de teste em `http://127.0.0.1:54324`. Realtime, Storage e Analytics estão desligados em `config.jsonc`; ligue quando a fase precisar.
+
+## Compatibilidade
+
+Migração só acrescenta, e o banco muda antes do app: a versão anterior precisa continuar funcionando para haver volta. Remover ou renomear leva duas versões. Regras e roteiro em `CONTINGENCIA.md`, na raiz.
 
 ## Segurança
 
@@ -19,6 +37,9 @@ A chave pública do Supabase vai dentro do app, então qualquer pessoa pode cham
 - **Acesso via `private.is_list_member`**, função `security definer`. Consultar `list_members` direto na política causaria recursão. Compartilhar listas no futuro reaproveita a mesma regra.
 - **A leitura de `lists` também aceita `owner_id = auth.uid()`**. O vínculo do dono é criado por trigger depois da inserção; sem essa condição, o próprio `insert` falha ao devolver a linha.
 - **Permissão de `update` por coluna.** Impede trocar `owner_id`, mover item entre listas ou forjar `updated_at`.
+- **Arquivamento e posição ficam em `list_members`**, e cada pessoa só altera a própria linha. O `insert` em `lists` cria essa linha por trigger; em seguida, o app a atualiza com a posição.
+- **Só o dono altera `lists`.** O editor altera itens, supermercados e preços.
+- **Update bloqueado pela RLS não dá erro**: devolve zero linhas. Confira o dado, não só a ausência de erro.
 - **Sem `delete` para o cliente.** Exclusão é `deleted_at`.
 - **Linhas excluídas continuam visíveis nas políticas**, senão a exclusão não chega aos outros aparelhos. A interface é que filtra.
 - **A chave `service_role` só existe em Edge Functions.** Nunca em variável `EXPO_PUBLIC_*`, que vai para o pacote do app.
@@ -29,16 +50,22 @@ Ao criar uma tabela: chave gerada no cliente, `updated_at` com trigger, índice 
 
 - Código por e-mail, Google e Apple. Oferecer Google no iOS costuma exigir uma alternativa como a da Apple; confirme a regra vigente da loja.
 - Use o código digitado em vez do link mágico: o link abre outro navegador e perde a sessão do app.
-- Guarde a sessão em armazenamento seguro no celular. O `expo-secure-store` pode limitar o tamanho do valor, então teste com uma sessão real.
+- **E-mail:** `signInWithOtp({ email })` e depois `verifyOtp({ email, token, type: 'email' })`. O código tem 6 dígitos e vale 10 minutos. O primeiro acesso usa o modelo `confirmation`, e os seguintes, `magic_link`; os dois apontam para `templates/code.html`.
+- Na nuvem, configure os dois modelos e um serviço de envio (SMTP) próprio: o embutido do Supabase é só para testes.
+- O app libera o reenvio após 30 segundos. Na nuvem, ajuste o intervalo mínimo entre e-mails (`max_frequency`) para 30 segundos ou menos; senão o reenvio é recusado.
+- **Servidor** (`src/utils/supabase-config.ts`): `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_KEY`, com a chave publicável. Sem as duas, em desenvolvimento, usa o Supabase local no computador que serve o app (porta 54321); fora dele, `supabase` é `null` e nada de conta aparece.
+- **Sessão** (`src/utils/session-storage.ts`): no `expo-secure-store`, em partes de até 2.000 bytes. O índice fica nos dados comuns, para uma reinstalação no iPhone não reabrir a conta antiga.
+- O acesso só é renovado com o app na tela.
+- O servidor usa o mesmo código (`otp_expired`) para número errado e vencido, por isso a mensagem cita os dois.
 
 ## Edge Functions
 
-`delete-account` é exigida para publicar nas lojas:
+`delete-account` é exigida para publicar nas lojas. O app a chama pelo Perfil:
 
 1. Identifique a pessoa pelo token da requisição, nunca por um id enviado no corpo.
 2. Apague o usuário com a API administrativa. As tabelas caem em cascata.
-3. Responda o mesmo resultado se for chamada de novo.
-4. Depois do sucesso, o app limpa os dados locais daquela conta.
+3. Responda o mesmo resultado se for chamada de novo (`user_not_found` conta como sucesso).
+4. Só depois do sucesso, o app limpa os dados locais daquela conta (`eraseAccount`). Outro celular com a mesma conta passa a pedir novo login e mantém a cópia dele.
 
 Regras gerais: validar a entrada, limitar tempo e repetição, devolver erro curto com código estável. O app traduz o código para português.
 
@@ -56,4 +83,9 @@ Com dois usuários, A e B, e um visitante sem sessão:
 - Repetir um `insert` não duplica.
 - Excluir a conta remove todas as linhas.
 
-O Supabase local precisa de Docker. Sem ele, rode no CI e diga isso no relato. Para conferir só SQL e RLS sem Docker, o PGlite serve, criando antes versões simples de `auth.users`, `auth.uid()` e dos papéis `anon` e `authenticated`.
+`sync.test.ts` simula dois celulares, com quedas de rede, e roda pelo Jest (`jest.db.config.js`); os demais usam o `node --test`. Ficam em `supabase/tests/`, com o que é comum em `helpers.js`, e usam a API do Supabase local. Sem Docker, rode no CI (tarefa `database`) e diga isso no relato.
+
+## Pendências antes de sincronizar
+
+- **Login da Apple:** ao excluir a conta, a Apple também pede a revogação do acesso. Acrescente em `delete-account` quando esse login existir.
+- **Conta excluída apaga as listas compartilhadas por ela.** Decidir na fase 5 se passam para outra pessoa.

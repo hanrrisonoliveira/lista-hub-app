@@ -6,6 +6,7 @@ import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
+import { connectAccount } from '@/hooks/account';
 import { colors } from '@/utils/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -17,6 +18,8 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
+
+  useEffect(() => connectAccount(), []);
 
   if (!ready) return null;
   return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />;

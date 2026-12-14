@@ -1,6 +1,6 @@
 import type { ListType } from './list-types';
 import { parseQuickAdd, type QuickAdd } from './parse-quick-add';
-import { capitalize, normalize } from './text';
+import { capitalize, normalize, truncate } from './text';
 
 const MAX_NAME = 120;
 // Marcas invisíveis que o WhatsApp põe no texto, e os asteriscos e tis de negrito e riscado.
@@ -41,7 +41,7 @@ export function parsePastedItems(
       type === 'tasks'
         ? { name: capitalize(line), quantity: 1, unit: 'unit' }
         : parseQuickAdd(line.replace(/^(\d+)\s*x\s+/i, '$1 '), type === 'market');
-    const name = item.name.slice(0, MAX_NAME).trim();
+    const name = truncate(item.name, MAX_NAME).trim();
     const key = normalize(name);
     if (seen.has(key)) {
       skipped += 1;
