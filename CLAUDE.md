@@ -31,4 +31,6 @@ Em 13/12/2026:
 - **iPhone (Expo Go):** o dono testou e aprovou, inclusive a digitação do preço ("12597" vira "125,97").
 - **Emulador Android 17:** o formulário ficava espremido com o teclado aberto; foi corrigido em `src/ui/Sheet.tsx`. Agora o teclado não cobre os campos nem o botão, e volta para o campo de adicionar ao salvar.
 
-Falta testar em um Android de verdade. Com letra grande, os nomes dos 3 mercados aparecem cortados nos totais ("Mercad...").
+Em 14/12/2026, no emulador: com letra grande, os totais mostram um mercado por linha, com o nome inteiro.
+
+Falta testar em um Android de verdade e ver a letra grande no iPhone. No tamanho máximo, os nomes dos mercados ainda são cortados nos preços de cada item.

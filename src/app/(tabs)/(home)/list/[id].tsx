@@ -17,7 +17,7 @@ import { useToday } from '@/features/lists/useToday';
 import { StoreTotals } from '@/features/prices/StoreTotals';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
-import { colors, fonts, listColors, radius, space } from '@/ui/theme';
+import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/ui/theme';
 import { Txt } from '@/ui/Txt';
 
 type Editing = { item: Item } | { draft: QuickAdd; clear: () => void } | null;
@@ -51,18 +51,18 @@ export default function ListScreen() {
   const theme = listColors[list.type];
   const hasTotals = list.type === 'market' && items.length > 0;
   // Com letra grande ou tela baixa, os totais rolam junto para sobrar espaço para os itens.
-  const totalsScroll = hasTotals && (fontScale > 1.2 || height < 700);
+  const totalsScroll = hasTotals && (fontScale > LARGE_TEXT || height < 700);
   const done = items.filter((i) => i.checkedAt);
   const sections: Section[] = pendingSections(list, items, today);
   const allDone = items.length > 0 && sections.length === 0;
   if (done.length > 0) sections.push({ key: 'done', title: null, data: showDone ? done : [] });
 
   const add = (text: string, clear: () => void) => {
-    // No Mercado sempre abre o formulário, para informar os preços.
-    if (list.type === 'market' || !text) {
-      setEditing({ draft: parseQuickAdd(text), clear });
+    // Só a tarefa entra direto; nas outras listas o formulário mostra a quantidade (e os preços, no Mercado).
+    if (list.type !== 'tasks' || !text) {
+      setEditing({ draft: parseQuickAdd(text, list.type === 'market'), clear });
     } else {
-      useAppStore.getState().addItem(list.id, list.type === 'tasks' ? { name: text } : parseQuickAdd(text));
+      useAppStore.getState().addItem(list.id, { name: text });
       clear();
     }
   };

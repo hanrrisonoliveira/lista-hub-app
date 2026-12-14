@@ -68,6 +68,29 @@ test('tarefas: adiciona direto, remove e desfaz', async () => {
   expect(screen.getByRole('checkbox', { name: 'Pagar a conta de luz' })).toBeTruthy();
 });
 
+test.each(['Farmácia. Dose e observação', 'Casa. Reparos e utensílios', 'Viagem. O que levar na mala', 'Outra. Do seu jeito'])(
+  '%s: pede a quantidade ao adicionar, sem medida',
+  async (card) => {
+    await press(card);
+    if (card.startsWith('Outra')) await press('Fechar');
+    await type('Adicionar item', 'pilha');
+    await press('Adicionar');
+    expect(screen.getByLabelText('Quantidade')).toHaveDisplayValue('1');
+    expect(screen.queryByRole('radio', { name: 'kg' })).toBeNull();
+    await type('Quantidade', '3');
+    await press('Adicionar à lista');
+    expect(screen.getByRole('checkbox', { name: 'Pilha, 3' })).toBeTruthy();
+    expect(screen.getByLabelText('Adicionar item')).toHaveDisplayValue('');
+  },
+);
+
+test('Mercado continua com a medida', async () => {
+  await press('Mercado. Compara 3 mercados');
+  await type('Adicionar item', '2 kg de batata');
+  await press('Adicionar');
+  expect(screen.getByRole('radio', { name: 'kg' })).toBeTruthy();
+});
+
 test('"Outra" pede o nome da lista; arquivar leva ao Perfil e permite restaurar', async () => {
   await press('Outra. Do seu jeito');
   await type('Nome', 'Festa da Ana');

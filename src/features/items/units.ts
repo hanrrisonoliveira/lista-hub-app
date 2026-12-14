@@ -1,3 +1,5 @@
+import type { ListType } from '../lists/types';
+
 export const UNITS = ['unit', 'kg', 'liter', 'dozen', 'pack'] as const;
 export type Unit = (typeof UNITS)[number];
 
@@ -18,6 +20,14 @@ export function formatAmountWithUnit(quantity: number, unit: Unit): string {
   const { short } = UNIT_LABELS[unit];
   const plural = quantity > 1 && (unit === 'dozen' || unit === 'pack') ? 's' : '';
   return `${formatQuantity(quantity)} ${short}${plural}`;
+}
+
+/** Quantidade exibida ao lado do item. Só o Mercado usa medida; nas outras listas, 1 não precisa aparecer. */
+export function itemAmount(type: ListType, { quantity, unit }: { quantity: number; unit: Unit }): string | null {
+  if (type === 'tasks') return null;
+  // Item antigo salvo com medida continua mostrando-a, para "2 kg" não virar "2".
+  if (type === 'market' || unit !== 'unit') return formatAmountWithUnit(quantity, unit);
+  return quantity === 1 ? null : formatQuantity(quantity);
 }
 
 /** Devolve null quando o texto não é uma quantidade maior que zero. */

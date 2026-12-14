@@ -1,7 +1,7 @@
 import { categorize } from '../items/categorize';
 import { dueGroup, formatDay } from '../items/dueDate';
 import { parseQuickAdd } from '../items/parseQuickAdd';
-import { formatAmountWithUnit, parseQuantity } from '../items/units';
+import { formatAmountWithUnit, itemAmount, parseQuantity } from '../items/units';
 
 test.each([
   ['banana', 'Banana', 1, 'unit'],
@@ -39,6 +39,24 @@ test.each([
 test('a correção da pessoa vence o palpite', () => {
   expect(categorize('Pilha aa', { 'pilha aa': 'cleaning' })).toBe('cleaning');
   expect(categorize('constructor')).toBe('other');
+});
+
+test.each([
+  ['3 camiseta', 'Camiseta', 3],
+  ['2 unidades de soro', 'Soro', 2],
+  ['2 kg de ração', 'Ração 2 kg', 1],
+  ['2 pacotes de gaze', 'Gaze 2 pacotes', 1],
+  ['500 mg de paracetamol', 'Paracetamol 500 mg', 1],
+])('fora do Mercado, %p não vira medida', (text, name, quantity) => {
+  expect(parseQuickAdd(text, false)).toEqual({ name, quantity, unit: 'unit' });
+});
+
+test('só o Mercado mostra a medida', () => {
+  expect(itemAmount('market', { quantity: 1, unit: 'unit' })).toBe('1 un');
+  expect(itemAmount('travel', { quantity: 3, unit: 'unit' })).toBe('3');
+  expect(itemAmount('travel', { quantity: 1, unit: 'unit' })).toBeNull();
+  expect(itemAmount('pharmacy', { quantity: 2, unit: 'kg' })).toBe('2 kg');
+  expect(itemAmount('tasks', { quantity: 1, unit: 'unit' })).toBeNull();
 });
 
 test('quantidade', () => {

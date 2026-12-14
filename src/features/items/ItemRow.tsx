@@ -12,7 +12,7 @@ import type { Item, List } from '../lists/types';
 import { lineTotal } from '../prices/compareStores';
 import { formatMoney, speakMoney } from '../prices/money';
 import { dueGroup, formatDay } from './dueDate';
-import { formatAmountWithUnit } from './units';
+import { itemAmount } from './units';
 
 type Props = { item: Item; list: List; today: Date; first: boolean; last: boolean; onEdit: (item: Item) => void };
 
@@ -21,7 +21,7 @@ export const ItemRow = memo(function ItemRow({ item, list, today, first, last, o
   // O amarelo de Casa some no fundo branco; a versão escura mantém o contorno visível.
   const mark = list.type === 'home' ? theme.dark : theme.solid;
   const checked = !!item.checkedAt;
-  const amount = list.type === 'tasks' ? null : formatAmountWithUnit(item.quantity, item.unit);
+  const amount = itemAmount(list.type, item);
   const due = item.dueOn ? formatDay(item.dueOn, today) : null;
   const late = !checked && dueGroup(item.dueOn, today) === 'overdue';
 

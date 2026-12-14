@@ -33,7 +33,7 @@ A lista fica em uma pilha dentro da aba Início, por isso o menu continua visív
 
 1. A pessoa digita "3 detergente" e confirma.
 2. `parseQuickAdd` separa quantidade, medida e nome.
-3. No Mercado, abre o formulário já preenchido, com 3 linhas de supermercado e preço. Nos outros tipos, o item entra direto.
+3. No Mercado, abre o formulário já preenchido, com 3 linhas de supermercado e preço. Em Farmácia, Casa, Viagem e Outra, abre o mesmo formulário com quantidade e observação. Só a tarefa entra direto.
 4. Salvar volta o foco ao campo, para digitar o próximo.
 
 | Digitado | Resultado |
@@ -43,6 +43,8 @@ A lista fica em uma pilha dentro da aba Início, por isso o menu continua visív
 | `2 kg de batata` | Batata, 2 kg |
 | `1,5 kg carne` | Carne, 1,5 kg |
 | `500g queijo prato` | Queijo prato 500 g, 1 unidade |
+
+Fora do Mercado não há medida: `3 camiseta` vira Camiseta, 3, e `2 kg de ração` vira "Ração 2 kg". A quantidade só aparece na linha quando é diferente de 1 (`itemAmount`).
 
 Gramas e ml entram no nome porque o preço da prateleira é o da embalagem, não o do grama.
 

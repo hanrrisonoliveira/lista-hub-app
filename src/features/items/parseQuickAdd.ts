@@ -14,8 +14,11 @@ function toUnit(word: string): Unit {
   return 'unit';
 }
 
-/** "2 kg de batata" → Batata, 2, kg. Gramas, mg e ml ficam no nome: são a embalagem. */
-export function parseQuickAdd(text: string): QuickAdd {
+/**
+ * "2 kg de batata" → Batata, 2, kg. Gramas, mg e ml ficam no nome: são a embalagem.
+ * Sem `withUnits` (listas que não são de mercado), toda medida fica no nome: "Ração 2 kg".
+ */
+export function parseQuickAdd(text: string, withUnits = true): QuickAdd {
   const clean = text.replace(/\s+/g, ' ').trim();
   const match = PATTERN.exec(clean);
   const quantity = match ? parseQuantity(match[1]) : null;
@@ -26,5 +29,7 @@ export function parseQuickAdd(text: string): QuickAdd {
   if (/^(g|ml|mg|mcg)/.test(word)) {
     return { name: `${name} ${match[1]} ${word.startsWith('g') ? 'g' : word}`, quantity: 1, unit: 'unit' };
   }
-  return { name, quantity, unit: toUnit(word) };
+  const unit = toUnit(word);
+  if (!withUnits && unit !== 'unit') return { name: `${name} ${match[1]} ${match[2].toLowerCase()}`, quantity: 1, unit: 'unit' };
+  return { name, quantity, unit };
 }

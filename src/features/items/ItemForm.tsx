@@ -130,7 +130,7 @@ export function ItemForm({ list, source, onClose, onSaved }: Props) {
             selectTextOnFocus
             error={quantityError}
           />
-          <Chips label="Medida" options={UNIT_OPTIONS} selected={unit} onSelect={setUnit} />
+          {isMarket ? <Chips label="Medida" options={UNIT_OPTIONS} selected={unit} onSelect={setUnit} /> : null}
         </View>
       )}
 

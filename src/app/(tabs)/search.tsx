@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { formatAmountWithUnit } from '@/features/items/units';
+import { itemAmount } from '@/features/items/units';
 import { openList } from '@/features/lists/openList';
 import { searchItems } from '@/features/lists/selectors';
 import { useAppStore } from '@/features/lists/store';
@@ -37,9 +37,7 @@ export default function SearchScreen() {
                   {`Em ${list.name}${item.checkedAt ? ', concluído' : ''}`}
                 </Txt>
               </View>
-              {list.type === 'tasks' ? null : (
-                <Txt color={colors.textMuted}>{formatAmountWithUnit(item.quantity, item.unit)}</Txt>
-              )}
+              <Txt color={colors.textMuted}>{itemAmount(list.type, item)}</Txt>
             </Pressable>
           ))}
         </View>

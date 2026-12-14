@@ -1,6 +1,6 @@
 # Planejamento do ListaHub
 
-Atualizado em 13/12/2026. Marque os itens conforme forem concluídos.
+Atualizado em 14/12/2026. Marque os itens conforme forem concluídos.
 
 ## Objetivo
 
@@ -25,6 +25,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - O total inclui os itens já marcados, para o resultado não mudar no meio da compra.
 - Só entra na soma o produto com os 3 preços. O app avisa quantos ficaram de fora.
 - A lista de mercado é separada por corredor.
+- Só a lista de mercado tem medida (kg, litro, dúzia, pacote). Farmácia, Casa, Viagem e Outra têm só a quantidade.
 - O visual é colorido com equilíbrio, uma cor por tipo de lista, com menu inferior.
 - Os testes no celular são feitos pelo Expo Go. O emulador Android é um apoio, no computador que o tiver.
 
@@ -47,6 +48,8 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [x] Testar no iPhone e ajustar
 - [x] Testar no emulador Android e corrigir o formulário com o teclado aberto
 - [x] Preço no formato brasileiro, com centavos automáticos ("12597" vira "125,97")
+- [x] Nomes dos mercados inteiros nos totais com letra grande
+- [x] Tirar a medida das listas que não são de mercado
 - [ ] Testar em um Android de verdade
 - [ ] Sugerir itens já usados
 - [ ] Colar vários itens de uma vez

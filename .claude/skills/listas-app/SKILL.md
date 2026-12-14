@@ -40,6 +40,7 @@ Foram tomadas com o dono do produto. Se uma tarefa exigir mudar alguma, pergunte
 5. **Mercado é agrupado por corredor**, e uma lista fica em destaque no início.
 6. **Menu inferior no celular** (Início, Buscar, Nova lista, Preços, Perfil) e menu lateral em telas largas.
 7. **Visual:** colorido com equilíbrio, uma cor por lista. O dono rejeitou verde, cores neon e o monocromático.
+8. **Só o Mercado tem medida** (kg, litro, dúzia, pacote). Farmácia, Casa, Viagem e Outra têm só a quantidade.
 
 Fora da primeira versão: compartilhar listas, busca automática de preços e scraping. O modelo de dados já prevê espaço para eles; não construa telas antes da hora.
 

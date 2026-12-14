@@ -61,7 +61,7 @@ Valores em reais usam `R$ 1.234,50`.
 
 - **Destaque do início:** cartão `solid` com nome, o que falta, progresso e faixa amarela com o mercado que compensa.
 - **Cartão de lista:** fundo `tint`, ícone em bloco `solid`, nome e resumo ("Faltam 2 de 4").
-- **Topo da lista:** `solid`, cantos inferiores de 24. Voltar, nome, "3 de 9", mais opções, barra de progresso. No Mercado, também os 3 totais e a conclusão.
+- **Topo da lista:** `solid`, cantos inferiores de 24. Voltar, nome, "3 de 9", mais opções, barra de progresso. No Mercado, também os 3 totais e a conclusão. Com letra acima de 1,2 (`LARGE_TEXT`), os totais rolam com a lista e ficam um por linha, com o nome à esquerda e o valor à direita.
 - **Linha do item no Mercado:** marcador redondo, nome, quantidade e 3 preços. Nome longo de supermercado é cortado com reticências.
 - **Campo de adicionar:** fixo acima do menu, com botão `solid`.
 - **Formulário do item:** painel que sobe de baixo no celular.
