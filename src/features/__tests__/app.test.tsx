@@ -280,6 +280,46 @@ test('sugestão abre o formulário preenchido; em Tarefas entra direto', async (
   expect(added.filter((i) => i.listId === tasks)).toHaveLength(1);
 });
 
+test('cola vários itens, confere, adiciona e desfaz', async () => {
+  await press('Mercado. Compara 3 mercados');
+  await press('Colar vários itens');
+  expect(screen.getByRole('button', { name: 'Adicionar', disabled: true })).toBeTruthy();
+  await type('Um item por linha', '2 leite\npão\nPão');
+  expect(screen.getByText('1 repetido ficou de fora.')).toBeTruthy();
+  await press('Adicionar 2 itens');
+  expect(screen.getByRole('checkbox', { name: 'Leite, 2 un' })).toBeTruthy();
+  expect(screen.getByRole('checkbox', { name: 'Pão, 1 un' })).toBeTruthy();
+  await press('Desfazer');
+  expect(screen.queryByRole('checkbox')).toBeNull();
+
+  // O texto volta para corrigir e adicionar de novo.
+  expect(screen.getByLabelText('Um item por linha')).toHaveDisplayValue('2 leite\npão\nPão');
+  await type('Um item por linha', '2 leite');
+  await press('Adicionar 1 item');
+  expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+});
+
+test('cola vários itens pelo Início, sem entrar na lista', async () => {
+  await act(async () => void useAppStore.getState().createList('tasks'));
+  await fireEvent(screen.getByRole('button', { name: /^Tarefas\. / }), 'longPress');
+  await press('Colar vários itens');
+  await type('Um item por linha', '- pagar a luz\n- varrer');
+  await press('Adicionar 2 itens');
+  expect(screen).toHavePathname('/');
+  expect(screen.getByText('2 itens adicionados')).toBeTruthy();
+  expect(Object.values(useAppStore.getState().items).map((i) => i.name)).toEqual(['Pagar a luz', 'Varrer']);
+
+  await press('Desfazer');
+  expect(screen.getByLabelText('Um item por linha')).toHaveDisplayValue('- pagar a luz\n- varrer');
+  await press('Adicionar 2 itens');
+
+  // Em outra aba, só retira os itens.
+  await fireEvent.press(screen.getByRole('button', { name: /Perfil/ }));
+  await press('Desfazer');
+  expect(screen.queryByTestId('sheet')).toBeNull();
+  expect(Object.values(useAppStore.getState().items).every((i) => i.deletedAt)).toBe(true);
+});
+
 test('Concluído com o campo vazio não abre o formulário', async () => {
   await press('Mercado. Compara 3 mercados');
   await fireEvent(screen.getByLabelText('Adicionar item'), 'submitEditing');

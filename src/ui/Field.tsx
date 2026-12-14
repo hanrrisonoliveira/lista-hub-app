@@ -24,7 +24,7 @@ export function Field({ label, error, prefix, style, ref, ...props }: Props) {
           placeholderTextColor={colors.textMuted}
           selectionColor={colors.brand}
           {...props}
-          style={[styles.input, style]}
+          style={[styles.input, props.multiline && styles.multiline, style]}
         />
       </View>
       {error ? (
@@ -51,5 +51,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   boxError: { borderColor: colors.danger, borderWidth: 2 },
+  multiline: { minHeight: 132, maxHeight: 200, paddingVertical: space.md, textAlignVertical: 'top' },
   input: { flex: 1, minHeight: 48, paddingVertical: 0, fontFamily: fonts.medium, fontSize: 17, color: colors.text },
 });

@@ -1,8 +1,9 @@
+import { useNavigation } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { FeaturedListCard, ListCard } from '@/features/lists/ListCards';
-import { ListMenu } from '@/features/lists/ListMenu';
+import { ListMenu, type ListMenuStart } from '@/features/lists/ListMenu';
 import { createAndOpen, openList } from '@/features/lists/openList';
 import { activeLists, isFinished, itemsOf } from '@/features/lists/selectors';
 import { useAppStore } from '@/features/lists/store';
@@ -19,7 +20,8 @@ export default function HomeScreen() {
   const allItems = useAppStore((s) => s.items);
   const lists = activeLists(allLists);
   const [showFinished, setShowFinished] = useState(false);
-  const [menuId, setMenuId] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ id: string; start: ListMenuStart } | null>(null);
+  const navigation = useNavigation();
 
   if (lists.length === 0) {
     return (
@@ -33,6 +35,7 @@ export default function HomeScreen() {
   const finished = lists.filter((l) => isFinished(itemsOf(allItems, l.id)));
   const open = lists.filter((l) => !finished.includes(l));
   const featured = open.find((l) => l.type === 'market') ?? open[0];
+  const openOptions = (id: string) => setMenu({ id, start: { mode: 'options' } });
   const card = (list: List) => (
     <ListCard
       key={list.id}
@@ -40,12 +43,12 @@ export default function HomeScreen() {
       items={itemsOf(allItems, list.id)}
       today={today}
       onPress={() => openList(list.id)}
-      onOptions={() => setMenuId(list.id)}
+      onOptions={() => openOptions(list.id)}
     />
   );
 
-  const menuList = lists.find((l) => l.id === menuId);
-  const closeMenu = () => setMenuId(null);
+  const menuList = lists.find((l) => l.id === menu?.id);
+  const closeMenu = () => setMenu(null);
 
   return (
     <>
@@ -55,7 +58,7 @@ export default function HomeScreen() {
             list={featured}
             items={itemsOf(allItems, featured.id)}
             onPress={() => openList(featured.id)}
-            onOptions={() => setMenuId(featured.id)}
+            onOptions={() => openOptions(featured.id)}
           />
         ) : (
           <Txt color={colors.textMuted}>Nenhuma lista em aberto. Toque em Nova lista para começar outra.</Txt>
@@ -72,7 +75,18 @@ export default function HomeScreen() {
         ) : null}
         {showFinished ? finished.map(card) : null}
       </Screen>
-      {menuList ? <ListMenu list={menuList} startRenaming={false} onClose={closeMenu} onLeave={closeMenu} /> : null}
+      {menu && menuList ? (
+        <ListMenu
+          list={menuList}
+          start={menu.start}
+          onClose={closeMenu}
+          onLeave={closeMenu}
+          onPasteUndone={(text) => {
+            // O aviso continua visível em outras telas; lá, o painel abriria por cima do que a pessoa está vendo.
+            if (navigation.isFocused()) setMenu({ id: menuList.id, start: { mode: 'paste', text } });
+          }}
+        />
+      ) : null}
     </>
   );
 }

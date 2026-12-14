@@ -89,6 +89,21 @@ test('sugere itens já usados em listas do mesmo tipo', () => {
   expect(names('lei')).toEqual(['leite condensado', 'café com leite']);
 });
 
+test('adiciona centenas de itens em uma gravação só, na ordem, e desfaz', () => {
+  const id = store().createList('market');
+  store().addItem(id, { name: 'Antes' });
+  const save = jest.spyOn(Storage, 'setItemSync');
+  const undo = store().addItems(id, Array.from({ length: 300 }, (_, i) => ({ name: `Item ${i + 1}` })));
+  expect(save).toHaveBeenCalledTimes(1);
+  save.mockRestore();
+  const names = itemsOf(store().items, id).map((i) => i.name);
+  expect(names).toHaveLength(301);
+  expect(names.slice(0, 3)).toEqual(['Antes', 'Item 1', 'Item 2']);
+  expect(names[300]).toBe('Item 300');
+  undo();
+  expect(itemsOf(store().items, id).map((i) => i.name)).toEqual(['Antes']);
+});
+
 test('duplica com preços e sem marcações', () => {
   const id = store().createList('market');
   store().toggleItem(store().addItem(id, { name: 'Café', quantity: 2, prices: [100, 200, 300] }));

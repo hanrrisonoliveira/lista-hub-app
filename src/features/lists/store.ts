@@ -26,6 +26,8 @@ type Actions = {
   /** Desmarca tudo e devolve a função que desfaz. */
   uncheckAll: (id: string) => () => void;
   addItem: (listId: string, draft: ItemDraft) => string;
+  /** Adiciona vários e devolve a função que desfaz. */
+  addItems: (listId: string, drafts: ItemDraft[]) => () => void;
   updateItem: (id: string, patch: ItemDraft) => void;
   toggleItem: (id: string) => void;
   setItemDeleted: (id: string, deleted: boolean) => void;
@@ -69,6 +71,37 @@ export const useAppStore = create<AppStore>()(
         set((s) =>
           s.items[id] ? { items: { ...s.items, [id]: { ...s.items[id], ...patch, updatedAt: now() } } } : s,
         );
+
+      /** Grava tudo de uma vez: uma lista colada pode ter centenas de itens, e cada gravação salva o app inteiro. */
+      const insertItems = (listId: string, drafts: ItemDraft[]): string[] => {
+        const at = now();
+        let { categoryOverrides } = get();
+        let position = nextPosition(Object.values(get().items).filter((i) => i.listId === listId));
+        const added: Record<string, Item> = {};
+        for (const draft of drafts) {
+          const id = randomUUID();
+          added[id] = {
+            id,
+            listId,
+            name: capitalize(draft.name.trim()),
+            quantity: draft.quantity ?? 1,
+            unit: draft.unit ?? 'unit',
+            note: draft.note?.trim() ?? '',
+            category: draft.category ?? categorize(draft.name, categoryOverrides),
+            dueOn: draft.dueOn ?? null,
+            checkedAt: null,
+            position,
+            prices: draft.prices ?? [null, null, null],
+            createdAt: at,
+            updatedAt: at,
+            deletedAt: null,
+          };
+          position += 1;
+          categoryOverrides = learnCategory(categoryOverrides, draft);
+        }
+        set((s) => ({ items: { ...s.items, ...added }, categoryOverrides }));
+        return Object.keys(added);
+      };
 
       return {
         ...EMPTY,
@@ -142,31 +175,18 @@ export const useAppStore = create<AppStore>()(
           return () => setChecked((item) => item.checkedAt);
         },
 
-        addItem: (listId, draft) => {
-          const id = randomUUID();
-          const at = now();
-          const { items, categoryOverrides } = get();
-          const item: Item = {
-            id,
-            listId,
-            name: capitalize(draft.name.trim()),
-            quantity: draft.quantity ?? 1,
-            unit: draft.unit ?? 'unit',
-            note: draft.note?.trim() ?? '',
-            category: draft.category ?? categorize(draft.name, categoryOverrides),
-            dueOn: draft.dueOn ?? null,
-            checkedAt: null,
-            position: nextPosition(Object.values(items).filter((i) => i.listId === listId)),
-            prices: draft.prices ?? [null, null, null],
-            createdAt: at,
-            updatedAt: at,
-            deletedAt: null,
-          };
-          set((s) => ({
-            items: { ...s.items, [id]: item },
-            categoryOverrides: learnCategory(s.categoryOverrides, draft),
-          }));
-          return id;
+        addItem: (listId, draft) => insertItems(listId, [draft])[0],
+
+        addItems: (listId, drafts) => {
+          const ids = insertItems(listId, drafts);
+          return () =>
+            set((s) => {
+              const at = now();
+              const removed = ids
+                .filter((id) => s.items[id])
+                .map((id) => [id, { ...s.items[id], deletedAt: at, updatedAt: at }]);
+              return { items: { ...s.items, ...Object.fromEntries(removed) } };
+            });
         },
 
         updateItem: (id, patch) => {

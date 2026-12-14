@@ -1,29 +1,43 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/ui/Button';
 import { Field } from '@/ui/Field';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Sheet } from '@/ui/Sheet';
-import { colors, listColors, space } from '@/ui/theme';
+import { colors, listColors, radius, space } from '@/ui/theme';
 import { showUndo } from '@/ui/Toast';
 import { Txt } from '@/ui/Txt';
 
+import { parsePastedItems } from '../items/parsePastedItems';
+import { itemAmount } from '../items/units';
 import { openList } from './openList';
 import { useAppStore } from './store';
 import type { List } from './types';
 
-type Props = { list: List; startRenaming: boolean; onClose: () => void; onLeave: () => void };
+/** Por onde o painel começa. `text` devolve ao campo o que tinha sido colado. */
+export type ListMenuStart = { mode: 'options' | 'rename' } | { mode: 'paste'; text: string };
 
-export function ListMenu({ list, startRenaming, onClose, onLeave }: Props) {
-  const [renaming, setRenaming] = useState(startRenaming);
-  const [name, setName] = useState(startRenaming ? '' : list.name);
+type Props = {
+  list: List;
+  start: ListMenuStart;
+  onClose: () => void;
+  onLeave: () => void;
+  /** Ao desfazer a colagem, reabre o painel com o texto, para corrigir sem copiar de novo. */
+  onPasteUndone: (text: string) => void;
+};
+
+export function ListMenu({ list, start, onClose, onLeave, onPasteUndone }: Props) {
+  const [mode, setMode] = useState(start.mode);
+  const [name, setName] = useState(start.mode === 'rename' ? '' : list.name);
+  const [pasted, setPasted] = useState(start.mode === 'paste' ? start.text : '');
   const actions = useAppStore.getState();
   const hasChecked = useAppStore((s) =>
     Object.values(s.items).some((i) => i.listId === list.id && i.checkedAt && !i.deletedAt),
   );
 
-  if (renaming) {
+  // Os três modos devolvem o mesmo `Sheet`, que troca de conteúdo sem fechar e abrir de novo.
+  if (mode === 'rename') {
     const save = () => {
       actions.renameList(list.id, name);
       onClose();
@@ -50,10 +64,81 @@ export function ListMenu({ list, startRenaming, onClose, onLeave }: Props) {
     );
   }
 
+  if (mode === 'paste') {
+    const pending = Object.values(actions.items).filter((i) => i.listId === list.id && !i.deletedAt && !i.checkedAt);
+    const { items, skipped } = parsePastedItems(pasted, list.type, pending.map((i) => i.name));
+    const theme = listColors[list.type];
+    const save = () => {
+      if (items.length === 0) return;
+      const undo = actions.addItems(list.id, items);
+      onClose();
+      showUndo(items.length === 1 ? '1 item adicionado' : `${items.length} itens adicionados`, () => {
+        undo();
+        onPasteUndone(pasted);
+      });
+    };
+    return (
+      <Sheet
+        title="Colar vários itens"
+        onClose={onClose}
+        dirty={pasted.trim() !== ''}
+        scrolls={false}
+        footer={
+          <Button
+            label={items.length === 0 ? 'Adicionar' : items.length === 1 ? 'Adicionar 1 item' : `Adicionar ${items.length} itens`}
+            disabled={items.length === 0}
+            onPress={save}
+            background={theme.solid}
+            color={theme.onSolid}
+            style={items.length === 0 && styles.disabled}
+          />
+        }>
+        <Field
+          label="Um item por linha"
+          autoFocus
+          multiline
+          maxLength={20000}
+          style={styles.pasted}
+          value={pasted}
+          onChangeText={setPasted}
+          placeholder={list.type === 'tasks' ? 'Pagar a luz\nMarcar dentista' : '2 leite\nPão francês\nCafé'}
+        />
+        {skipped > 0 ? (
+          <Txt variant="support" color={colors.textMuted} accessibilityLiveRegion="polite">
+            {skipped === 1 ? '1 repetido ficou de fora.' : `${skipped} repetidos ficaram de fora.`}
+          </Txt>
+        ) : null}
+        {items.length > 0 ? (
+          <View style={styles.preview}>
+            <Txt variant="strong" accessibilityRole="header">Como vai ficar</Txt>
+            {/* Rola separado do texto colado, para comparar os dois. Arrastar fecha o teclado e abre espaço. */}
+            <FlatList
+              data={items}
+              keyExtractor={(item) => item.name}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              persistentScrollbar
+              initialNumToRender={20}
+              style={styles.previewList}
+              contentContainerStyle={styles.previewContent}
+              renderItem={({ item }) => (
+                <View style={styles.previewRow} accessible>
+                  <Txt style={styles.previewName}>{item.name}</Txt>
+                  <Txt color={colors.textMuted}>{itemAmount(list.type, item)}</Txt>
+                </View>
+              )}
+            />
+          </View>
+        ) : null}
+      </Sheet>
+    );
+  }
+
   return (
     <Sheet title={list.name} onClose={onClose}>
       <View>
-        <Option icon="pencil-outline" label="Mudar o nome" onPress={() => setRenaming(true)} />
+        <Option icon="clipboard-text-outline" label="Colar vários itens" onPress={() => setMode('paste')} />
+        <Option icon="pencil-outline" label="Mudar o nome" onPress={() => setMode('rename')} />
         {hasChecked ? (
           <Option
             icon="checkbox-blank-circle-outline"
@@ -116,4 +201,11 @@ function Option({ icon, label, color = colors.text, onPress }: OptionProps) {
 const styles = StyleSheet.create({
   option: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: space.lg },
   pressed: { opacity: 0.6 },
+  disabled: { opacity: 0.4 },
+  pasted: { minHeight: 96, maxHeight: 160 },
+  preview: { flexShrink: 1, gap: space.sm, overflow: 'hidden' },
+  previewList: { flexGrow: 0, flexShrink: 1, borderRadius: radius.control, backgroundColor: colors.background },
+  previewContent: { gap: space.sm, padding: space.md },
+  previewRow: { flexDirection: 'row', gap: space.md },
+  previewName: { flex: 1 },
 });

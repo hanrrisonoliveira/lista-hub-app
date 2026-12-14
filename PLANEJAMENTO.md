@@ -60,7 +60,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [x] Fundo escuro dos painéis aparece suavemente, sem subir junto
 - [ ] Testar em um Android de verdade
 - [x] Sugerir itens já usados
-- [ ] Colar vários itens de uma vez
+- [x] Colar vários itens de uma vez
 - [ ] Mudar a ordem das tarefas manualmente
 - [ ] Tema escuro
 
@@ -112,7 +112,6 @@ Ordem de preferência das fontes: APIs oficiais, parcerias com redes, leitura de
 ## Próximos passos sugeridos
 
 1. Testar em um Android de verdade.
-2. Fazer a opção de colar vários itens.
-3. Criar o projeto no Supabase e iniciar a fase 3.
+2. Criar o projeto no Supabase e iniciar a fase 3.
 
 Os detalhes técnicos ficam em [`.claude/skills/listas-app`](.claude/skills/listas-app/SKILL.md).
