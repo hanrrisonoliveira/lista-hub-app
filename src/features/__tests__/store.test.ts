@@ -1,5 +1,6 @@
 import Storage from 'expo-sqlite/kv-store';
 
+import { suggestItems } from '../items/suggestItems';
 import { itemsOf, missingSummary, pendingSections, searchItems, trashDaysLeft, trashedLists } from '../lists/selectors';
 import { deviceStorage } from '../lists/storage';
 import { purgeDeleted, useAppStore } from '../lists/store';
@@ -59,6 +60,48 @@ test('lista excluída pode ser restaurada por 30 dias, com os itens', () => {
 
   expect(trashedLists(store().lists, after(30))).toHaveLength(0);
   expect(purgeDeleted(store(), after(30))).toMatchObject({ lists: {}, items: {} });
+});
+
+test('sugere itens já usados em listas do mesmo tipo', () => {
+  const old = store().createList('market');
+  const other = store().createList('market');
+  const trashed = store().createList('market');
+  const pharmacy = store().createList('pharmacy');
+  for (const name of ['Leite', 'Leite condensado', 'Café com leite', 'Limão']) store().addItem(old, { name });
+  store().addItem(old, { name: 'Ovos', unit: 'dozen' });
+  store().addItem(other, { name: 'leite condensado' });
+  store().addItem(trashed, { name: 'Leitoa' });
+  store().setListDeleted(trashed, true);
+  store().addItem(pharmacy, { name: 'Leite de magnésia' });
+
+  const current = store().createList('market');
+  const suggest = (text: string) => suggestItems(store().lists, store().items, store().lists[current], text);
+  const names = (text: string) => suggest(text).map((s) => s.name.toLowerCase());
+
+  expect(names('l')).toEqual([]);
+  expect(names('lei')).toEqual(['leite condensado', 'leite', 'café com leite']);
+  expect(names('LIMÃ')).toEqual(['limão']);
+  expect(names('limão')).toEqual([]);
+  expect(suggest('3 ov')).toEqual([{ name: 'Ovos', quantity: 3, unit: 'dozen' }]);
+  expect(suggest('2 kg ov')).toEqual([{ name: 'Ovos', quantity: 2, unit: 'kg' }]);
+
+  store().addItem(current, { name: 'Leite' });
+  expect(names('lei')).toEqual(['leite condensado', 'café com leite']);
+});
+
+test('adiciona centenas de itens em uma gravação só, na ordem, e desfaz', () => {
+  const id = store().createList('market');
+  store().addItem(id, { name: 'Antes' });
+  const save = jest.spyOn(Storage, 'setItemSync');
+  const undo = store().addItems(id, Array.from({ length: 300 }, (_, i) => ({ name: `Item ${i + 1}` })));
+  expect(save).toHaveBeenCalledTimes(1);
+  save.mockRestore();
+  const names = itemsOf(store().items, id).map((i) => i.name);
+  expect(names).toHaveLength(301);
+  expect(names.slice(0, 3)).toEqual(['Antes', 'Item 1', 'Item 2']);
+  expect(names[300]).toBe('Item 300');
+  undo();
+  expect(itemsOf(store().items, id).map((i) => i.name)).toEqual(['Antes']);
 });
 
 test('duplica com preços e sem marcações', () => {

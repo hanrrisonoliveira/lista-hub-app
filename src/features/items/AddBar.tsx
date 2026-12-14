@@ -1,27 +1,58 @@
-import { type Ref, useState } from 'react';
-import { Keyboard, StyleSheet, TextInput, type TextInputInstance, View } from 'react-native';
+import { type Ref, useMemo, useState } from 'react';
+import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, type TextInputInstance, View } from 'react-native';
 
 import { IconButton } from '@/ui/Button';
 import { colors, fonts, listColors, radius, space } from '@/ui/theme';
+import { Txt } from '@/ui/Txt';
 
+import { useAppStore } from '../lists/store';
 import { ADD_PLACEHOLDERS } from '../lists/templates';
-import type { ListType } from '../lists/types';
+import type { List } from '../lists/types';
+import type { QuickAdd } from './parseQuickAdd';
+import { suggestItems } from './suggestItems';
 
 type Props = {
-  type: ListType;
+  list: List;
   /** Chame `clear` quando o item for salvo; até lá o texto continua no campo. */
   onSubmit: (text: string, clear: () => void) => void;
+  /** Sugestão tocada, já com a quantidade digitada. */
+  onPick: (item: QuickAdd, clear: () => void) => void;
   ref?: Ref<TextInputInstance>;
 };
 
-export function AddBar({ type, onSubmit, ref }: Props) {
+export function AddBar({ list, onSubmit, onPick, ref }: Props) {
   const [text, setText] = useState('');
+  const { type } = list;
   const theme = listColors[type];
+  const lists = useAppStore((s) => s.lists);
+  const items = useAppStore((s) => s.items);
+  const suggestions = useMemo(() => suggestItems(lists, items, list, text), [lists, items, list, text]);
 
-  const submit = () => onSubmit(text.trim(), () => setText(''));
+  const clear = () => setText('');
+  const submit = () => onSubmit(text.trim(), clear);
 
   return (
     <View style={styles.bar}>
+      {suggestions.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="always"
+          accessibilityLabel="Itens já usados"
+          style={styles.suggestions}
+          contentContainerStyle={styles.suggestionsRow}>
+          {suggestions.map((item) => (
+            <Pressable
+              key={item.name}
+              accessibilityRole="button"
+              accessibilityLabel={`Adicionar ${item.name}`}
+              onPress={() => onPick(item, clear)}
+              style={({ pressed }) => [styles.suggestion, { backgroundColor: theme.tint }, pressed && styles.pressed]}>
+              <Txt variant="support" numberOfLines={1} style={styles.suggestionText}>{item.name}</Txt>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
       <View style={styles.box}>
         <TextInput
           ref={ref}
@@ -45,6 +76,12 @@ export function AddBar({ type, onSubmit, ref }: Props) {
 
 const styles = StyleSheet.create({
   bar: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.md, backgroundColor: colors.background },
+  // Vai até a borda da tela, para mostrar que a linha rola.
+  suggestions: { flexGrow: 0, marginHorizontal: -space.lg, marginBottom: space.sm },
+  suggestionsRow: { gap: space.sm, paddingHorizontal: space.lg },
+  suggestion: { minHeight: 48, maxWidth: 260, paddingHorizontal: space.lg, borderRadius: 24, justifyContent: 'center' },
+  suggestionText: { fontFamily: fonts.semibold },
+  pressed: { opacity: 0.7 },
   box: {
     flexDirection: 'row',
     alignItems: 'center',

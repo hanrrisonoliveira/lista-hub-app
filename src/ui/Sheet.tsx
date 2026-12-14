@@ -26,6 +26,8 @@ type Props = {
   footer?: ReactNode;
   /** Com alterações não salvas, tocar fora não fecha o painel. */
   dirty?: boolean;
+  /** `false` quando o conteúdo tem rolagem própria; ele encolhe para caber na tela. */
+  scrolls?: boolean;
 };
 
 /** No iPhone, acompanha o teclado desde o começo da animação, como o KeyboardAvoidingView. */
@@ -65,7 +67,7 @@ function useSlideUp() {
 }
 
 /** Painel que sobe de baixo. Monte só quando estiver aberto. */
-export function Sheet({ title, onClose, children, footer, dirty = false }: Props) {
+export function Sheet({ title, onClose, children, footer, dirty = false, scrolls = true }: Props) {
   const insets = useSafeAreaInsets();
   // O teclado já cobre a área da barra de início; somá-la deixaria um vão abaixo do botão.
   const paddingBottom = useIosKeyboardOpen() ? space.md : insets.bottom + space.lg;
@@ -93,13 +95,17 @@ export function Sheet({ title, onClose, children, footer, dirty = false }: Props
             </Txt>
             <IconButton icon="close" label="Fechar" onPress={onClose} />
           </View>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            style={styles.scroll}
-            contentContainerStyle={styles.content}>
-            {children}
-          </ScrollView>
+          {scrolls ? (
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              style={styles.scroll}
+              contentContainerStyle={styles.content}>
+              {children}
+            </ScrollView>
+          ) : (
+            <View style={[styles.scroll, styles.content]}>{children}</View>
+          )}
           {footer}
         </Animated.View>
       </KeyboardAvoidingView>

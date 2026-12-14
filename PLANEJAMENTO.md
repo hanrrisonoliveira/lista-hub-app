@@ -27,6 +27,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - A lista de mercado é separada por corredor.
 - Lista com todos os itens marcados vai sozinha para "Finalizadas", no fim do Início. Desmarcar ou adicionar um item a traz de volta. Arquivar continua manual, no Perfil.
 - Lista excluída fica 30 dias em "Excluídas recentemente", no Perfil, e depois é apagada de vez. Item excluído só tem o "Desfazer".
+- As sugestões vêm só de listas do mesmo tipo, para um remédio não aparecer no mercado. Não trazem preços antigos.
 - Só a lista de mercado tem medida (kg, litro, dúzia, pacote). Farmácia, Casa, Viagem e Outra têm só a quantidade.
 - O visual é colorido com equilíbrio, uma cor por tipo de lista, com menu inferior.
 - Os testes no celular são feitos pelo Expo Go. O emulador Android é um apoio, no computador que o tiver.
@@ -58,8 +59,8 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [x] Animação suave ao trocar de aba
 - [x] Fundo escuro dos painéis aparece suavemente, sem subir junto
 - [ ] Testar em um Android de verdade
-- [ ] Sugerir itens já usados
-- [ ] Colar vários itens de uma vez
+- [x] Sugerir itens já usados
+- [x] Colar vários itens de uma vez
 - [ ] Mudar a ordem das tarefas manualmente
 - [ ] Tema escuro
 
@@ -111,7 +112,6 @@ Ordem de preferência das fontes: APIs oficiais, parcerias com redes, leitura de
 ## Próximos passos sugeridos
 
 1. Testar em um Android de verdade.
-2. Fazer a sugestão de itens já usados e a opção de colar vários itens.
-3. Criar o projeto no Supabase e iniciar a fase 3.
+2. Criar o projeto no Supabase e iniciar a fase 3.
 
 Os detalhes técnicos ficam em [`.claude/skills/listas-app`](.claude/skills/listas-app/SKILL.md).

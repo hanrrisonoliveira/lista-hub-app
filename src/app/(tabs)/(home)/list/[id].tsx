@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -9,7 +9,7 @@ import { ItemForm } from '@/features/items/ItemForm';
 import { ItemRow } from '@/features/items/ItemRow';
 import { parseQuickAdd, type QuickAdd } from '@/features/items/parseQuickAdd';
 import { ListHeader } from '@/features/lists/ListHeader';
-import { ListMenu } from '@/features/lists/ListMenu';
+import { ListMenu, type ListMenuStart } from '@/features/lists/ListMenu';
 import { itemsOf, pendingSections, type Section } from '@/features/lists/selectors';
 import { useAppStore } from '@/features/lists/store';
 import type { Item } from '@/features/lists/types';
@@ -38,7 +38,8 @@ export default function ListScreen() {
   const addInput = useRef<TextInputInstance>(null);
 
   const [editing, setEditing] = useState<Editing>(null);
-  const [menu, setMenu] = useState<'closed' | 'open' | 'rename'>(rename ? 'rename' : 'closed');
+  const [menu, setMenu] = useState<ListMenuStart | null>(rename ? { mode: 'rename' } : null);
+  const navigation = useNavigation();
   const [showDone, setShowDone] = useState(false);
   const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => clearTimeout(closing.current ?? undefined), []);
@@ -84,10 +85,19 @@ export default function ListScreen() {
     }
   };
 
+  const pick = (item: QuickAdd, clear: () => void) => {
+    if (list.type !== 'tasks') {
+      openForm({ draft: item, clear });
+    } else {
+      useAppStore.getState().addItem(list.id, item);
+      clear();
+    }
+  };
+
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       {focused ? <StatusBar style={theme.onSolid === '#FFFFFF' ? 'light' : 'dark'} /> : null}
-      <ListHeader list={list} items={items} showTotals={hasTotals && !totalsScroll} onBack={goHome} onMenu={() => setMenu('open')} />
+      <ListHeader list={list} items={items} showTotals={hasTotals && !totalsScroll} onBack={goHome} onMenu={() => setMenu({ mode: 'options' })} />
 
       <SectionList
         sections={sections}
@@ -122,6 +132,12 @@ export default function ListScreen() {
                   ? 'Digite um produto abaixo e informe o preço nos 3 supermercados.'
                   : 'Digite abaixo para adicionar o primeiro.'}
               </Txt>
+              <Button
+                label="Colar vários itens"
+                background={theme.tint}
+                color={colors.text}
+                onPress={() => setMenu({ mode: 'paste', text: '' })}
+              />
             </View>
           ) : undefined
         }
@@ -153,7 +169,7 @@ export default function ListScreen() {
         renderSectionFooter={() => <View style={styles.sectionGap} />}
       />
 
-      <AddBar ref={addInput} type={list.type} onSubmit={add} />
+      <AddBar ref={addInput} list={list} onSubmit={add} onPick={pick} />
 
       {editing ? (
         <ItemForm
@@ -171,14 +187,17 @@ export default function ListScreen() {
           }}
         />
       ) : null}
-      {menu !== 'closed' ? (
+      {menu ? (
         <ListMenu
           list={list}
-          startRenaming={menu === 'rename'}
-          onClose={() => setMenu('closed')}
+          start={menu}
+          onClose={() => setMenu(null)}
           onLeave={() => {
-            setMenu('closed');
+            setMenu(null);
             goHome();
+          }}
+          onPasteUndone={(text) => {
+            if (navigation.isFocused()) setMenu({ mode: 'paste', text });
           }}
         />
       ) : null}
