@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, test } from 'node:test';
 
-import { admin, env, newClient, newUser, ok, removeUsers } from './helpers.js';
+import { admin, env, newClient, newUser, ok, removeUsers, sql } from './helpers.js';
+
+const SUBJECT = 'Seu código do ListaHub';
 
 after(removeUsers);
 
@@ -21,7 +23,23 @@ async function readEmail(address, count) {
   throw new Error('O e-mail não chegou');
 }
 
+/**
+ * O login pode ligar antes do serviço que entrega o nosso modelo de e-mail, e usa o padrão até tentar de novo.
+ * Se o modelo nunca carregar, o teste segue e falha ao conferir o assunto.
+ */
+async function waitForTemplate() {
+  for (let attempt = 0; attempt < 15; attempt += 1) {
+    const email = `${randomUUID()}@example.com`;
+    await ok(newClient().auth.signInWithOtp({ email }));
+    const { Subject } = await readEmail(email, 1);
+    sql(`delete from auth.users where email = '${email}'`);
+    if (Subject === SUBJECT) return;
+    await wait(2000);
+  }
+}
+
 test('entra com o código do e-mail, no primeiro acesso e nos seguintes', async () => {
+  await waitForTemplate();
   const email = `${randomUUID()}@example.com`;
   const ids = [];
   for (const count of [1, 2]) {
@@ -30,7 +48,7 @@ test('entra com o código do e-mail, no primeiro acesso e nos seguintes', async 
     await ok(db.auth.signInWithOtp({ email }));
 
     const message = await readEmail(email, count);
-    assert.equal(message.Subject, 'Seu código do ListaHub');
+    assert.equal(message.Subject, SUBJECT);
     assert.doesNotMatch(message.HTML, /href=/, 'o link abriria o navegador, fora do app');
     const code = message.HTML.match(/>(\d{6})</)[1];
 
