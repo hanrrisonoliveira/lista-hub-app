@@ -1,6 +1,6 @@
 import { createAppStore } from '@/hooks/use-app-store';
-import { openAccount } from '@/utils/sync/account';
-import { startSync, type SyncStatus } from '@/utils/sync/engine';
+import { closeAccount, eraseAccount, openAccount } from '@/utils/sync/account';
+import { startSync, syncOnce, type SyncStatus } from '@/utils/sync/engine';
 import { mergeRows, type Rows } from '@/utils/sync/merge';
 
 function newStore() {
@@ -82,4 +82,112 @@ test('sem rede, espera cada vez mais entre as tentativas, até 5 minutos', async
   } finally {
     jest.useRealTimers();
   }
+});
+
+/** Servidor de mentira: cada pedido espera a resposta que o teste escolher. */
+function fakeServer(userId = 'ana') {
+  const requests: { table: string; answer: (status: number, data?: unknown[]) => void }[] = [];
+  const query = (table: string) => {
+    const promise = new Promise((resolve) => {
+      requests.push({
+        table,
+        answer: (status, data = []) =>
+          resolve(status < 400 ? { data, error: null, status } : { data: null, error: { code: String(status) }, status }),
+      });
+    });
+    const chain: Record<string, unknown> = { then: promise.then.bind(promise) };
+    for (const method of ['upsert', 'update', 'match', 'select', 'gt', 'or', 'order', 'limit']) chain[method] = () => chain;
+    return chain;
+  };
+  const session = { user: { id: userId } };
+  const auth = {
+    getSession: jest.fn(async () => ({ data: { session }, error: null })),
+    refreshSession: jest.fn(async () => ({ data: { session }, error: null as { status: number } | null })),
+  };
+  const settle = async () => {
+    for (let i = 0; i < 20; i += 1) await Promise.resolve();
+  };
+  /** Responde tudo o que chegar, até não haver mais pedidos. */
+  const answerAll = async (status = 200) => {
+    for (await settle(); requests.length; await settle()) requests.shift()!.answer(status);
+  };
+  return { client: { auth, from: query } as never, auth, requests, settle, answerAll };
+}
+
+test('recusa que chega depois da troca de conta não vai para a outra conta', async () => {
+  const store = newStore();
+  const server = fakeServer();
+  openAccount(store, 'ana');
+  store.getState().createList('home');
+  const sync = syncOnce(server.client, store);
+  await server.settle();
+  openAccount(store, 'bia');
+  await server.answerAll(403);
+  await sync;
+  expect(store.getState()).toMatchObject({ account: 'bia', rejected: [], outbox: [] });
+  openAccount(store, 'ana');
+  expect(store.getState().outbox).not.toEqual([]);
+});
+
+test('busca parada não mexe na conta que foi fechada e aberta de novo', async () => {
+  const store = newStore();
+  const server = fakeServer();
+  openAccount(store, 'ana');
+  const old = startSync(server.client, store);
+  await server.settle();
+  expect(server.requests).toHaveLength(1);
+  old.stop();
+  closeAccount(store);
+  openAccount(store, 'ana');
+  const current = startSync(server.client, store);
+  await server.settle();
+  expect(server.requests).toHaveLength(1); // A nova espera a antiga terminar.
+
+  for (let i = 0; i < 6; i += 1) {
+    server.requests.shift()!.answer(200);
+    await server.settle();
+  }
+  // A antiga terminou sem marcar a conta como em dia, e a nova começou pela busca completa.
+  expect(store.getState().pulledAt).toBeNull();
+  expect(server.requests).toHaveLength(1);
+  await server.answerAll();
+  expect(store.getState().pulledAt).not.toBeNull();
+  current.stop();
+});
+
+test('acesso vencido é renovado uma vez; se não der, pede para entrar de novo', async () => {
+  const store = newStore();
+  const server = fakeServer();
+  openAccount(store, 'ana');
+  const sync = syncOnce(server.client, store);
+  await server.settle();
+  server.requests.shift()!.answer(401);
+  await server.answerAll();
+  await sync;
+  expect(server.auth.refreshSession).toHaveBeenCalledTimes(1);
+  expect(store.getState().pulledAt).not.toBeNull();
+
+  for (const [status, reason] of [[400, 'signed-out'], [0, 'retry']] as const) {
+    server.auth.refreshSession.mockResolvedValueOnce({ data: { session: null as never }, error: { status } });
+    const refused = expect(syncOnce(server.client, store)).rejects.toMatchObject({ reason });
+    await server.answerAll(401);
+    await refused;
+  }
+});
+
+test('excluir a conta apaga as listas que ainda estavam indo para ela; sair as mantém', () => {
+  const store = newStore();
+  store.getState().createList('home');
+  openAccount(store, 'ana');
+  closeAccount(store);
+  expect(Object.keys(store.getState().lists)).toHaveLength(1);
+
+  openAccount(store, 'ana');
+  eraseAccount(store);
+  expect(store.getState()).toMatchObject({ account: null, lists: {}, outbox: [] });
+
+  // Outra conta pode receber listas novas.
+  store.getState().createList('tasks');
+  openAccount(store, 'bia');
+  expect(Object.keys(store.getState().lists)).toHaveLength(1);
 });

@@ -11,6 +11,8 @@ import { archivedLists, TRASH_DAYS, trashDaysLeft, trashedLists } from '@/utils/
 import type { List } from '@/utils/list-types';
 import { colors, radius, space } from '@/utils/theme';
 
+import { AccountCard } from './account-card';
+
 export function ProfileScreen() {
   const today = useToday();
   const lists = useAppStore((s) => s.lists);
@@ -20,12 +22,7 @@ export function ProfileScreen() {
 
   return (
     <Screen title="Perfil">
-      <View style={styles.card}>
-        <Txt variant="cardTitle">Suas listas ficam neste aparelho</Txt>
-        <Txt color={colors.textMuted}>
-          O ListaHub funciona sem conta e sem internet. Se você desinstalar o app, as listas podem ser perdidas.
-        </Txt>
-      </View>
+      <AccountCard />
 
       <Txt variant="cardTitle" accessibilityRole="header" style={styles.heading}>Listas arquivadas</Txt>
       {archived.length === 0 ? (

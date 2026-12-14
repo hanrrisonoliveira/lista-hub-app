@@ -52,16 +52,20 @@ Ao criar uma tabela: chave gerada no cliente, `updated_at` com trigger, índice 
 - Use o código digitado em vez do link mágico: o link abre outro navegador e perde a sessão do app.
 - **E-mail:** `signInWithOtp({ email })` e depois `verifyOtp({ email, token, type: 'email' })`. O código tem 6 dígitos e vale 10 minutos. O primeiro acesso usa o modelo `confirmation`, e os seguintes, `magic_link`; os dois apontam para `templates/code.html`.
 - Na nuvem, configure os dois modelos e um serviço de envio (SMTP) próprio: o embutido do Supabase é só para testes.
-- Guarde a sessão em armazenamento seguro no celular. O `expo-secure-store` pode limitar o tamanho do valor, então teste com uma sessão real.
+- O app libera o reenvio após 30 segundos. Na nuvem, ajuste o intervalo mínimo entre e-mails (`max_frequency`) para 30 segundos ou menos; senão o reenvio é recusado.
+- **Servidor** (`src/utils/supabase-config.ts`): `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_KEY`, com a chave publicável. Sem as duas, em desenvolvimento, usa o Supabase local no computador que serve o app (porta 54321); fora dele, `supabase` é `null` e nada de conta aparece.
+- **Sessão** (`src/utils/session-storage.ts`): no `expo-secure-store`, em partes de até 2.000 bytes. O índice fica nos dados comuns, para uma reinstalação no iPhone não reabrir a conta antiga.
+- O acesso só é renovado com o app na tela.
+- O servidor usa o mesmo código (`otp_expired`) para número errado e vencido, por isso a mensagem cita os dois.
 
 ## Edge Functions
 
-`delete-account` é exigida para publicar nas lojas. Já existe e é testada; o app ainda não a chama:
+`delete-account` é exigida para publicar nas lojas. O app a chama pelo Perfil:
 
 1. Identifique a pessoa pelo token da requisição, nunca por um id enviado no corpo.
 2. Apague o usuário com a API administrativa. As tabelas caem em cascata.
 3. Responda o mesmo resultado se for chamada de novo (`user_not_found` conta como sucesso).
-4. Depois do sucesso, o app limpa os dados locais daquela conta.
+4. Só depois do sucesso, o app limpa os dados locais daquela conta (`eraseAccount`). Outro celular com a mesma conta passa a pedir novo login e mantém a cópia dele.
 
 Regras gerais: validar a entrada, limitar tempo e repetição, devolver erro curto com código estável. O app traduz o código para português.
 

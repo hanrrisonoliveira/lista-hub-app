@@ -1,6 +1,6 @@
 # System design
 
-> Hoje existem só a tela, o estado local e o armazenamento do aparelho. O banco já existe no Supabase local; o motor da sincronização está pronto em `src/utils/sync/`, mas nada o liga ainda: faltam o cliente do Supabase, a sessão e a tela de login. A web vem depois.
+> Tudo abaixo já existe e funciona com o Supabase local. Faltam o projeto na nuvem e a web.
 
 ## Visão geral
 
@@ -63,11 +63,16 @@ Valores de conferência (lista do protótipo): R$ 132,27, R$ 133,35 e R$ 134,77.
 | `remote.ts` | envia e busca no Supabase, e classifica os erros |
 | `merge.ts` | junta o que veio do servidor ao que está no aparelho |
 | `engine.ts` | `startSync(client, store, onStatus)`: quando sincronizar e novas tentativas |
-| `account.ts` | `openAccount` e `closeAccount`: dados por conta e listas feitas sem login |
+| `account.ts` | `openAccount`, `closeAccount` e `eraseAccount`: dados por conta e listas feitas sem login |
 
 As ações do estado não montam operações: o `set` de `use-app-store.ts` faz isso por diferença, só com conta aberta. Um campo novo que deva sincronizar precisa entrar em `ops.ts` e `merge.ts`.
 
-**Para ligar ao app:** crie o cliente com a sessão guardada; com sessão, chame `openAccount(useAppStore, userId)` se `account` for outra e `startSync`; chame `request()` ao voltar ao app e ao recuperar a rede. `signed-out` pede novo login sem apagar nada. Antes de `closeAccount`, avise se `outbox` não estiver vazia. `rejected` guarda o que o servidor recusou e precisa ser avisado.
+**Ligação com o app** (`src/hooks/account.ts`): `connectAccount`, chamado só em `src/app/_layout.tsx`, acompanha a sessão, a rede e a volta ao app. O motor fica nesse arquivo, fora dos componentes, para haver um só mesmo com remontagem. As telas leem `useAccount` (e-mail e situação) e chamam `sendCode`, `verifyCode`, `saveNow`, `signOut` e `deleteAccount`.
+
+- Sessão perdida (`signed-out`) pede novo login no Perfil e não apaga nada.
+- Entrar com outra conta nesse momento abre os dados dela; os da anterior, com a fila, esperam no aparelho.
+- `outbox` e `rejected` somem ao sair, por isso a saída avisa.
+- Depois de parado, um motor não grava mais nada, e o próximo espera o pedido dele terminar. Todo passo novo em `engine.ts` depois de um `await` precisa conferir `active()`.
 
 **Gravar:** a ação altera o estado e acrescenta uma operação à fila, na mesma gravação local. Se fossem separadas, fechar o app no meio perderia a mudança.
 
@@ -86,7 +91,7 @@ type Op = {
 - `insert` usa upsert com `ignoreDuplicates`; repetir não duplica. Para `list_stores`, `item_prices` e `category_preferences`, que dois aparelhos podem criar ao mesmo tempo, envie um `patch` com o valor das linhas que já existiam, senão o segundo valor se perde.
 - `list_members` só recebe `patch`: a linha do dono nasce com a lista. Depois do `insert` em `lists`, envie a posição e, se houver, o arquivamento.
 - `patch` usa `update` só com os campos alterados. Repetir dá o mesmo resultado.
-- Erro de rede ou 5xx: nova tentativa progressiva, até 5 minutos. Sessão expirada: renovar e repetir.
+- Erro de rede ou 5xx: nova tentativa progressiva, até 5 minutos. Sessão expirada: renovar uma vez e repetir. Cada pedido tem prazo de 30 segundos.
 - Erro definitivo (permissão, validação): tirar da fila de envio, guardar em uma lista de falhas e avisar. Uma operação inválida não pode travar as outras.
 
 **Buscar:** por tabela, linhas com `updated_at` maior que o último cursor, menos 60 segundos. A sobreposição cobre transações que terminam fora de ordem; como aplicar uma linha duas vezes é inofensivo, não há custo. Pagine por `updated_at` mais a chave.

@@ -47,3 +47,14 @@ export function closeAccount(store: AppStoreApi): void {
   void store.persist.rehydrate();
   storage.removeItem(storageKey(account));
 }
+
+/** Depois de excluir a conta no servidor: apaga também as listas sem login que ainda estavam indo para ela. */
+export function eraseAccount(store: AppStoreApi): void {
+  const { storage } = store;
+  const { account } = store.getState();
+  if (account && read<string>(storage, ADOPTING_KEY) === account) {
+    storage.removeItem(GUEST_KEY);
+    storage.removeItem(ADOPTING_KEY);
+  }
+  closeAccount(store);
+}

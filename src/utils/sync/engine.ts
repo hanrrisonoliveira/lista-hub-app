@@ -23,8 +23,9 @@ function nextBatch(outbox: Op[]): Op[] {
   return outbox.slice(0, Math.min(end < 0 ? outbox.length : end, BATCH));
 }
 
-async function push(client: SupabaseClient, store: AppStoreApi, account: string): Promise<void> {
-  while (store.getState().account === account && store.getState().outbox.length) {
+/** `active` avisa se a conta mudou ou se a sincronização foi parada enquanto esperava a resposta. */
+async function push(client: SupabaseClient, store: AppStoreApi, active: () => boolean): Promise<void> {
+  while (active() && store.getState().outbox.length) {
     const batch = nextBatch(store.getState().outbox);
     try {
       await pushOps(client, batch);
@@ -33,37 +34,65 @@ async function push(client: SupabaseClient, store: AppStoreApi, account: string)
       if (!(error instanceof SyncError) || error.reason !== 'rejected') throw error;
       // Uma mudança inválida não pode travar as outras: descobre qual é e segue.
       for (const op of batch) {
+        if (!active()) return;
         try {
           await pushOps(client, [op]);
           store.getState().opsSent([op]);
         } catch (single) {
           if (!(single instanceof SyncError) || single.reason !== 'rejected') throw single;
-          store.getState().opRejected(op);
+          // Em outra conta, a recusa não é dela. A mudança continua na fila de quem a fez.
+          if (active()) store.getState().opRejected(op);
         }
       }
     }
   }
 }
 
+const isOffline = (error: { status?: number }) => !error.status || error.status >= 500;
+
 /** Envia o que está na fila e depois busca o que mudou. Só mexe na conta que estava aberta no começo. */
-export async function syncOnce(client: SupabaseClient, store: AppStoreApi): Promise<void> {
+export async function syncOnce(
+  client: SupabaseClient,
+  store: AppStoreApi,
+  running: () => boolean = () => true,
+): Promise<void> {
   const { account } = store.getState();
   if (!account) return;
+  const active = () => running() && store.getState().account === account;
   const { data, error } = await client.auth.getSession();
+  if (!active()) return;
   // Nunca envia as mudanças de uma conta com o acesso de outra.
   if (data.session?.user.id !== account) {
-    const offline = error && (!error.status || error.status >= 500);
-    throw new SyncError(offline ? 'retry' : 'signed-out', error?.code ?? 'no_session');
+    throw new SyncError(error && isOffline(error) ? 'retry' : 'signed-out', error?.code ?? 'no_session');
   }
 
-  await push(client, store, account);
+  try {
+    await exchange(client, store, active);
+  } catch (failure) {
+    if (!(failure instanceof SyncError) || failure.reason !== 'signed-out' || !active()) throw failure;
+    // Com o relógio do celular atrasado, o acesso vence antes de o aparelho perceber: renova e repete.
+    const renewed = await client.auth.refreshSession();
+    if (renewed.error) {
+      throw new SyncError(isOffline(renewed.error) ? 'retry' : 'signed-out', renewed.error.code ?? 'refresh_failed');
+    }
+    if (renewed.data.session?.user.id !== account) throw failure;
+    await exchange(client, store, active);
+  }
+}
+
+async function exchange(client: SupabaseClient, store: AppStoreApi, active: () => boolean): Promise<void> {
+  await push(client, store, active);
+  if (!active()) return;
   finishAdoption(store);
 
   const { cursors, pulledAt } = store.getState();
   const full = pulledAt === null || Math.abs(Date.now() - pulledAt) > FULL_PULL_MS;
   const pulled = await pullRows(client, full ? {} : cursors);
-  if (store.getState().account === account) store.getState().applyPull(pulled.rows, pulled.cursors, full);
+  if (active()) store.getState().applyPull(pulled.rows, pulled.cursors, full);
 }
+
+/** Sincronização em andamento em cada aparelho. A próxima espera, mesmo que a anterior tenha sido parada. */
+const inProgress = new WeakMap<AppStoreApi, Promise<void>>();
 
 /** Mantém a conta aberta em dia: após cada mudança, quando pedido e, se falhar, tentando de novo. */
 export function startSync(
@@ -95,7 +124,10 @@ export function startSync(
     onStatus('syncing');
     let status: SyncStatus = 'idle';
     try {
-      await syncOnce(client, store);
+      await inProgress.get(store);
+      const sync = syncOnce(client, store, () => !stopped);
+      inProgress.set(store, sync.catch(() => {}));
+      await sync;
       failures = 0;
     } catch (error) {
       status = error instanceof SyncError && error.reason === 'signed-out' ? 'signed-out' : 'offline';

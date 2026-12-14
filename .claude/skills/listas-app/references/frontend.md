@@ -14,6 +14,7 @@ src/
     (tabs)/(home)/index.tsx      devolve screens/home
     (tabs)/(home)/list/[id].tsx  devolve screens/list, com o menu ainda visível
     (tabs)/{new,search,prices,profile}.tsx
+    login.tsx                    tela cheia, sem o menu inferior
   screens/                       o conteúdo de cada tela
     home/
       index.tsx                  a tela
@@ -24,7 +25,7 @@ src/
     item-form/
       index.tsx                  componente com partes próprias vira pasta
       due-field.tsx
-  hooks/                         use-app-store.ts, use-today.ts
+  hooks/                         use-app-store.ts, use-account.ts, account.ts, use-today.ts
   utils/                         regras puras, tipos e tokens visuais
     compare-stores.ts
     compare-stores.test.ts       teste ao lado do arquivo testado
@@ -131,7 +132,7 @@ Hoje só a versão de celular existe. O restante vale quando a web entrar.
 
 ## Testes
 
-O teste fica ao lado do arquivo testado (`money.test.ts` junto de `money.ts`), nunca em `src/app`. O que depende da store fica em `src/hooks/use-app-store.test.ts`, e os fluxos que passam por várias telas em `src/screens/app.test.tsx`.
+O teste fica ao lado do arquivo testado (`money.test.ts` junto de `money.ts`), nunca em `src/app`. O que depende da store fica em `src/hooks/use-app-store.test.ts`, e os fluxos que passam por várias telas em `src/screens/app.test.tsx`. Os de conta ficam em `src/screens/account.test.tsx`, com o Supabase simulado.
 
 - **Jest:** `compareStores`, `parseMoney`, `parseQuickAdd`, `categorize`, fila e mesclagem.
 - **Jest, telas:** `renderRouter` de `expo-router/testing-library`, com a API assíncrona da Testing Library 14. Botão com ícone e texto precisa de `accessibilityLabel`, senão o desenho do ícone entra no nome lido.

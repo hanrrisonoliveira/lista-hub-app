@@ -2,7 +2,7 @@
 
 Aplicativo de listas para Android e iOS: mercado, farmácia, tarefas, casa, viagem ou do seu jeito. Na lista de mercado, você informa o preço de cada produto em 3 supermercados e o app mostra em qual compensa fazer a compra toda.
 
-Nesta versão os dados ficam só no aparelho, sem conta e sem internet.
+O app funciona sem conta e sem internet. Entrar com o e-mail é opcional e serve para guardar as listas na conta.
 
 ## Abrir no celular
 
@@ -35,7 +35,9 @@ npm run test:db    # testa as regras de acesso
 npm run db:stop    # desliga
 ```
 
-As tabelas podem ser vistas em http://127.0.0.1:54323. O app ainda não usa este banco.
+Com o banco ligado, o app aberto pelo `npm start` já o usa para o login, inclusive no celular, pela mesma rede Wi-Fi. O código de acesso não vai para o e-mail de verdade: leia-o em http://127.0.0.1:54324. As tabelas podem ser vistas em http://127.0.0.1:54323.
+
+Para usar outro servidor, defina `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_KEY` (chave publicável, nunca a secreta) em `.env.local`.
 
 ## Onde fica cada coisa
 

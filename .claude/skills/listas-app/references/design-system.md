@@ -70,6 +70,8 @@ Valores em reais usam `R$ 1.234,50`.
 - **Linha do item no Mercado:** marcador redondo, nome, quantidade e 3 preços. Nome longo de supermercado é cortado com reticências.
 - **Campo de adicionar:** fixo acima do menu, com botão `solid`. A partir de 2 letras, mostra em cima uma linha rolável de sugestões em `tint`.
 - **Painel (`Sheet`, do formulário e das opções):** sobe de baixo em 280 ms enquanto o fundo escurece no lugar; ao fechar, tudo some suavemente. O fundo escuro nunca desliza junto.
+- **Entrar** (`screens/login`): uma tela com três passos (e-mail, código e conta pronta), com as ilustrações do protótipo da entrada. Só abre pelo Perfil. O código é um campo só sobre seis quadros, para colar e o preenchimento automático funcionarem, e é conferido ao completar.
+- **Conta no Perfil** (`AccountCard`): e-mail, situação com ícone e texto, "Sair" e "Excluir conta". Sair e excluir são as exceções à regra de não pedir confirmação, porque não têm "Desfazer".
 - **Menu inferior:** 5 abas com ícone e nome, ativa em `brand`.
 
 ## Textos
@@ -86,5 +88,9 @@ Curtos, diretos e em português do Brasil. Diga o que aconteceu e o que fazer.
 | Item incompleto | 1 item ficou fora da soma por falta de preço. |
 | Item sem preço | Informar preços |
 | Tudo marcado | Tudo no carrinho. Boa compra! |
+| Conta em dia | Tudo salvo na sua conta |
+| Sem rede | 2 alterações serão salvas quando a internet voltar. |
+| Sessão perdida | Entre de novo para salvar na conta |
+| Código recusado | Código incorreto ou vencido. Confira os números ou peça outro. |
 
 "Super A", "Super B" e "Super C" são nomes de exemplo. Em lista nova, use "Mercado 1", "Mercado 2" e "Mercado 3" até a pessoa trocar, ou repita os nomes da última lista dela.

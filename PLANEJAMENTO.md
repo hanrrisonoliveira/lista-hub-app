@@ -12,7 +12,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 |---|---|
 | 1. Base do projeto | Pronta |
 | 2. Listas no celular | Quase pronta: falta testar em um Android de verdade e decidir os extras |
-| 3. Conta e nuvem | Iniciada: banco e motor da sincronização prontos e testados no computador; faltam a tela de login, ligar tudo ao app e o serviço na nuvem |
+| 3. Conta e nuvem | Iniciada: login por e-mail e sincronização prontos no app e testados com o servidor do computador; faltam o serviço na nuvem e os logins do Google e da Apple |
 | 4. Publicação nas lojas | Não iniciada |
 | Versão web | Adiada: o início é só para celular |
 | 5. Compartilhar listas | Depois do lançamento |
@@ -35,6 +35,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - Arquivar e ordenar listas vale só para a própria pessoa, mesmo em lista compartilhada.
 - Os corredores escolhidos pela pessoa acompanham a conta.
 - Toda versão nova precisa permitir voltar à anterior: o banco só recebe acréscimos e muda antes do app.
+- Sair da conta tira as listas dela do aparelho. Se algo ainda não foi salvo, o app avisa e oferece salvar antes.
 - Os testes do banco rodam no computador, com Docker.
 - O visual é colorido com equilíbrio, uma cor por tipo de lista, com menu inferior.
 - Os testes no celular são feitos pelo Expo Go. O emulador Android é um apoio, no computador que o tiver.
@@ -81,12 +82,16 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [x] Tabela para os corredores escolhidos pela pessoa acompanharem a conta
 - [x] Login por código no e-mail: servidor pronto e testado no computador
 - [x] Limpeza automática no servidor, 90 dias após a exclusão
-- [ ] Tela de login no app
+- [x] Protótipo da entrada (boas-vindas, tutorial, login e ajuda), aprovado em 14/12/2026 e guardado para depois: https://claude.ai/artifact/7jDrH2EtLr8JXUp7yB5Rrz (privado)
+- [ ] Colocar no app as boas-vindas, o tutorial e a ajuda (não dependem do login; aguardam pedido do dono)
+- [x] Tela de login no app, com código por e-mail
+- [x] Conta no Perfil: situação da sincronização, sair e excluir conta
+- [ ] Testar o login no iPhone, pelo Expo Go
 - [ ] Login com Google e Apple
 - [ ] Serviço de envio de e-mails para a nuvem
 - [x] Motor da sincronização, testado com dois celulares simulados e quedas de internet
 - [x] Levar para a conta as listas criadas antes do login (no motor)
-- [ ] Ligar a sincronização ao app, junto com a tela de login
+- [x] Ligar a sincronização ao app, junto com a tela de login
 - [x] Testes garantindo que uma pessoa não acessa as listas de outra
 
 **Depende do dono:** projeto no Supabase, credenciais de login do Google e conta Apple Developer para o login da Apple.
@@ -95,7 +100,8 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 
 - [ ] Política de privacidade
 - [x] Exclusão de conta: servidor pronto e testado no computador
-- [ ] Exclusão de conta no app e por uma página web
+- [x] Exclusão de conta no app
+- [ ] Exclusão de conta por uma página web
 - [ ] Exportação dos dados (LGPD)
 - [ ] Aviso automático de erros, sem expor o conteúdo das listas
 - [x] Plano para voltar de versão e restaurar o banco ([CONTINGENCIA.md](CONTINGENCIA.md))
@@ -132,7 +138,7 @@ Ordem de preferência das fontes: APIs oficiais, parcerias com redes, leitura de
 ## Próximos passos sugeridos
 
 1. Testar em um Android de verdade.
-2. Criar a tela de login e ligar a sincronização, testando no Supabase local.
-3. Criar o projeto no Supabase.
+2. Testar o login no iPhone, com o Supabase local ligado.
+3. Criar o projeto no Supabase e o serviço de envio de e-mails.
 
 Os detalhes técnicos ficam em [`.claude/skills/listas-app`](.claude/skills/listas-app/SKILL.md).
