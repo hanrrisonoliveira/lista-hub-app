@@ -2,6 +2,7 @@ import { usePathname } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/ui/Icon';
@@ -22,13 +23,15 @@ const tab = (title: string, icon: IconName, activeIcon: IconName) => ({
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
-  const inList = usePathname().startsWith('/list/');
+  const reducedMotion = useReducedMotion();
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style="dark" />
       <Tabs
         screenOptions={{
           headerShown: false,
+          // A tela desliza um pouco no sentido da aba enquanto aparece.
+          animation: reducedMotion ? 'none' : 'shift',
           tabBarHideOnKeyboard: true,
           tabBarActiveTintColor: colors.brand,
           tabBarInactiveTintColor: colors.textMuted,
@@ -48,7 +51,14 @@ export default function TabsLayout() {
         <Tabs.Screen name="prices" options={tab('Preços', 'tag-outline', 'tag')} />
         <Tabs.Screen name="profile" options={tab('Perfil', 'account-outline', 'account')} />
       </Tabs>
-      <Toast bottom={BAR_HEIGHT + insets.bottom + (inList ? ADD_BAR_SPACE : space.md)} />
+      <TabsToast />
     </View>
   );
+}
+
+/** Separado do layout: se ele acompanhasse a rota, cada troca de aba refaria o menu e cortaria a animação. */
+function TabsToast() {
+  const insets = useSafeAreaInsets();
+  const inList = usePathname().startsWith('/list/');
+  return <Toast bottom={BAR_HEIGHT + insets.bottom + (inList ? ADD_BAR_SPACE : space.md)} />;
 }

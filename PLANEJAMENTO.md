@@ -55,6 +55,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [x] Separar as listas finalizadas no Início
 - [x] Segurar uma lista no Início para abrir as opções
 - [x] Restaurar listas excluídas há até 30 dias, no Perfil
+- [x] Animação suave ao trocar de aba
 - [ ] Testar em um Android de verdade
 - [ ] Sugerir itens já usados
 - [ ] Colar vários itens de uma vez
