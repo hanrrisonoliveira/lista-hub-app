@@ -97,9 +97,17 @@ Enviado pela loja:
 Restaure em um **projeto novo** e confira antes de trocar. Assim, o original fica preservado. O que foi gravado depois do backup não vem junto.
 
 ```bash
-npx supabase db push --remote="URL_DO_PROJETO_NOVO"
+npx supabase db push --remote=REF_DO_PROJETO_NOVO
 psql --single-transaction --variable ON_ERROR_STOP=1 --file data.sql --dbname "URL_DO_PROJETO_NOVO"
 ```
+
+Antes do `psql`, abra o `data.sql` e acrescente `delete from public.sync_control;` logo depois da primeira linha (`SET session_replication_role = replica;`). As migrações já criam essa linha, e o backup traz outra igual; sem isso, a restauração inteira é recusada.
+
+**Sem a senha do banco**, use o backup em `INSERT` e o próprio Supabase, como no ensaio de 15/12/2026:
+
+1. `npx supabase db dump --remote --data-only -f backups/data-insert.sql`, sem `--use-copy`.
+2. Copie o arquivo e, na cópia, apague as linhas que começam com `\`, que só o `psql` entende. Ponha `BEGIN;` na primeira linha, `delete from public.sync_control;` depois do `SET session_replication_role = replica;` e `COMMIT;` no fim. Assim, ou entra tudo, ou nada.
+3. `npx supabase db query --remote=REF_DO_PROJETO_NOVO --yes -f backups/restaurar.sql`
 
 Use as migrações da mesma versão do backup. Depois confira a quantidade de pessoas, listas e itens, e entre com uma conta de teste. Configurações de login, chaves e Edge Functions não vêm no backup e precisam ser refeitas. O app também precisa ser atualizado com o endereço novo.
 
@@ -117,15 +125,17 @@ npx supabase db dump --remote --data-only --use-copy -f backups/data.sql
 - O arquivo contém dados pessoais e senhas cifradas. A pasta `backups/` fica fora do Git; guarde uma cópia protegida fora do computador e apague as antigas.
 - Backup que nunca foi restaurado não é garantia. Refaça o ensaio a cada 3 meses.
 
-**Último ensaio:** 14/12/2026, no banco local. Conta, lista, item e posição foram apagados e restaurados, e o login voltou a funcionar. Falta repetir em um projeto na nuvem.
+**Último ensaio:** 15/12/2026, no projeto de teste `lista-hub-app-test`, na nuvem. Duas contas com lista, item, preço, posição e corredor foram salvas no backup e apagadas. Depois da restauração, as duas entraram de novo, viram tudo igual e gravaram itens e listas novos. Usou o caminho sem senha. As contas de teste e os arquivos do ensaio foram apagados no fim. O primeiro ensaio foi em 14/12/2026, no banco local.
+
+Para fazer backup e restaurar com o `psql`, é preciso a senha do banco, que fica no painel do Supabase e não está guardada no computador.
 
 ## Preparação antes do lançamento
 
 - [x] Instalar o `expo-updates`, com `runtimeVersion` na política `appVersion` (15/12/2026)
 - [x] Canais `preview` (teste) e `production` no `eas.json` (15/12/2026)
 - [x] Ligar o app ao projeto `@hanrrisons-team/lista-hub-app` na Expo (`eas init` e `eas update:configure`, 15/12/2026)
-- [ ] Cadastrar no EAS os endereços do Supabase de cada ambiente (`preview` e `production`). Sem eles, o app gerado funciona, mas sem conta
-- [ ] Ter um projeto Supabase de teste separado do de produção
+- [x] Endereços do Supabase no EAS: `preview` usa o `lista-hub-app-test` e `production` usa o `lista-hub-app` (15/12/2026)
+- [x] Projeto Supabase de teste separado do de produção: `lista-hub-app-test` (criado pelo dono em 15/12/2026)
 - [ ] Decidir entre o plano Pro e o backup manual
 - [ ] Aviso automático de erros (já previsto na fase 4)
 - [x] Chave no servidor para pausar a sincronização sem publicar o app (`sync_control`, 15/12/2026)
