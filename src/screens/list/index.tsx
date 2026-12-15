@@ -10,6 +10,7 @@ import { ItemForm } from '@/components/item-form';
 import { ItemTabs, type ItemView } from '@/components/item-tabs';
 import { ListMenu, type ListMenuStart } from '@/components/list-menu';
 import { StoreTotals } from '@/components/store-totals';
+import { withSitePrices } from '@/utils/catalog';
 import { Txt } from '@/components/txt';
 import { useAppStore } from '@/hooks/use-app-store';
 import { useToday } from '@/hooks/use-today';
@@ -129,7 +130,7 @@ export function ListScreen({ id, rename }: { id: string; rename?: string }) {
               <>
                 {totalsScroll ? (
                   <View style={[styles.totals, { backgroundColor: theme.solid }]}>
-                    <StoreTotals storeNames={list.storeNames} items={items} />
+                    <StoreTotals storeNames={list.storeNames} items={withSitePrices(items, list)} />
                   </View>
                 ) : null}
                 {allDone ? (

@@ -16,7 +16,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 | 4. Publicação nas lojas | Não iniciada |
 | Versão web | Adiada: o início é só para celular |
 | 5. Compartilhar listas | Depois do lançamento |
-| 6. Preços automáticos | Depois do lançamento |
+| 6. Preços automáticos | Iniciada: estratégia decidida, teste em Jundiaí e etapa 1 (app preparado por dentro) prontos; faltam a autorização dos mercados, o catálogo e as telas |
 
 ## Decisões tomadas
 
@@ -39,6 +39,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - As boas-vindas aparecem só na primeira abertura, para quem não tem listas nem conta. O tutorial e a ajuda continuam disponíveis no Perfil.
 - Sair da conta tira as listas dela do aparelho. Se algo ainda não foi salvo, o app avisa e oferece salvar antes.
 - Os testes do banco rodam no computador, com Docker.
+- Preços automáticos vêm de um catálogo próprio no servidor, atualizado por um robô; escolher o produto é opcional, e o preço digitado sempre vale mais. As lojas são escolhidas pela localização ou pelo CEP (decidido em 15/12/2026).
 - O visual é colorido com equilíbrio, uma cor por tipo de lista, com menu inferior.
 - Os testes no celular são feitos pelo Expo Go. O emulador Android é um apoio, no computador que o tiver.
 
@@ -135,17 +136,36 @@ Ainda sem data. Pode entrar antes ou depois do lançamento nas lojas.
 
 ### Fase 6: preços automáticos
 
-- [ ] Pesquisar as fontes de preço disponíveis na cidade escolhida
-- [ ] Piloto em uma cidade
-- [ ] Mostrar o preço nos 3 supermercados mais próximos, com distância e data
+Piloto em Jundiaí (SP), com Boa, Covabra e Tauste.
 
-Ordem de preferência das fontes: APIs oficiais, parcerias com redes, leitura de notas fiscais com consentimento e, por último, scraping, após avaliar os termos de uso e a lei.
+**Estratégia** (decidida em 15/12/2026): um catálogo próprio no servidor, com 300 a 500 produtos comuns e o preço de cada loja, atualizado uma vez por dia por um robô de coleta. O app pesquisa só nesse catálogo, nunca direto nos sites dos mercados.
 
-**Maior risco:** a cobertura varia por estado. Validar a fonte antes de programar.
+- Ao digitar no Mercado, aparecem sugestões do catálogo. Escolher o produto é opcional: só "café" continua funcionando como hoje.
+- O produto fica ligado ao item pelo código de barras, que a pessoa nunca vê.
+- Cada coluna de preço passa a ser uma loja de verdade, escolhida uma vez pela localização do celular ou pelo CEP. A posição não é guardada, só as lojas.
+- O preço digitado sempre vale mais. O do site aparece como "preço do site", com a data.
+- A busca não depende de login: o catálogo é igual para todos.
+
+**Teste de 14/12/2026:** Boa e Covabra usam a mesma plataforma (VTEX), que informa o preço da loja que atende cada CEP. Dos 30 produtos, 29 estavam disponíveis nos dois mercados; dos 166 produtos iguais consultados, 74% estavam disponíveis nos dois. O site do Tauste pede que robôs não acessem. As notas fiscais não servem: São Paulo não participa do Menor Preço Brasil. O Covabra avisa que os preços do site podem diferir dos da loja.
+
+- [x] Pesquisar as fontes de preço em Jundiaí e testar 30 produtos no Boa e no Covabra (14/12/2026)
+- [ ] Conferir na loja 10 preços do teste (planilha com o dono)
+- [ ] Pedir autorização aos 3 mercados, ou fazer uma avaliação jurídica, antes de ligar o robô
+- [x] Etapa 1: produto (código de barras) no item, loja em cada coluna e regra que junta o preço digitado ao do site, com testes e sem tela nova (15/12/2026)
+- [x] Demonstração com os 121 produtos coletados em 14/12 (`npm run start:demo`): sugestões ao digitar, preço do site em cinza no formulário e "site" ao lado do mercado. Conferida no tablet e no emulador Android em 15/12/2026; no emulador, o resumo do topo da lista ignorava o preço do site e foi corrigido (falta ver a correção na tela). No iPhone ainda não abriu: o firewall do Windows bloqueia a rede; falta liberar a porta ou usar o túnel. Desligada no `npm start` comum
+- [ ] Aplicar na nuvem a mudança do banco da etapa 1 (`20261215140000_add_product_links.sql`) antes de publicar qualquer tela que preencha produto ou loja
+- [ ] Etapa 2: catálogo e robô de coleta no servidor
+- [ ] Etapa 3: sugestões ao digitar e escolha das lojas pela localização ou pelo CEP
+- [ ] Etapa 4: "qualquer marca", leitura do código de barras pela câmera e o Tauste
+
+**A decidir:** o preço do site entra na soma por até 7 dias (`SITE_PRICE_MAX_DAYS`); confirmar o prazo. Sem o Tauste, a coluna dele continua digitada, e a soma só usa itens com os 3 preços: avaliar mostrar também a comparação entre os dois mercados automáticos.
+
+**Maior risco:** autorização dos mercados e preço do site diferente do da loja.
 
 ## Próximos passos sugeridos
 
 1. Testar em um Android de verdade.
 2. Escolher o domínio e o serviço de envio de e-mails e ligar o app à nuvem.
+3. Conferir os preços na loja e pedir autorização aos mercados de Jundiaí, para começar a etapa 2 dos preços automáticos.
 
 Os detalhes técnicos ficam em [`.claude/skills/listas-app`](.claude/skills/listas-app/SKILL.md).

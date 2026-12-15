@@ -48,8 +48,8 @@ export async function pushOps(client: SupabaseClient, ops: Op[]): Promise<void> 
     return;
   }
   const rows = ops.map((op) => ({ ...op.key, ...op.fields }));
-  const value = SHARED_VALUE[table];
-  if (!value) {
+  const shared = SHARED_VALUE[table];
+  if (!shared) {
     await send(client.from(table).upsert(rows, { ignoreDuplicates: true }));
     return;
   }
@@ -59,7 +59,8 @@ export async function pushOps(client: SupabaseClient, ops: Op[]): Promise<void> 
   const createdIds = new Set((created as Row[]).map((row) => rowId(table, row)));
   for (const op of ops) {
     if (createdIds.has(rowId(table, op.key))) continue;
-    await send(client.from(table).update({ [value]: op.fields[value] }).match(op.key));
+    const values = Object.fromEntries(shared.filter((column) => column in op.fields).map((c) => [c, op.fields[c]]));
+    await send(client.from(table).update(values).match(op.key));
   }
 }
 

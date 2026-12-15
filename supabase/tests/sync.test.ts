@@ -38,6 +38,8 @@ class Phone {
   storage = memoryStorage();
   store: AppStoreApi = createAppStore(this.storage);
   network: 'on' | 'off' | 'loses-answer' = 'on';
+  /** Perde só a próxima resposta para este endereço. */
+  losesNextAnswerFrom: string | null = null;
   requests = 0;
   client: SupabaseClient = createClient(env.API_URL, env.PUBLISHABLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -47,6 +49,10 @@ class Phone {
         this.requests += 1;
         const response = await fetch(...args);
         if (this.network === 'loses-answer') throw new TypeError('a resposta se perdeu');
+        if (this.losesNextAnswerFrom && String(args[0]).includes(this.losesNextAnswerFrom)) {
+          this.losesNextAnswerFrom = null;
+          throw new TypeError('a resposta se perdeu');
+        }
         return response;
       },
     },
@@ -325,4 +331,44 @@ test('com a pausa ligada no servidor, nada sai do celular; ao desligar, tudo che
   expect(a.app.outbox).toEqual([]);
   await b.sync();
   expect(b.names(list)).toEqual(['Lâmpada']);
+});
+test('produto escolhido e lojas ligadas chegam ao outro celular, e desfazer também', async () => {
+  const { a, b } = await twoPhones();
+  const list = a.app.createList('market');
+  a.app.setStoreIds(list, ['boa:boa006', null, 'covabra:covabra17']);
+  const coca = a.app.addItem(list, { name: 'Coca-Cola 2 L', barcode: '07894900011517' });
+  const rice = a.app.addItem(list, { name: 'Arroz' });
+  await a.sync();
+  await b.sync();
+  expect(b.app.lists[list].storeIds).toEqual(['boa:boa006', null, 'covabra:covabra17']);
+  expect(b.app.items[coca].barcode).toBe('07894900011517');
+  expect('barcode' in b.app.items[rice]).toBe(false);
+
+  b.app.updateItem(coca, { name: 'Coca-Cola 2 L', barcode: null });
+  b.app.setStoreIds(list, [null, 'covabra:covabra17', null]);
+  await b.sync();
+  await a.sync();
+  expect(a.app.items[coca].barcode).toBeNull();
+  expect(a.app.lists[list].storeIds).toEqual([null, 'covabra:covabra17', null]);
+  // A próxima lista de mercado já nasce com as mesmas lojas.
+  const next = a.app.createList('market');
+  expect(a.app.lists[next].storeIds).toEqual([null, 'covabra:covabra17', null]);
+});
+
+test('loja ligada nos dois celulares, com uma resposta perdida: vale a última a chegar', async () => {
+  const { a, b } = await twoPhones();
+  a.app.setStoreIds(a.app.createList('market'), ['boa:boa006', null, null]);
+  await a.sync();
+  // A lista nova já nasce com a loja. A coluna chega ao servidor, mas a resposta não volta.
+  const list = a.app.createList('market');
+  a.losesNextAnswerFrom = '/list_stores';
+  await expect(a.sync()).rejects.toThrow('retry');
+  await b.sync();
+  b.app.setStoreIds(list, ['covabra:covabra17', null, null]);
+  await b.sync();
+  // O reenvio encontra a coluna criada e regrava a loja, em vez de ser ignorado.
+  await a.sync();
+  await b.sync();
+  expect(a.app.lists[list].storeIds).toEqual(['boa:boa006', null, null]);
+  expect(b.app.lists[list].storeIds).toEqual(['boa:boa006', null, null]);
 });

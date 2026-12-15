@@ -1,5 +1,13 @@
 import { CATEGORIES, type Category } from '../categorize';
-import { DEFAULT_STORES, LIST_TYPES, type Item, type List, type Prices, type StoreNames } from '../list-types';
+import {
+  DEFAULT_STORES,
+  LIST_TYPES,
+  type Item,
+  type List,
+  type Prices,
+  type StoreIds,
+  type StoreNames,
+} from '../list-types';
 import { UNITS } from '../units';
 import { rowId, SHARED_VALUE, type Op, type Row, type SyncedData, type Table } from './ops';
 
@@ -57,6 +65,7 @@ export function mergeRows(
       type: known(LIST_TYPES, row.type, 'custom'),
       name: row.name as string,
       storeNames: old?.storeNames ?? DEFAULT_STORES,
+      ...(old?.storeIds ? { storeIds: old.storeIds } : {}),
       position: old?.position ?? 0,
       archivedAt: old?.archivedAt ?? null,
       createdAt: iso(row.created_at),
@@ -72,8 +81,14 @@ export function mergeRows(
   for (const row of current('list_stores')) {
     const list = lists[row.list_id as string];
     if (!list) continue;
-    const storeNames: StoreNames = replaceAt(list.storeNames, (row.slot as number) - 1, row.name as string);
-    lists[list.id] = { ...list, storeNames };
+    const slot = (row.slot as number) - 1;
+    const storeNames: StoreNames = replaceAt(list.storeNames, slot, row.name as string);
+    // Banco sem a coluna, ou loja nunca ligada em lista que não tem nenhuma: fica como está.
+    let { storeIds } = list;
+    if ('store_id' in row && (row.store_id !== null || storeIds)) {
+      storeIds = replaceAt<StoreIds>(storeIds ?? [null, null, null], slot, row.store_id as string | null);
+    }
+    lists[list.id] = { ...list, storeNames, ...(storeIds ? { storeIds } : {}) };
   }
   for (const row of current('list_items')) {
     const id = row.id as string;
@@ -90,6 +105,9 @@ export function mergeRows(
       checkedAt: isoOrNull(row.checked_at),
       position: row.position as number,
       prices: old?.prices ?? [null, null, null],
+      ...('barcode' in row && (row.barcode !== null || old?.barcode !== undefined)
+        ? { barcode: row.barcode as string | null }
+        : {}),
       createdAt: iso(row.created_at),
       updatedAt: iso(row.updated_at),
       deletedAt: isoOrNull(row.deleted_at),

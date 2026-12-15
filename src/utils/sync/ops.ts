@@ -24,13 +24,13 @@ export const KEYS: Record<Table, readonly string[]> = {
 };
 
 /**
- * Linhas que dois aparelhos podem criar ao mesmo tempo, com a coluna do valor.
- * Se a linha já existir, o envio altera esse valor em vez de ser ignorado.
+ * Linhas que dois aparelhos podem criar ao mesmo tempo, com as colunas do valor.
+ * Se a linha já existir, o envio altera esses valores em vez de ser ignorado.
  */
-export const SHARED_VALUE: Partial<Record<Table, string>> = {
-  list_stores: 'name',
-  item_prices: 'unit_price_cents',
-  category_preferences: 'category',
+export const SHARED_VALUE: Partial<Record<Table, readonly string[]>> = {
+  list_stores: ['name', 'store_id'],
+  item_prices: ['unit_price_cents'],
+  category_preferences: ['category'],
 };
 
 /** Mudança feita no aparelho que ainda precisa chegar ao servidor. */
@@ -55,6 +55,11 @@ export const rowId = (table: Table, row: Row): string =>
 
 const listFields = (l: List): Row => ({ type: l.type, name: l.name, deleted_at: l.deletedAt });
 const memberFields = (l: List): Row => ({ position: l.position, archived_at: l.archivedAt });
+// Colunas novas só vão quando preenchidas: assim o app conversa com um banco que ainda não as tem.
+const storeFields = (l: List, slot: number): Row => ({
+  name: l.storeNames[slot],
+  ...(l.storeIds ? { store_id: l.storeIds[slot] } : {}),
+});
 const itemFields = (i: Item): Row => ({
   name: i.name,
   quantity: i.quantity,
@@ -65,6 +70,7 @@ const itemFields = (i: Item): Row => ({
   checked_at: i.checkedAt,
   position: i.position,
   deleted_at: i.deletedAt,
+  ...(i.barcode !== undefined ? { barcode: i.barcode } : {}),
 });
 
 function changedFields(before: Row, after: Row): Row | null {
@@ -96,10 +102,10 @@ export function diff(before: SyncedData, after: SyncedData): Change[] {
     // O servidor cria o vínculo da pessoa junto com a lista, então aqui ele só é alterado.
     patch('list_members', { list_id: list.id }, changedFields(old ? memberFields(old) : {}, memberFields(list)));
     if (list.type !== 'market') continue;
-    list.storeNames.forEach((name, i) => {
+    list.storeNames.forEach((_, i) => {
       const store = { list_id: list.id, slot: i + 1 };
-      if (!old) insert('list_stores', store, { name });
-      else if (old.storeNames[i] !== name) patch('list_stores', store, { name });
+      if (!old) insert('list_stores', store, storeFields(list, i));
+      else patch('list_stores', store, changedFields(storeFields(old, i), storeFields(list, i)));
     });
   }
 

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Icon, ListBadge, ListIcon } from '@/components/icon';
 import { ProgressBar } from '@/components/progress-bar';
 import { Txt } from '@/components/txt';
+import { withSitePrices } from '@/utils/catalog';
 import { compareStores } from '@/utils/compare-stores';
 import { missingSummary, shortSummary } from '@/utils/list-selectors';
 import type { Item, List } from '@/utils/list-types';
@@ -25,7 +26,7 @@ const optionsProps = (onOptions: () => void) => ({
 export function FeaturedListCard({ list, items, onPress, onOptions }: Props) {
   const theme = listColors[list.type];
   const done = items.filter((i) => i.checkedAt).length;
-  const { totals, winners } = compareStores(list.type === 'market' ? items : []);
+  const { totals, winners } = compareStores(list.type === 'market' ? withSitePrices(items, list) : []);
   const best = totals && winners.length === 1 ? winners[0] : null;
   const stacked = useWindowDimensions().fontScale > LARGE_TEXT;
 

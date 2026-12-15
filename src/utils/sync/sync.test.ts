@@ -235,3 +235,30 @@ test('excluir a conta apaga as listas que ainda estavam indo para ela; sair as m
   openAccount(store, 'bia');
   expect(Object.keys(store.getState().lists)).toHaveLength(1);
 });
+
+test('sem produto nem loja ligados, nada de novo vai para o servidor', () => {
+  // Assim o app funciona com um banco que ainda não tem essas colunas.
+  const store = newStore();
+  openAccount(store, 'ana');
+  const list = store.getState().createList('market');
+  const item = store.getState().addItem(list, { name: 'Arroz', prices: [2590, null, null] });
+  store.getState().updateItem(item, { name: 'Arroz 5 kg' });
+  const fields = store.getState().outbox.flatMap((op) => Object.keys(op.fields));
+  expect(fields).not.toContain('barcode');
+  expect(fields).not.toContain('store_id');
+});
+
+test('produto e lojas ligados entram na fila só quando mudam', () => {
+  const store = newStore();
+  openAccount(store, 'ana');
+  const list = store.getState().createList('market');
+  store.getState().opsSent(store.getState().outbox);
+  store.getState().setStoreIds(list, ['boa:boa006', null, null]);
+  const item = store.getState().addItem(list, { name: 'Coca-Cola', barcode: '07894900011517' });
+  expect(store.getState().outbox).toMatchObject([
+    { table: 'list_stores', kind: 'patch', key: { list_id: list, slot: 1 }, fields: { store_id: 'boa:boa006' } },
+    { table: 'list_stores', kind: 'patch', key: { list_id: list, slot: 2 }, fields: { store_id: null } },
+    { table: 'list_stores', kind: 'patch', key: { list_id: list, slot: 3 }, fields: { store_id: null } },
+    { table: 'list_items', kind: 'insert', key: { id: item }, fields: { barcode: '07894900011517' } },
+  ]);
+});

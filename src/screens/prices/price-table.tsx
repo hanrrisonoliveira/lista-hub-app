@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Txt } from '@/components/txt';
+import { withSitePrices } from '@/utils/catalog';
 import { compareStores, lineTotal } from '@/utils/compare-stores';
 import type { Item, List } from '@/utils/list-types';
 import { formatAmount, speakMoney } from '@/utils/money';
@@ -10,12 +11,13 @@ import { formatAmountWithUnit } from '@/utils/units';
 type Props = { list: List; items: Item[]; onSelect: (item: Item) => void };
 
 export function PriceTable({ list, items, onSelect }: Props) {
-  const { totals, winners } = compareStores(items);
+  const priced = withSitePrices(items, list);
+  const { totals, winners } = compareStores(priced);
   // Com letra grande, as colunas ficam estreitas demais e cortam os nomes: cada item vira um bloco, um mercado por linha.
   const stacked = useWindowDimensions().fontScale > LARGE_TEXT;
 
-  const rows = items.map((item) => {
-    const values = item.prices.map((p) => (p === null ? null : lineTotal(item.quantity, p)));
+  const rows = items.map((item, index) => {
+    const values = priced[index].prices.map((p) => (p === null ? null : lineTotal(item.quantity, p)));
     const known = values.filter((v) => v !== null);
     const lowest = known.length > 1 ? Math.min(...known) : null;
     return { item, values, best: values.map((v) => v !== null && v === lowest) };
