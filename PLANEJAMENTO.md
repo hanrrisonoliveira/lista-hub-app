@@ -157,7 +157,7 @@ Piloto em Jundiaí (SP), com Boa, Covabra e Tauste.
 - [ ] Etapa 2: catálogo e robô de coleta no servidor
   - [x] Tabelas do catálogo (lojas, produtos, preços), só leitura para o app, e robô do Boa (`collect-prices`): os 500 mais vendidos uma vez por semana e o preço de cada loja todo dia, uma tarefa por vez, com pausa entre pedidos (15/12/2026). Lojas: Osmundo Pellegrini (Jundiaí) e Várzea Paulista, as duas que entregam pelo site
   - [ ] **Liberação pelo Boa:** a busca de produtos funciona, mas a consulta de preço por loja responde "excesso de pedidos" ao robô, mesmo devagar. Pedir ao Boa que libere o robô (`ListaHubBot/1.0`) ou forneça uma chave de acesso da VTEX, e o ritmo aceito
-  - [ ] Rodar os testes do banco (`catalog.test.ts`): este computador não tem Docker; rodam no GitHub
+  - [x] Testes do banco (`catalog.test.ts`: permissões, gravação e agendamento) aprovados no GitHub (15/12/2026)
   - [ ] Confirmar o nome da loja `boa008` (o site só mostra o código; está como "Boa Várzea Paulista")
   - [ ] Ligar na nuvem: migração, função, segredo do robô e Vault (roteiro na skill, `references/backend.md`)
   - [ ] Covabra e Tauste
