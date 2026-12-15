@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { Icon } from '@/components/icon';
@@ -10,7 +10,7 @@ import { lineTotal } from '@/utils/compare-stores';
 import { dueGroup, formatDay } from '@/utils/due-date';
 import type { Item, List } from '@/utils/list-types';
 import { formatMoney, speakMoney } from '@/utils/money';
-import { colors, fonts, listColors, radius, space } from '@/utils/theme';
+import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/utils/theme';
 import { itemAmount } from '@/utils/units';
 
 type Props = { item: Item; list: List; today: Date; first: boolean; last: boolean; onEdit: (item: Item) => void };
@@ -72,6 +72,8 @@ export const ItemRow = memo(function ItemRow({ item, list, today, first, last, o
 });
 
 function PriceRow({ item, list, onPress }: { item: Item; list: List; onPress: () => void }) {
+  // Com letra grande, um mercado por linha: lado a lado, os nomes seriam cortados e ficariam iguais.
+  const stacked = useWindowDimensions().fontScale > LARGE_TEXT;
   const totals = item.prices.map((p) => (p === null ? null : lineTotal(item.quantity, p)));
   const known = totals.filter((t) => t !== null);
 
@@ -100,15 +102,22 @@ function PriceRow({ item, list, onPress }: { item: Item; list: List; onPress: ()
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Alterar preços de ${item.name}. ${spoken}`}
-      style={styles.prices}>
+      style={[styles.prices, stacked && styles.stack]}>
       {totals.map((total, i) => {
         const best = total !== null && total === lowest;
         return (
-          <View key={i} style={[styles.price, best && styles.best]}>
-            <Txt variant="small" numberOfLines={1} color={best ? colors.text : colors.textMuted}>
+          <View key={i} style={[styles.price, stacked ? styles.line : styles.column, best && styles.best]}>
+            <Txt
+              variant="small"
+              numberOfLines={stacked ? 2 : 1}
+              color={best ? colors.text : colors.textMuted}
+              style={styles.name}>
               {list.storeNames[i]}
             </Txt>
-            <Txt numberOfLines={1} adjustsFontSizeToFit style={best ? styles.bestText : undefined}>
+            <Txt
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[best && styles.bestText, stacked && styles.right]}>
               {total === null ? 'Sem preço' : formatMoney(total)}
             </Txt>
           </View>
@@ -139,14 +148,25 @@ const styles = StyleSheet.create({
   done: { textDecorationLine: 'line-through' },
   edit: { width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   prices: { flexDirection: 'row', gap: 6, marginRight: space.md, marginBottom: space.sm },
+  stack: { flexDirection: 'column' },
   price: {
-    flex: 1,
-    alignItems: 'center',
     borderRadius: radius.price,
     backgroundColor: colors.priceNeutral,
     paddingHorizontal: space.xs,
     paddingVertical: 5,
   },
+  column: { flex: 1, alignItems: 'center' },
+  // O preço desce para a linha de baixo quando não cabe ao lado do nome.
+  line: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: space.md,
+    paddingHorizontal: space.sm,
+  },
+  name: { flexShrink: 1 },
+  right: { marginLeft: 'auto' },
   best: { backgroundColor: colors.priceBest },
   bestText: { fontFamily: fonts.bold },
   ask: {

@@ -41,4 +41,6 @@ Se o emulador ligar e ficar "offline", o estado salvo travou: abra com `emulator
 
 Ainda em 14/12/2026, no tablet Samsung SM-X205 (Android 14): o teclado cobria os formulários e o botão ficava atrás da barra do sistema. Corrigido em `src/components/sheet.tsx` e conferido também no emulador Android 17 e, pelo dono, no iPhone. Nesse tablet só os formulários foram testados.
 
-Falta testar o resto do app em um Android de verdade e ver a letra grande no iPhone. No tamanho máximo, os nomes dos mercados ainda são cortados nos preços de cada item.
+Em 15/12/2026, com a letra no máximo, no mesmo tablet e no emulador Android 17: os preços de cada item e a tabela da aba Preços mostram um mercado por linha, como os totais. A letra do tablet fica em 1,1 e a do emulador em 1,0; volte a elas depois de testar.
+
+Falta testar o resto do app em um Android de verdade e ver a letra grande no iPhone.

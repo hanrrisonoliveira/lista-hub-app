@@ -3,6 +3,13 @@ import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testin
 import { useAppStore } from '@/hooks/use-app-store';
 import { markWelcomeSeen } from '@/hooks/welcome';
 
+// Ampliação da letra escolhida no aparelho; cada teste começa com o tamanho normal.
+let mockFontScale = 1;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => {
+  const actual = jest.requireActual('react-native/Libraries/Utilities/useWindowDimensions');
+  return { __esModule: true, default: () => ({ ...actual.default(), fontScale: mockFontScale }) };
+});
+
 const press = (label: string | RegExp) => fireEvent.press(screen.getByRole('button', { name: label }));
 const type = (label: string, text: string) => fireEvent.changeText(screen.getByLabelText(label), text);
 
@@ -28,6 +35,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => jest.runOnlyPendingTimers());
   jest.useRealTimers();
+  mockFontScale = 1;
 });
 
 test('compra completa: cria a lista, informa preços, vê onde compensa e marca', async () => {
@@ -90,6 +98,21 @@ test('troca o nome do supermercado e recusa preço inválido', async () => {
   await type('Preço no Mercado da Praça', '18,90');
   await press('Adicionar à lista');
   expect(screen.getByRole('button', { name: /^Alterar preços de Café\. Mercado da Praça, / })).toBeTruthy();
+});
+
+test('com letra grande, os preços do item mostram o nome inteiro de cada mercado', async () => {
+  mockFontScale = 2;
+  await press('Mercado. Compara 3 mercados');
+  await type('Adicionar item', 'café');
+  await press('Adicionar');
+  await type('Nome do supermercado 1', 'Supermercado Bom Preço da Praça');
+  await type('Preço no Supermercado Bom Preço da Praça', '18,90');
+  await press('Adicionar à lista');
+  await formClosed();
+
+  // Um mercado por linha, com espaço para o nome ocupar duas linhas.
+  const row = screen.getByRole('button', { name: /^Alterar preços de Café/ });
+  expect(within(row).getByText('Supermercado Bom Preço da Praça').props.numberOfLines).toBe(2);
 });
 
 test('tarefas: adiciona direto, remove e desfaz', async () => {
@@ -248,6 +271,23 @@ test('aba Preços mostra o total e a tabela', async () => {
   await fireEvent.press(screen.getByRole('button', { name: /Preços/ }));
   expect(screen.getByText('30,00')).toBeTruthy();
   expect(screen.getByText(/comprando cada item onde é mais barato, o total seria R\$\s29,00/i)).toBeTruthy();
+});
+
+test('com letra grande, a aba Preços mostra um mercado por linha em cada item', async () => {
+  mockFontScale = 2;
+  await act(async () => {
+    const id = useAppStore.getState().createList('market');
+    useAppStore.getState().setStoreNames(id, ['Supermercado Bom Preço da Praça', 'Mercado 2', 'Mercado 3']);
+    useAppStore.getState().addItem(id, { name: 'Pão', prices: [1000, 900, 1100] });
+  });
+  await fireEvent.press(screen.getByRole('button', { name: /Preços/ }));
+
+  // Sem o cabeçalho de colunas; o nome aparece no item e no total, com espaço para duas linhas.
+  expect(screen.queryByText('Item')).toBeNull();
+  const names = screen.getAllByText('Supermercado Bom Preço da Praça');
+  expect(names).toHaveLength(2);
+  for (const name of names) expect(name.props.numberOfLines).toBe(2);
+  expect(screen.getByRole('button', { name: /^Alterar preços de Pão\. Supermercado Bom Preço da Praça, / })).toBeTruthy();
 });
 
 test('cancelar o formulário mantém o texto digitado; salvar limpa', async () => {

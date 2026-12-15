@@ -1,16 +1,67 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Txt } from '@/components/txt';
 import { compareStores, lineTotal } from '@/utils/compare-stores';
 import type { Item, List } from '@/utils/list-types';
 import { formatAmount, speakMoney } from '@/utils/money';
-import { colors, fonts, radius, space } from '@/utils/theme';
+import { colors, fonts, LARGE_TEXT, radius, space } from '@/utils/theme';
 import { formatAmountWithUnit } from '@/utils/units';
 
 type Props = { list: List; items: Item[]; onSelect: (item: Item) => void };
 
 export function PriceTable({ list, items, onSelect }: Props) {
   const { totals, winners } = compareStores(items);
+  // Com letra grande, as colunas ficam estreitas demais e cortam os nomes: cada item vira um bloco, um mercado por linha.
+  const stacked = useWindowDimensions().fontScale > LARGE_TEXT;
+
+  const rows = items.map((item) => {
+    const values = item.prices.map((p) => (p === null ? null : lineTotal(item.quantity, p)));
+    const known = values.filter((v) => v !== null);
+    const lowest = known.length > 1 ? Math.min(...known) : null;
+    return { item, values, best: values.map((v) => v !== null && v === lowest) };
+  });
+  const bestTotals = totals?.map((_, i) => winners.length < 3 && winners.includes(i));
+
+  if (stacked) {
+    return (
+      <View style={styles.table}>
+        {rows.map(({ item, values, best }) => (
+          <Pressable
+            key={item.id}
+            onPress={() => onSelect(item)}
+            accessibilityRole="button"
+            accessibilityLabel={describe(item, values, list)}
+            style={[styles.block, styles.line]}>
+            <Txt variant="support" style={styles.semibold}>{item.name}</Txt>
+            <Txt variant="small" color={colors.textMuted}>{formatAmountWithUnit(item.quantity, item.unit)}</Txt>
+            {values.map((value, i) => (
+              <StoreLine
+                key={i}
+                name={list.storeNames[i]}
+                value={value === null ? '–' : formatAmount(value)}
+                highlight={best[i] ? colors.priceBest : undefined}
+              />
+            ))}
+          </Pressable>
+        ))}
+
+        {totals && bestTotals ? (
+          <View style={[styles.block, styles.total]}>
+            <Txt variant="strong">Total</Txt>
+            {totals.map((total, i) => (
+              <StoreLine
+                key={i}
+                name={list.storeNames[i]}
+                value={formatAmount(total)}
+                highlight={bestTotals[i] ? colors.totalBest : undefined}
+                bold
+              />
+            ))}
+          </View>
+        ) : null}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.table}>
@@ -23,55 +74,62 @@ export function PriceTable({ list, items, onSelect }: Props) {
         ))}
       </View>
 
-      {items.map((item) => {
-        const values = item.prices.map((p) => (p === null ? null : lineTotal(item.quantity, p)));
-        const known = values.filter((v) => v !== null);
-        const lowest = known.length > 1 ? Math.min(...known) : null;
-        const spoken = values.map((v, i) => `${list.storeNames[i]}, ${v === null ? 'sem preço' : speakMoney(v)}`);
-        return (
-          <Pressable
-            key={item.id}
-            onPress={() => onSelect(item)}
-            accessibilityRole="button"
-            accessibilityLabel={`Alterar preços de ${item.name}. ${spoken.join('. ')}`}
-            style={[styles.row, styles.line]}>
-            <View style={styles.name}>
-              <Txt variant="support" style={styles.semibold}>{item.name}</Txt>
-              <Txt variant="small" color={colors.textMuted}>{formatAmountWithUnit(item.quantity, item.unit)}</Txt>
+      {rows.map(({ item, values, best }) => (
+        <Pressable
+          key={item.id}
+          onPress={() => onSelect(item)}
+          accessibilityRole="button"
+          accessibilityLabel={describe(item, values, list)}
+          style={[styles.row, styles.line]}>
+          <View style={styles.name}>
+            <Txt variant="support" style={styles.semibold}>{item.name}</Txt>
+            <Txt variant="small" color={colors.textMuted}>{formatAmountWithUnit(item.quantity, item.unit)}</Txt>
+          </View>
+          {values.map((value, i) => (
+            <View key={i} style={[styles.cellBox, best[i] && { backgroundColor: colors.priceBest }]}>
+              <Txt
+                variant="support"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[styles.center, best[i] && styles.bold]}>
+                {value === null ? '–' : formatAmount(value)}
+              </Txt>
             </View>
-            {values.map((value, i) => {
-              const best = value !== null && value === lowest;
-              return (
-                <View key={i} style={[styles.cellBox, best && { backgroundColor: colors.priceBest }]}>
-                  <Txt
-                    variant="support"
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    style={[styles.center, best && styles.bold]}>
-                    {value === null ? '–' : formatAmount(value)}
-                  </Txt>
-                </View>
-              );
-            })}
-          </Pressable>
-        );
-      })}
+          ))}
+        </Pressable>
+      ))}
 
-      {totals ? (
+      {totals && bestTotals ? (
         <View style={[styles.row, styles.total]}>
           <Txt variant="strong" style={styles.name}>Total</Txt>
-          {totals.map((total, i) => {
-            const best = winners.length < 3 && winners.includes(i);
-            return (
-              <View key={i} style={[styles.cellBox, best && { backgroundColor: colors.totalBest }]}>
-                <Txt variant="support" numberOfLines={1} adjustsFontSizeToFit style={[styles.center, styles.bold]}>
-                  {formatAmount(total)}
-                </Txt>
-              </View>
-            );
-          })}
+          {totals.map((total, i) => (
+            <View key={i} style={[styles.cellBox, bestTotals[i] && { backgroundColor: colors.totalBest }]}>
+              <Txt variant="support" numberOfLines={1} adjustsFontSizeToFit style={[styles.center, styles.bold]}>
+                {formatAmount(total)}
+              </Txt>
+            </View>
+          ))}
         </View>
       ) : null}
+    </View>
+  );
+}
+
+function describe(item: Item, values: (number | null)[], list: List) {
+  const spoken = values.map((v, i) => `${list.storeNames[i]}, ${v === null ? 'sem preço' : speakMoney(v)}`);
+  return `Alterar preços de ${item.name}. ${spoken.join('. ')}`;
+}
+
+/** Um mercado e o valor, na mesma linha; o valor desce quando não cabe ao lado do nome. */
+function StoreLine({ name, value, highlight, bold }: { name: string; value: string; highlight?: string; bold?: boolean }) {
+  return (
+    <View style={[styles.storeLine, highlight !== undefined && { backgroundColor: highlight }]}>
+      <Txt variant="small" color={highlight ? colors.text : colors.textMuted} numberOfLines={2} style={styles.storeName}>
+        {name}
+      </Txt>
+      <Txt variant="support" numberOfLines={1} style={[styles.right, (bold || highlight) && styles.bold]}>
+        {value}
+      </Txt>
     </View>
   );
 }
@@ -87,4 +145,17 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   bold: { fontFamily: fonts.bold },
   semibold: { fontFamily: fonts.semibold },
+  block: { paddingHorizontal: 14, paddingVertical: space.sm, gap: space.xs },
+  storeLine: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: space.md,
+    borderRadius: radius.price,
+    paddingHorizontal: space.sm,
+    paddingVertical: 5,
+  },
+  storeName: { flexShrink: 1 },
+  right: { marginLeft: 'auto' },
 });
