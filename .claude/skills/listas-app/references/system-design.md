@@ -121,6 +121,6 @@ type Op = {
 5. **Depois:** compartilhar listas. Ao entrar em uma lista, busque-a por inteiro: as linhas antigas têm `updated_at` anterior ao cursor e não viriam na busca normal.
 6. **Preços automáticos**, em etapas (`PLANEJAMENTO.md`):
    1. Pronta: `barcode` no item, `storeIds` na lista, `normalizeBarcode` e `resolvePrices`, que junta o digitado (sempre vence) ao do site, só com a mesma medida e visto há até `SITE_PRICE_MAX_DAYS`.
-   2. Catálogo no servidor (produtos, lojas e preços com data), de leitura pública, gravado só pelo robô de coleta. Cada rede é um adaptador; Boa e Covabra usam VTEX, que dá o preço da loja que atende o CEP. Consultas espaçadas, uma vez por dia, e só com autorização ou avaliação jurídica.
+   2. Em andamento: catálogo no servidor (`catalog_stores`, `catalog_products`, `catalog_prices`), de leitura pública, gravado só pelo robô de coleta (`collect-prices`, em `references/backend.md`). Cada rede é um adaptador; Boa e Covabra usam VTEX, e o preço de cada loja vem da simulação do carrinho com o vendedor da loja e o CEP. Os mercados autorizaram (15/12/2026).
    3. Sugestões do catálogo ao digitar e escolha das lojas pela localização (permissão pedida só nessa hora, aproximada basta) ou pelo CEP. O preço do site fica guardado no aparelho para funcionar sem internet e não vai para `item_prices`, que continua só com o digitado.
    4. "Qualquer marca", câmera e mais redes.

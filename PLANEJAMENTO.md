@@ -16,7 +16,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 | 4. Publicação nas lojas | Não iniciada |
 | Versão web | Adiada: o início é só para celular |
 | 5. Compartilhar listas | Depois do lançamento |
-| 6. Preços automáticos | Iniciada: estratégia decidida, teste em Jundiaí e etapa 1 (app preparado por dentro) prontos; faltam a autorização dos mercados, o catálogo e as telas |
+| 6. Preços automáticos | Em andamento: mercados autorizaram; etapa 1 pronta; catálogo e robô do Boa escritos e testados no computador, esperando o site do Boa liberar o robô; faltam Covabra, Tauste e as telas |
 
 ## Decisões tomadas
 
@@ -150,22 +150,28 @@ Piloto em Jundiaí (SP), com Boa, Covabra e Tauste.
 
 - [x] Pesquisar as fontes de preço em Jundiaí e testar 30 produtos no Boa e no Covabra (14/12/2026)
 - [ ] Conferir na loja 10 preços do teste (planilha com o dono)
-- [ ] Pedir autorização aos 3 mercados, ou fazer uma avaliação jurídica, antes de ligar o robô
+- [x] Autorização dos 3 mercados para a coleta (informada pelo dono em 15/12/2026)
 - [x] Etapa 1: produto (código de barras) no item, loja em cada coluna e regra que junta o preço digitado ao do site, com testes e sem tela nova (15/12/2026)
 - [x] Demonstração com os 121 produtos coletados em 14/12 (`npm run start:demo`): sugestões ao digitar, preço do site em cinza no formulário e "site" ao lado do mercado. Conferida no tablet e no emulador Android em 15/12/2026; no emulador, o resumo do topo da lista ignorava o preço do site e foi corrigido (falta ver a correção na tela). No iPhone ainda não abriu: o firewall do Windows bloqueia a rede; falta liberar a porta ou usar o túnel. Desligada no `npm start` comum
 - [ ] Aplicar na nuvem a mudança do banco da etapa 1 (`20261215140000_add_product_links.sql`) antes de publicar qualquer tela que preencha produto ou loja
 - [ ] Etapa 2: catálogo e robô de coleta no servidor
+  - [x] Tabelas do catálogo (lojas, produtos, preços), só leitura para o app, e robô do Boa (`collect-prices`): os 500 mais vendidos uma vez por semana e o preço de cada loja todo dia, uma tarefa por vez, com pausa entre pedidos (15/12/2026). Lojas: Osmundo Pellegrini (Jundiaí) e Várzea Paulista, as duas que entregam pelo site
+  - [ ] **Liberação pelo Boa:** a busca de produtos funciona, mas a consulta de preço por loja responde "excesso de pedidos" ao robô, mesmo devagar. Pedir ao Boa que libere o robô (`ListaHubBot/1.0`) ou forneça uma chave de acesso da VTEX, e o ritmo aceito
+  - [ ] Rodar os testes do banco (`catalog.test.ts`): este computador não tem Docker; rodam no GitHub
+  - [ ] Confirmar o nome da loja `boa008` (o site só mostra o código; está como "Boa Várzea Paulista")
+  - [ ] Ligar na nuvem: migração, função, segredo do robô e Vault (roteiro na skill, `references/backend.md`)
+  - [ ] Covabra e Tauste
 - [ ] Etapa 3: sugestões ao digitar e escolha das lojas pela localização ou pelo CEP
 - [ ] Etapa 4: "qualquer marca", leitura do código de barras pela câmera e o Tauste
 
 **A decidir:** o preço do site entra na soma por até 7 dias (`SITE_PRICE_MAX_DAYS`); confirmar o prazo. Sem o Tauste, a coluna dele continua digitada, e a soma só usa itens com os 3 preços: avaliar mostrar também a comparação entre os dois mercados automáticos.
 
-**Maior risco:** autorização dos mercados e preço do site diferente do da loja.
+**Maior risco:** o site bloquear o robô e o preço do site ser diferente do da loja.
 
 ## Próximos passos sugeridos
 
-1. Testar em um Android de verdade.
-2. Escolher o domínio e o serviço de envio de e-mails e ligar o app à nuvem.
-3. Conferir os preços na loja e pedir autorização aos mercados de Jundiaí, para começar a etapa 2 dos preços automáticos.
+1. Pedir ao Boa a liberação do robô (ou uma chave da VTEX) e então ensaiar a coleta completa.
+2. Testar em um Android de verdade.
+3. Escolher o domínio e o serviço de envio de e-mails e ligar o app à nuvem.
 
 Os detalhes técnicos ficam em [`.claude/skills/listas-app`](.claude/skills/listas-app/SKILL.md).
