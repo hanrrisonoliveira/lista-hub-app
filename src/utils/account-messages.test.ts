@@ -27,6 +27,8 @@ test('descreve a situação da conta', () => {
   expect(describeSync('offline', 1).detail).toBe('1 alteração será salva quando a internet voltar.');
   expect(describeSync('offline', 3).detail).toBe('3 alterações serão salvas quando a internet voltar.');
   expect(describeSync('signed-out', 3).state).toBe('signed-out');
+  expect(describeSync('paused', 0)).toMatchObject({ title: 'Salvamento na conta em pausa', state: 'waiting' });
+  expect(describeSync('paused', 2).detail).toMatch(/2 alterações serão salvas quando ela terminar/);
 });
 
 test('avisa o que foi recusado e o que se perde ao sair', () => {

@@ -143,7 +143,8 @@ test('busca parada não mexe na conta que foi fechada e aberta de novo', async (
   await server.settle();
   expect(server.requests).toHaveLength(1); // A nova espera a antiga terminar.
 
-  for (let i = 0; i < 6; i += 1) {
+  // A chave de pausa e as 6 tabelas.
+  for (let i = 0; i < 7; i += 1) {
     server.requests.shift()!.answer(200);
     await server.settle();
   }
@@ -173,6 +174,49 @@ test('acesso vencido é renovado uma vez; se não der, pede para entrar de novo'
     await server.answerAll(401);
     await refused;
   }
+});
+
+test('com a sincronização pausada no servidor, nada é enviado e o app confere de novo em 5 minutos', async () => {
+  jest.useFakeTimers();
+  try {
+    const store = newStore();
+    const server = fakeServer();
+    openAccount(store, 'ana');
+    store.getState().createList('home');
+    const statuses: SyncStatus[] = [];
+    const sync = startSync(server.client, store, (status) => statuses.push(status));
+    await server.settle();
+    expect(server.requests.map((r) => r.table)).toEqual(['sync_control']);
+    server.requests.shift()!.answer(200, [{ paused: true }]);
+    await server.settle();
+    expect(statuses).toEqual(['syncing', 'paused']);
+    expect(server.requests).toEqual([]);
+
+    // Mudanças feitas na pausa esperam a próxima conferência.
+    store.getState().createList('tasks');
+    await jest.advanceTimersByTimeAsync(299_000);
+    expect(server.requests).toEqual([]);
+    await jest.advanceTimersByTimeAsync(1_000);
+    expect(server.requests.map((r) => r.table)).toEqual(['sync_control']);
+    await server.answerAll();
+    expect(statuses[statuses.length - 1]).toBe('idle');
+    expect(store.getState().outbox).toEqual([]);
+    sync.stop();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('banco sem a chave de pausa sincroniza normalmente', async () => {
+  const store = newStore();
+  const server = fakeServer();
+  openAccount(store, 'ana');
+  const sync = syncOnce(server.client, store);
+  await server.settle();
+  server.requests.shift()!.answer(404);
+  await server.answerAll();
+  await sync;
+  expect(store.getState().pulledAt).not.toBeNull();
 });
 
 test('excluir a conta apaga as listas que ainda estavam indo para ela; sair as mantém', () => {

@@ -3,12 +3,21 @@
     "name": "ListaHub",
     "slug": "lista-hub-app",
     "version": "0.1.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "orientation": "portrait",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "icon": "./assets/images/icon.png",
     "scheme": "listahub",
     "userInterfaceStyle": "light",
-    "ios": { "supportsTablet": false, "bundleIdentifier": "com.hanrrisonoliveira.listahub" },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.hanrrisonoliveira.listahub"
+    },
     "android": {
       "package": "com.hanrrisonoliveira.listahub",
       "adaptiveIcon": {
@@ -25,9 +34,25 @@
       "@react-native-community/datetimepicker",
       [
         "expo-splash-screen",
-        { "backgroundColor": "#2C4770", "image": "./assets/images/splash.png", "imageWidth": 140 }
+        {
+          "backgroundColor": "#2C4770",
+          "image": "./assets/images/splash.png",
+          "imageWidth": 140
+        }
       ]
     ],
-    "experiments": { "typedRoutes": true, "reactCompiler": true }
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "5b928e05-297f-444a-8340-16d4c32c22cd"
+      }
+    },
+    "owner": "hanrrisons-team",
+    "updates": {
+      "url": "https://u.expo.dev/5b928e05-297f-444a-8340-16d4c32c22cd"
+    }
   }
 }

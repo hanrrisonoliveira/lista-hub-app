@@ -3,10 +3,13 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Rows } from './merge';
 import { KEYS, rowId, SHARED_VALUE, TABLES, type Op, type Row, type Table } from './ops';
 
-/** `retry`: sem rede ou servidor fora. `signed-out`: precisa entrar de novo. `rejected`: nunca será aceito. */
+/**
+ * `retry`: sem rede ou servidor fora. `signed-out`: precisa entrar de novo. `rejected`: nunca será aceito.
+ * `paused`: a sincronização foi pausada no servidor.
+ */
 export class SyncError extends Error {
   constructor(
-    readonly reason: 'retry' | 'signed-out' | 'rejected',
+    readonly reason: 'retry' | 'signed-out' | 'rejected' | 'paused',
     /** Só o código: a mensagem do banco pode trazer o conteúdo da lista. */
     readonly code: string,
   ) {
@@ -23,6 +26,18 @@ async function send<T>(request: PromiseLike<Response<T>>): Promise<T | null> {
   if (status === 401) throw new SyncError('signed-out', code);
   const permanent = status >= 400 && status < 500 && status !== 408 && status !== 429;
   throw new SyncError(permanent ? 'rejected' : 'retry', code);
+}
+
+/** A chave do servidor que pausa a sincronização de todos (CONTINGENCIA.md). */
+export async function syncPaused(client: SupabaseClient): Promise<boolean> {
+  try {
+    const rows = await send<{ paused: boolean }[]>(client.from('sync_control').select('paused').limit(1));
+    return rows?.[0]?.paused === true;
+  } catch (error) {
+    // Banco sem a chave: segue normalmente. Sem rede ou sem acesso, quem decide é o erro.
+    if (error instanceof SyncError && error.reason === 'rejected') return false;
+    throw error;
+  }
 }
 
 /** Envia mudanças da mesma tabela: vários inserts juntos ou um patch. Repetir dá o mesmo resultado. */

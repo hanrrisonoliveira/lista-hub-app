@@ -7,7 +7,7 @@ import { itemsOf } from '@/utils/list-selectors';
 import { closeAccount, openAccount } from '@/utils/sync/account';
 import { startSync, syncOnce } from '@/utils/sync/engine';
 
-import { admin, env, removeUsers } from './helpers.js';
+import { admin, env, removeUsers, sql } from './helpers.js';
 
 const people: string[] = [];
 afterAll(async () => {
@@ -307,4 +307,22 @@ test('envia sozinho depois de uma mudança', async () => {
   await b.sync();
   expect(b.app.lists[list]).toBeDefined();
   expect(statuses).toContain('syncing');
+});
+
+test('com a pausa ligada no servidor, nada sai do celular; ao desligar, tudo chega', async () => {
+  const { a, b } = await twoPhones();
+  const list = a.app.createList('home');
+  a.app.addItem(list, { name: 'Lâmpada' });
+  sql('update public.sync_control set paused = true;');
+  try {
+    await expect(a.sync()).rejects.toThrow('paused');
+    expect(a.app.outbox.length).toBeGreaterThan(0);
+    expect(await admin.from('lists').select('id').eq('id', list)).toMatchObject({ data: [] });
+  } finally {
+    sql('update public.sync_control set paused = false;');
+  }
+  await a.sync();
+  expect(a.app.outbox).toEqual([]);
+  await b.sync();
+  expect(b.names(list)).toEqual(['Lâmpada']);
 });

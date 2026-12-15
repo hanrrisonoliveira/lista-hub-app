@@ -202,3 +202,13 @@ test('o corredor escolhido é só de quem escolheu e sai junto com a conta', asy
   assert.ifError((await admin.auth.admin.deleteUser(davi.id)).error);
   assert.deepEqual(await rows(), []);
 });
+
+test('qualquer aparelho lê a chave que pausa a sincronização, mas ninguém a muda pelo app', async () => {
+  const table = 'sync_control';
+  for (const db of [visitor, bruno.db]) {
+    assert.deepEqual(await ok(db.from(table).select('paused')), [{ paused: false }]);
+    await fails(db.from(table).update({ paused: true }).eq('id', true), DENIED);
+    await fails(db.from(table).insert({ id: false }), DENIED);
+    await fails(db.from(table).delete().eq('id', true), DENIED);
+  }
+});

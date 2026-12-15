@@ -110,7 +110,10 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [ ] Exportação dos dados (LGPD)
 - [ ] Aviso automático de erros, sem expor o conteúdo das listas
 - [x] Plano para voltar de versão e restaurar o banco ([CONTINGENCIA.md](CONTINGENCIA.md))
-- [ ] Preparar o que o plano exige e ensaiar uma volta de versão
+- [x] Ensaiar uma volta de versão: atualização publicada e desfeita no app de teste do Android, pelo EAS Update (15/12/2026)
+- [x] Chave no servidor para pausar a sincronização e versão anterior testada no banco novo (15/12/2026)
+- [x] Projeto Supabase de teste (`lista-hub-app-test`) com as tabelas e a exclusão de conta, ligado ao app de teste, e backup restaurado nele (15/12/2026)
+- [ ] Terminar a preparação do plano: decisão sobre o backup (Pro ou manual), aviso de erros e a chave de pausa no projeto principal
 - [ ] Gerar os aplicativos e enviar para a App Store e o Google Play
 
 **Depende do dono:** contas Apple Developer (anual) e Google Play (taxa única) e um domínio. O Google pode exigir um teste fechado antes do lançamento; confirmar a regra vigente.

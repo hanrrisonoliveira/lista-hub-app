@@ -44,6 +44,16 @@ export function describeSync(status: SyncStatus, pending: number): SyncView {
       state: 'waiting',
     };
   }
+  if (status === 'paused') {
+    return {
+      title: 'Salvamento na conta em pausa',
+      detail:
+        pending > 0
+          ? `Estamos fazendo uma manutenção. ${changes(pending)} ${pending === 1 ? 'será salva' : 'serão salvas'} quando ela terminar.`
+          : 'Estamos fazendo uma manutenção. Pode continuar usando: suas listas ficam neste aparelho.',
+      state: 'waiting',
+    };
+  }
   if (pending > 0) return { title: 'Salvando…', detail: null, state: 'busy' };
   if (status === 'syncing') return { title: 'Atualizando…', detail: null, state: 'busy' };
   return { title: 'Tudo salvo na sua conta', detail: null, state: 'ok' };
