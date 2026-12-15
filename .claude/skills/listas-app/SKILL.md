@@ -46,7 +46,9 @@ Foram tomadas com o dono do produto. Se uma tarefa exigir mudar alguma, pergunte
 11. **Sugestões de itens já usados** (`suggestItems`) vêm só de listas do mesmo tipo, para um remédio não aparecer no Mercado, e nunca de listas excluídas. Não trazem preço antigo, que pode estar vencido.
 12. **Acesso por lista, sem multi-tenant.** `list_members` diz quem participa. Arquivamento e posição no Início são de cada pessoa e ficam nela, para uma não sumir com a lista da outra.
 
-Fora da primeira versão: compartilhar listas, busca automática de preços e scraping. O modelo de dados já prevê espaço para eles; não construa telas antes da hora.
+13. **Preços automáticos vêm de um catálogo próprio**, no servidor, atualizado uma vez por dia por um robô. O app nunca consulta os sites dos mercados. Escolher o produto é opcional; ele fica no item pelo código de barras (`barcode`), e cada coluna de preço pode ter uma loja (`storeIds`), escolhida pela localização ou pelo CEP, sem guardar a posição. O preço digitado sempre vale mais (`resolvePrices`, em `src/utils/site-prices.ts`). Telas usam `itemPrices` e `withSitePrices` (`src/utils/catalog.ts`) para calcular, nunca para editar. Hoje o único catálogo é a demonstração (`catalog-demo.ts`), ligada só por `npm run start:demo`; não publique com ela.
+
+Fora da primeira versão: compartilhar listas. Dos preços automáticos, só existe a etapa 1 (dados e regras, sem tela); o resto depende da autorização dos mercados (`PLANEJAMENTO.md`, fase 6). Não construa telas antes da hora.
 
 ## Como trabalhar
 

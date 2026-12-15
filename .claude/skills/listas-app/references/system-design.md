@@ -32,8 +32,8 @@ A sincronização é própria e pequena. Em dezembro de 2026, o Legend-State 3 e
 |---|---|---|
 | `lists` | `id` | tipo, nome |
 | `list_members` | `list_id, user_id` | papel (na v1, só o dono), posição e arquivamento de cada pessoa |
-| `list_stores` | `list_id, slot` | nome do supermercado 1, 2 e 3 |
-| `list_items` | `id` | nome, quantidade, medida, corredor, data, marcado |
+| `list_stores` | `list_id, slot` | nome do supermercado 1, 2 e 3 e, se ligada, a loja do catálogo (`store_id`, como `boa:boa006`) |
+| `list_items` | `id` | nome, quantidade, medida, corredor, data, marcado e, se escolhido, o produto (`barcode`, GTIN de 14 dígitos) |
 | `item_prices` | `item_id, slot` | preço por medida, em centavos |
 | `category_preferences` | `user_id, item_name` | corredor escolhido pela pessoa (`categoryOverrides` no app) |
 
@@ -43,6 +43,7 @@ A sincronização é própria e pequena. Em dezembro de 2026, o Legend-State 3 e
 - **O preço é por medida** (unidade, kg, litro, dúzia, pacote). O total da linha é quantidade × preço, arredondado ao centavo.
 - **Preço desconhecido é `null`**, nunca zero: zero tornaria o mercado imbatível.
 - **Exclusão é lógica** (`deleted_at`), senão outro aparelho nunca saberia que o item sumiu.
+- **`barcode` e `storeIds` são opcionais e só vão ao servidor depois de preenchidos.** Ausente quer dizer "nunca escolhido"; `null` desfaz a escolha. Assim o app conversa com um banco que ainda não tem as colunas.
 
 ## Comparação de preços
 
@@ -118,4 +119,8 @@ type Op = {
 3. **Conta e sincronização.**
 4. **Publicação:** exclusão de conta no app e na web, exportar dados, privacidade (LGPD), ícone, lojas.
 5. **Depois:** compartilhar listas. Ao entrar em uma lista, busque-a por inteiro: as linhas antigas têm `updated_at` anterior ao cursor e não viriam na busca normal.
-6. **Depois:** preços automáticos. Cada fonte vira um adaptador no servidor que grava com `source` diferente de `manual` e nunca sobrescreve o preço digitado. Prefira API oficial ou parceria; scraping só após avaliar termos de uso e aspectos legais.
+6. **Preços automáticos**, em etapas (`PLANEJAMENTO.md`):
+   1. Pronta: `barcode` no item, `storeIds` na lista, `normalizeBarcode` e `resolvePrices`, que junta o digitado (sempre vence) ao do site, só com a mesma medida e visto há até `SITE_PRICE_MAX_DAYS`.
+   2. Catálogo no servidor (produtos, lojas e preços com data), de leitura pública, gravado só pelo robô de coleta. Cada rede é um adaptador; Boa e Covabra usam VTEX, que dá o preço da loja que atende o CEP. Consultas espaçadas, uma vez por dia, e só com autorização ou avaliação jurídica.
+   3. Sugestões do catálogo ao digitar e escolha das lojas pela localização (permissão pedida só nessa hora, aproximada basta) ou pelo CEP. O preço do site fica guardado no aparelho para funcionar sem internet e não vai para `item_prices`, que continua só com o digitado.
+   4. "Qualquer marca", câmera e mais redes.

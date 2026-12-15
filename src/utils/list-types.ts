@@ -7,12 +7,19 @@ export type ListType = (typeof LIST_TYPES)[number];
 export type StoreNames = [string, string, string];
 export const DEFAULT_STORES: StoreNames = ['Mercado 1', 'Mercado 2', 'Mercado 3'];
 export type Prices = [number | null, number | null, number | null];
+/** Loja do catálogo ligada a cada coluna de preço, como "boa:boa006". */
+export type StoreIds = [string | null, string | null, string | null];
 
 export type List = {
   id: string;
   type: ListType;
   name: string;
   storeNames: StoreNames;
+  /**
+   * Ausente até a pessoa ligar uma loja. Enquanto ausente, nada vai para o servidor,
+   * então o app funciona com um banco que ainda não tem a coluna.
+   */
+  storeIds?: StoreIds;
   position: number;
   archivedAt: string | null;
   createdAt: string;
@@ -34,10 +41,15 @@ export type Item = {
   position: number;
   /** Preço por medida, em centavos, na ordem de `storeNames`. */
   prices: Prices;
+  /**
+   * Produto do catálogo, em GTIN de 14 dígitos (`normalizeBarcode`). `null` desfaz a escolha.
+   * Ausente até a pessoa escolher um produto; enquanto ausente, nada vai para o servidor.
+   */
+  barcode?: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
 };
 
 export type ItemDraft = Pick<Item, 'name'> &
-  Partial<Pick<Item, 'quantity' | 'unit' | 'note' | 'category' | 'dueOn' | 'prices'>>;
+  Partial<Pick<Item, 'quantity' | 'unit' | 'note' | 'category' | 'dueOn' | 'prices' | 'barcode'>>;

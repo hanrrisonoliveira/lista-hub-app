@@ -8,6 +8,7 @@ import { Screen } from '@/components/screen';
 import { Txt } from '@/components/txt';
 import { createAndOpen, openList } from '@/hooks/open-list';
 import { useAppStore } from '@/hooks/use-app-store';
+import { withSitePrices } from '@/utils/catalog';
 import { compareStores, lineTotal } from '@/utils/compare-stores';
 import { describeComparison } from '@/utils/describe-comparison';
 import { activeLists, itemsOf } from '@/utils/list-selectors';
@@ -40,12 +41,14 @@ export function PricesScreen() {
   }
 
   const items = itemsOf(allItems, list.id);
-  const result = compareStores(items);
+  // Os preços do site entram nas contas; para editar, a tabela recebe os itens originais.
+  const priced = withSitePrices(items, list);
+  const result = compareStores(priced);
   const verdict = describeComparison(result, list.storeNames);
   const best = result.totals && result.winners.length > 0 ? result.totals[result.winners[0]] : null;
 
   // Quanto custaria comprar cada item onde ele é mais barato.
-  const split = items.reduce((sum, item) => {
+  const split = priced.reduce((sum, item) => {
     if (item.prices.includes(null)) return sum;
     return sum + Math.min(...item.prices.map((p) => lineTotal(item.quantity, p as number)));
   }, 0);

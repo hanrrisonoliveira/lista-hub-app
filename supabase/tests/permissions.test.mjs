@@ -212,3 +212,17 @@ test('qualquer aparelho lê a chave que pausa a sincronização, mas ninguém a 
     await fails(db.from(table).delete().eq('id', true), DENIED);
   }
 });
+
+test('produto e loja ligados aceitam só o formato certo, e só quem participa muda', async () => {
+  const { list, item } = await newList(ana);
+  await ok(ana.db.from('list_items').update({ barcode: '07894900011517' }).eq('id', item));
+  await ok(ana.db.from('list_stores').update({ store_id: 'boa:boa006' }).eq('list_id', list));
+  await fails(ana.db.from('list_items').update({ barcode: '7894900011517' }).eq('id', item), CHECK);
+  await fails(ana.db.from('list_stores').update({ store_id: 'Boa Supermercados' }).eq('list_id', list), CHECK);
+
+  await ok(bruno.db.from('list_items').update({ barcode: '00000096385074' }).eq('id', item));
+  await ok(bruno.db.from('list_stores').update({ store_id: 'x:y' }).eq('list_id', list));
+  const rows = await snapshot(list);
+  assert.equal(rows.list_items[0].barcode, '07894900011517');
+  assert.equal(rows.list_stores[0].store_id, 'boa:boa006');
+});
