@@ -273,6 +273,17 @@ test('aba Preços mostra o total e a tabela', async () => {
   expect(screen.getByText(/comprando cada item onde é mais barato, o total seria R\$\s29,00/i)).toBeTruthy();
 });
 
+test('com letra grande, o destaque do Início põe o valor abaixo do mercado que compensa', async () => {
+  mockFontScale = 2;
+  await act(async () => {
+    const id = useAppStore.getState().createList('market');
+    useAppStore.getState().addItem(id, { name: 'Pão', prices: [1000, 900, 1100] });
+  });
+  expect(screen.getByText('Compensa no Mercado 2')).toBeTruthy();
+  // Recuo do ícone: o valor fica na linha de baixo, alinhado à frase.
+  expect(screen.getByText(/^R\$\s9,00$/)).toHaveStyle({ paddingLeft: 28 });
+});
+
 test('com letra grande, a aba Preços mostra um mercado por linha em cada item', async () => {
   mockFontScale = 2;
   await act(async () => {

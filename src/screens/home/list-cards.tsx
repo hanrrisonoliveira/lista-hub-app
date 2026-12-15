@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Icon, ListBadge, ListIcon } from '@/components/icon';
 import { ProgressBar } from '@/components/progress-bar';
@@ -8,7 +8,7 @@ import { compareStores } from '@/utils/compare-stores';
 import { missingSummary, shortSummary } from '@/utils/list-selectors';
 import type { Item, List } from '@/utils/list-types';
 import { formatMoney } from '@/utils/money';
-import { colors, listColors, radius, space } from '@/utils/theme';
+import { colors, LARGE_TEXT, listColors, radius, space } from '@/utils/theme';
 
 type Props = { list: List; items: Item[]; onPress: () => void; onOptions: () => void };
 
@@ -27,6 +27,7 @@ export function FeaturedListCard({ list, items, onPress, onOptions }: Props) {
   const done = items.filter((i) => i.checkedAt).length;
   const { totals, winners } = compareStores(list.type === 'market' ? items : []);
   const best = totals && winners.length === 1 ? winners[0] : null;
+  const stacked = useWindowDimensions().fontScale > LARGE_TEXT;
 
   return (
     <Pressable
@@ -57,10 +58,13 @@ export function FeaturedListCard({ list, items, onPress, onOptions }: Props) {
         </View>
       ) : null}
       {totals && best !== null ? (
-        <View style={styles.best}>
-          <Icon name="tag-outline" size={20} />
-          <Txt variant="strong" style={styles.fill}>{`Compensa no ${list.storeNames[best]}`}</Txt>
-          <Txt variant="strong">{formatMoney(totals[best])}</Txt>
+        // Com letra grande, o valor desce para a linha de baixo: ao lado, espremia a frase uma palavra por linha.
+        <View style={[styles.best, stacked && styles.bestStacked]}>
+          <View style={[styles.bestLine, !stacked && styles.fill]}>
+            <Icon name="tag-outline" size={20} />
+            <Txt variant="strong" style={styles.fill}>{`Compensa no ${list.storeNames[best]}`}</Txt>
+          </View>
+          <Txt variant="strong" style={stacked && styles.bestValue}>{formatMoney(totals[best])}</Txt>
         </View>
       ) : null}
     </Pressable>
@@ -107,6 +111,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: 10,
   },
+  bestStacked: { flexDirection: 'column', alignItems: 'stretch', gap: space.xs },
+  bestLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  // Alinhado à frase, depois do ícone (20) e do espaço entre eles.
+  bestValue: { paddingLeft: 20 + space.sm },
   fill: { flex: 1 },
   pressed: { opacity: 0.8 },
 });

@@ -59,7 +59,7 @@ Valores em reais usam `R$ 1.234,50`.
 
 ## Componentes
 
-- **Destaque do início:** cartão `solid` com nome, o que falta, progresso e faixa amarela com o mercado que compensa.
+- **Destaque do início:** cartão `solid` com nome, o que falta, progresso e faixa amarela com o mercado que compensa. Com letra acima de 1,2, o valor da faixa desce para baixo da frase.
 - **Cartão de lista:** fundo `tint`, ícone em bloco `solid`, nome e resumo ("Faltam 2 de 4").
 - **Opções da lista:** o mesmo painel (`ListMenu`) abre pelos 3 pontinhos, dentro da lista, e ao segurar o cartão no Início, com vibração leve. Mantenha os dois: segurar é um gesto escondido.
 - **Colar vários itens:** nas opções da lista e na lista vazia. Um item por linha (`parsePastedItems`), com prévia antes de adicionar, que rola separada do texto para comparar, e "Desfazer" depois, que retira os itens e reabre o painel com o texto colado.

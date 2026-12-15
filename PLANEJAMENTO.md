@@ -63,7 +63,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - [x] Testar no emulador Android e corrigir o formulário com o teclado aberto
 - [x] Preço no formato brasileiro, com centavos automáticos ("12597" vira "125,97")
 - [x] Nomes dos mercados inteiros nos totais com letra grande
-- [x] Nomes dos mercados inteiros nos preços de cada item e na aba Preços com letra grande, conferidos no tablet e no emulador Android em 15/12/2026
+- [x] Nomes dos mercados inteiros nos preços de cada item, na aba Preços e no destaque do Início com letra grande, conferidos no tablet e no emulador Android em 15/12/2026
 - [x] Tirar a medida das listas que não são de mercado
 - [x] Separar as listas finalizadas no Início
 - [x] Segurar uma lista no Início para abrir as opções
