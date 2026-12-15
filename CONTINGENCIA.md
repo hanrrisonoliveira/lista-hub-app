@@ -123,13 +123,18 @@ npx supabase db dump --remote --data-only --use-copy -f backups/data.sql
 
 - [x] Instalar o `expo-updates`, com `runtimeVersion` na política `appVersion` (15/12/2026)
 - [x] Canais `preview` (teste) e `production` no `eas.json` (15/12/2026)
-- [ ] Ligar o app ao projeto na conta Expo: `npm install --global eas-cli` e `eas update:configure`. Cadastrar no EAS os endereços do Supabase de cada ambiente, porque o `eas update` exige `--environment`
+- [x] Ligar o app ao projeto `@hanrrisons-team/lista-hub-app` na Expo (`eas init` e `eas update:configure`, 15/12/2026)
+- [ ] Cadastrar no EAS os endereços do Supabase de cada ambiente (`preview` e `production`). Sem eles, o app gerado funciona, mas sem conta
 - [ ] Ter um projeto Supabase de teste separado do de produção
 - [ ] Decidir entre o plano Pro e o backup manual
 - [ ] Aviso automático de erros (já previsto na fase 4)
 - [x] Chave no servidor para pausar a sincronização sem publicar o app (`sync_control`, 15/12/2026)
 - [x] Ensaio no computador: a versão anterior passou todos os testes no banco novo (15/12/2026)
-- [ ] Ensaiar uma volta de versão completa no canal de teste, com um app de teste no Android: publicar uma atualização, voltar com `eas update:rollback` e conferir que o celular volta à anterior
+- [x] Ensaiar uma volta de versão completa no canal de teste (15/12/2026, abaixo)
+
+**Último ensaio de volta do app:** 15/12/2026, no canal `preview`, com o app de teste instalado no emulador Android. Com uma lista criada, foram publicadas a atualização 1 (boa) e a 2 (com problema), cada uma marcada no rodapé do Perfil. Cada uma chegou depois de fechar e abrir o app duas vezes. A volta para a 1 (`eas update:republish --group <id da 1>`) e depois para o app instalado (`eas update:roll-back-to-embedded --branch preview --platform android --runtime-version 0.1.0`) também chegaram assim, e a lista continuou lá. Não foi ensaiado no iPhone, porque o app de teste para ele exige a conta da Apple.
+
+Ao publicar, o `eas update` pede `--environment` e, sem modo interativo, `--message`. O `eas update:rollback` é interativo; sem terminal, use os dois comandos acima.
 
 ## Fontes
 
