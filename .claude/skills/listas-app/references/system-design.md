@@ -98,6 +98,8 @@ type Op = {
 
 **Mesclar:** a linha do servidor vale, com os campos pendentes na fila aplicados por cima. Se dois aparelhos mudam o mesmo campo, vale o último a chegar ao servidor; campos diferentes são preservados.
 
+**Pausa pelo servidor:** antes de enviar, o motor lê `sync_control.paused` (uma linha, só leitura para o app). Ligada, nada é enviado nem buscado, a situação vira `paused` ("Salvamento na conta em pausa") e o motor confere de novo a cada 5 minutos e ao voltar ao app. Banco sem a tabela é tratado como não pausado. Como ligar e desligar: `CONTINGENCIA.md`.
+
 **Quando:** ao abrir, ao voltar ao app, ao recuperar a conexão e 1 segundo após uma alteração. Na web, use `navigator.locks` para só uma aba sincronizar.
 
 **Cursor antigo:** linhas excluídas são apagadas de vez após 90 dias (`private.purge_deleted`, todo dia pelo `pg_cron`). O prazo conta por `updated_at`, do servidor, porque `deleted_at` vem do celular e pode estar com a data errada. Se a última busca tiver mais de 60 dias, faça uma busca completa e descarte as linhas locais que não vierem e não estiverem pendentes.

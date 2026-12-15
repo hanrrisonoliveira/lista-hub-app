@@ -29,6 +29,10 @@ Painel em `http://127.0.0.1:54323` e e-mails de teste em `http://127.0.0.1:54324
 
 Migração só acrescenta, e o banco muda antes do app: a versão anterior precisa continuar funcionando para haver volta. Remover ou renomear leva duas versões. Regras e roteiro em `CONTINGENCIA.md`, na raiz.
 
+`sync_control` é a chave que pausa a sincronização de todos os aparelhos: uma linha só, que `anon` e `authenticated` leem e ninguém altera pela API. Muda-se pelo editor SQL do painel.
+
+O app recebe atualizações pelo EAS Update (`expo-updates`, `runtimeVersion` pela política `appVersion`, canais `preview` e `production` no `eas.json`). O Expo Go não recebe essas atualizações; o ensaio usa um app de teste do canal `preview`.
+
 ## Segurança
 
 A chave pública do Supabase vai dentro do app, então qualquer pessoa pode chamar a API. Quem protege os dados é o banco:

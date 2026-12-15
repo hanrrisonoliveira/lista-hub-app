@@ -4,9 +4,9 @@ import type { AppStoreApi } from '@/hooks/use-app-store';
 
 import { finishAdoption } from './account';
 import type { Op } from './ops';
-import { pullRows, pushOps, SyncError } from './remote';
+import { pullRows, pushOps, SyncError, syncPaused } from './remote';
 
-export type SyncStatus = 'idle' | 'syncing' | 'offline' | 'signed-out';
+export type SyncStatus = 'idle' | 'syncing' | 'offline' | 'signed-out' | 'paused';
 
 const BATCH = 200;
 const DEBOUNCE_MS = 1_000;
@@ -81,6 +81,8 @@ export async function syncOnce(
 }
 
 async function exchange(client: SupabaseClient, store: AppStoreApi, active: () => boolean): Promise<void> {
+  if (await syncPaused(client)) throw new SyncError('paused', 'sync_paused');
+  if (!active()) return;
   await push(client, store, active);
   if (!active()) return;
   finishAdoption(store);
@@ -130,13 +132,16 @@ export function startSync(
       await sync;
       failures = 0;
     } catch (error) {
-      status = error instanceof SyncError && error.reason === 'signed-out' ? 'signed-out' : 'offline';
+      const reason = error instanceof SyncError ? error.reason : null;
+      status = reason === 'signed-out' ? 'signed-out' : reason === 'paused' ? 'paused' : 'offline';
       failures += 1;
     }
     running = false;
     if (stopped) return;
     onStatus(status);
     if (status === 'offline') schedule(Math.min(FIRST_RETRY_MS * 2 ** (failures - 1), MAX_RETRY_MS));
+    // Uma pausa costuma durar. Ao voltar para o app, ele também confere.
+    else if (status === 'paused') schedule(MAX_RETRY_MS);
     else if (status === 'idle' && again) schedule(DEBOUNCE_MS);
   }
 
