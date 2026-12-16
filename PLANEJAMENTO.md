@@ -41,6 +41,8 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - Os testes do banco rodam no computador, com Docker.
 - Os preços automáticos vêm das notas fiscais da própria pessoa, lidas pelo QR code do cupom. O robô nos sites dos mercados foi abandonado: não houve acesso aos dados e o custo de coletar cada site é inviável (decidido em 16/12/2026). O preço digitado sempre vale mais.
 - A nota é lida pelo próprio celular, nunca por um servidor nosso. O CPF e o nome que aparecem na nota nunca são guardados nem enviados (decidido em 16/12/2026).
+- As lojas que aparecem nas notas formam "Minhas lojas". Cada lista de Mercado compara até 3 delas, e a pessoa pode trocar ou tirar uma. O produto é reconhecido pelo código de barras e, sem ele, pelo código interno da loja (decidido em 16/12/2026).
+- O tipo da loja sai da mistura dos produtos da nota, pelo código fiscal de cada um, e fica guardado pelo CNPJ. Produtos que não são comida, comprados no mercado, entram na comparação. Na dúvida, o app pergunta uma vez (decidido em 16/12/2026).
 - O visual é colorido com equilíbrio, uma cor por tipo de lista, com menu inferior.
 - Os testes no celular são feitos pelo Expo Go. O emulador Android é um apoio, no computador que o tiver.
 
@@ -171,7 +173,7 @@ Ficam guardados da fase anterior: a etapa 1 (produto no item, loja em cada colun
   - [x] Tela de teste (`src/screens/receipt`), aberta pelo Perfil só no Expo Go: câmera com pedido de permissão, link ou chave, e a nota lida com loja, data, produtos, preço pago e total. Conferida no emulador Android 17, menos a leitura do QR code, que o emulador não tem como mostrar (16/12/2026)
   - [ ] Ler um QR code de verdade no iPhone
   - [ ] Levar o botão para a lista de Mercado, junto com a etapa D
-- [ ] Etapa D: guardar no aparelho os preços de cada loja e sugerir o preço pago ao adicionar ou editar um item, ligando pelo código de barras e, sem ele, pelo nome com a confirmação da pessoa
+- [ ] Etapa D: guardar no aparelho os preços de cada loja e sugerir o preço pago ao adicionar ou editar um item, ligando pelo código de barras, pelo código interno da loja e, sem eles, pelo nome com a confirmação da pessoa. Junto, "Minhas lojas" e a escolha das até 3 lojas de cada lista
 - [ ] Etapa E: gastos do mês e orçamento da compra, com o total das notas
 - [ ] Etapa F: notas e preços acompanhando a conta, na nuvem
 - [ ] Etapa G (depois, com usuários): tabela de preços coletiva, com envio só de loja, produto, preço e data, e com permissão da pessoa
@@ -183,11 +185,22 @@ Ficam guardados da fase anterior: a etapa 1 (produto no item, loja em cada colun
 - **Entra sozinho na conta:** o preço da nota é usado direto no item e na comparação entre os mercados, sem a pessoa precisar confirmar. Ela pode digitar outro por cima, e o digitado sempre vale mais.
 - **Versão para computador:** o navegador embutido do app abre a página da Fazenda na versão para computador, como a opção "Site para computador" do Safari e do Chrome, porque só ela traz o desconto de cada item. Um pedido por nota, sempre do celular da pessoa. Se falhar, o app fica com a versão resumida.
 - **Validade:** o preço de uma nota não vence. Vale sempre o da nota mais recente daquela loja, mostrado com a data ("pago em 25/11"), porque a pessoa volta ao mercado pelo menos uma vez por mês. O prazo de 7 dias (`SITE_PRICE_MAX_DAYS`) continua só para o preço de site.
-
-**A decidir:**
-
-
-- Se a coluna de cada mercado passa a ser a loja da nota (pelo CNPJ).
+- **Tipo de loja e categoria dos produtos:**
+  - Escanear a partir da lista de Mercado já diz que a nota é de mercado.
+  - Para conferir, o app olha a mistura da nota inteira pelo código fiscal de cada produto (NCM, que vem na versão em abas; ainda não é lido). Mercado tem de tudo, mas com boa parte de comida; padaria tem poucos itens, quase todos pão, frios e café; farmácia tem remédios e higiene; material de construção quase não tem comida.
+  - Produtos que não são comida (xampu, detergente, utensílios) comprados no mercado entram na comparação normalmente.
+  - Se a nota não parecer de mercado, o app avisa: "Essa nota não parece ser de mercado. Usar os preços mesmo assim?". Se a mistura não deixar claro (loja de departamento, atacarejo), pergunta uma vez o tipo da loja.
+  - O tipo fica guardado pelo CNPJ, para não perguntar de novo na mesma loja, e a pessoa pode corrigir.
+  - O mesmo código pode sugerir o corredor do item (Higiene, Limpeza...) e separar os gastos por categoria na etapa E.
+  - Consultar a atividade da loja na Receita pelo CNPJ fica como alternativa, porque depende de um serviço de fora e a atividade registrada às vezes engana.
+- **Lojas da comparação ("Minhas lojas"):**
+  - Toda loja que aparece numa nota entra sozinha em "Minhas lojas", reconhecida pelo CNPJ. A pessoa também pode adicionar uma à mão.
+  - Cada lista de Mercado continua comparando até 3 lojas, escolhidas entre "Minhas lojas". A tela da comparação continua a mesma.
+  - A pessoa pode trocar uma loja por outra ou tirá-la da comparação e comparar só 1 ou 2. A loja tirada continua em "Minhas lojas", com as notas e o histórico.
+  - Com menos de 3 lojas, entra na soma o produto com preço em todas as lojas escolhidas.
+  - Ao escanear a nota de uma loja que não está na comparação, o app usa uma coluna ainda com nome padrão ("Mercado 1") ou pergunta: "Colocar o Assaí no lugar de qual mercado?".
+  - Lojas sem número fixo na comparação foram descartadas: mudariam a tela, a soma, os dados e a sincronização, e comparar mais de 3 lojas deixa a tela poluída.
+- **Código interno:** além do código de barras, o app guarda o código interno que cada loja dá ao produto na nota. Assim, frutas, carnes e pão vendidos por peso, que vêm sem código de barras, são reconhecidos na próxima nota da mesma loja sem perguntar de novo.
 
 **Maior risco:** a Fazenda mudar a página ou passar a exigir "não sou robô". Por isso, colar o link e digitar o preço devem continuar funcionando sempre.
 
