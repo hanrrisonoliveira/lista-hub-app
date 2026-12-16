@@ -268,6 +268,29 @@ export function receiptPrices(
   return resolved;
 }
 
+/**
+ * Itens com os preços que entram na soma: o digitado e, onde não há, o da nota.
+ * Use só para calcular e mostrar; para editar, use os itens originais. Item sem mudança volta igual.
+ */
+export function withReceiptPrices<T extends Pick<Item, 'name' | 'barcode' | 'prices' | 'unit'>>(
+  items: readonly T[],
+  list: Pick<List, 'storeIds'>,
+  index: PriceIndex,
+  links: Record<string, ProductLink>,
+): T[] {
+  if (!list.storeIds || (index.byBarcode.size === 0 && index.byCode.size === 0)) return [...items];
+  return items.map((item) => {
+    const { prices } = receiptPrices(item, list, index, links);
+    return prices.every((p, i) => p === item.prices[i]) ? item : { ...item, prices };
+  });
+}
+
+/** "2026-11-25T20:41:59-03:00" vira "25/11", no dia da própria nota. */
+export function formatPaidDay(iso: string): string {
+  const match = /^\d{4}-(\d{2})-(\d{2})/.exec(iso);
+  return match ? `${match[2]}/${match[1]}` : '';
+}
+
 // ---------- ligação pelo nome ----------
 
 /** Medidas e números não ajudam a achar o produto: "360g" e "360 GR" escrevem o mesmo. */

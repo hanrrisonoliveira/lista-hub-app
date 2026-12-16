@@ -9,9 +9,17 @@ import { slotsInUse } from '@/utils/lists/list-selectors';
 import type { Item, List } from '@/utils/lists/list-types';
 import { listColors, radius, space } from '@/utils/ui/theme';
 
-type Props = { list: List; items: Item[]; showTotals: boolean; onBack: () => void; onMenu: () => void };
+type Props = {
+  list: List;
+  items: Item[];
+  /** Os itens com o preço das notas, só para os totais. */
+  priced: Item[];
+  showTotals: boolean;
+  onBack: () => void;
+  onMenu: () => void;
+};
 
-export function ListHeader({ list, items, showTotals, onBack, onMenu }: Props) {
+export function ListHeader({ list, items, priced, showTotals, onBack, onMenu }: Props) {
   const insets = useSafeAreaInsets();
   const theme = listColors[list.type];
   const done = items.filter((i) => i.checkedAt).length;
@@ -34,7 +42,7 @@ export function ListHeader({ list, items, showTotals, onBack, onMenu }: Props) {
       {items.length > 0 ? (
         <ProgressBar value={done / items.length} color={theme.onSolid} track={theme.dark} />
       ) : null}
-      {showTotals ? <StoreTotals storeNames={list.storeNames} items={items} slots={slotsInUse(list)} /> : null}
+      {showTotals ? <StoreTotals storeNames={list.storeNames} items={priced} slots={slotsInUse(list)} /> : null}
     </View>
   );
 }

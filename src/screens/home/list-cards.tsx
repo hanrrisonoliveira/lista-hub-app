@@ -5,8 +5,10 @@ import { Icon, ListBadge, ListIcon } from '@/components/icon';
 import { ProgressBar } from '@/components/progress-bar';
 import { Txt } from '@/components/txt';
 import { compareStores } from '@/utils/prices/compare-stores';
+import { usePaidPrices } from '@/hooks/use-paid-prices';
 import { missingSummary, shortSummary, slotsInUse } from '@/utils/lists/list-selectors';
 import type { Item, List } from '@/utils/lists/list-types';
+import { withReceiptPrices } from '@/utils/receipts/receipt-data';
 import { formatMoney } from '@/utils/prices/money';
 import { colors, LARGE_TEXT, listColors, radius, space } from '@/utils/ui/theme';
 
@@ -25,7 +27,9 @@ const optionsProps = (onOptions: () => void) => ({
 export function FeaturedListCard({ list, items, onPress, onOptions }: Props) {
   const theme = listColors[list.type];
   const done = items.filter((i) => i.checkedAt).length;
-  const { totals, winners, slots } = compareStores(list.type === 'market' ? items : [], slotsInUse(list));
+  const paid = usePaidPrices();
+  const priced = list.type === 'market' ? withReceiptPrices(items, list, paid.index, paid.links) : [];
+  const { totals, winners, slots } = compareStores(priced, slotsInUse(list));
   // Com uma loja só, não há onde "compensar".
   const best = totals && winners.length === 1 && slots.length > 1 ? winners[0] : null;
   const bestTotal = totals && best !== null ? (totals[best] ?? 0) : 0;
