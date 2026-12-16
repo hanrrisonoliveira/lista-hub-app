@@ -8,19 +8,25 @@ import { formatAmount, speakMoney } from '@/utils/prices/money';
 import { colors, fonts, LARGE_TEXT, radius, space } from '@/utils/ui/theme';
 import { formatAmountWithUnit } from '@/utils/lists/units';
 
-type Props = { list: List; items: Item[]; onSelect: (item: Item) => void };
+type Props = {
+  list: List;
+  items: Item[];
+  /** Os mesmos itens com o preço das notas, na mesma ordem: só para mostrar e somar. */
+  priced: Item[];
+  onSelect: (item: Item) => void;
+};
 
-export function PriceTable({ list, items, onSelect }: Props) {
+export function PriceTable({ list, items, priced, onSelect }: Props) {
   // Só as colunas na comparação; `names`, `values` e os totais seguem a ordem delas.
   const slots = slotsInUse(list);
   const names = slots.map((slot) => list.storeNames[slot]);
-  const comparison = compareStores(items, slots);
+  const comparison = compareStores(priced, slots);
   const totals = comparison.totals ? slots.map((slot) => comparison.totals?.[slot] ?? 0) : null;
   // Com letra grande, as colunas ficam estreitas demais e cortam os nomes: cada item vira um bloco, um mercado por linha.
   const stacked = useWindowDimensions().fontScale > LARGE_TEXT;
 
   const rows = items.map((item, index) => {
-    const values = slots.map((slot) => items[index].prices[slot]).map((p) => (p === null ? null : lineTotal(item.quantity, p)));
+    const values = slots.map((slot) => priced[index].prices[slot]).map((p) => (p === null ? null : lineTotal(item.quantity, p)));
     const known = values.filter((v) => v !== null);
     const lowest = known.length > 1 ? Math.min(...known) : null;
     return { item, values, best: values.map((v) => v !== null && v === lowest) };

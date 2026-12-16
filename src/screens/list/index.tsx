@@ -12,8 +12,10 @@ import { ListMenu, type ListMenuStart } from '@/components/list-menu';
 import { StoreTotals } from '@/components/store-totals';
 import { Txt } from '@/components/txt';
 import { useAppStore } from '@/hooks/use-app-store';
+import { usePaidPrices } from '@/hooks/use-paid-prices';
 import { useToday } from '@/hooks/use-today';
 import { doneItems, itemsOf, pendingSections, slotsInUse, type Section } from '@/utils/lists/list-selectors';
+import { withReceiptPrices } from '@/utils/receipts/receipt-data';
 import type { Item } from '@/utils/lists/list-types';
 import { parseQuickAdd, type QuickAdd } from '@/utils/lists/parse-quick-add';
 import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/utils/ui/theme';
@@ -33,6 +35,7 @@ export function ListScreen({ id, rename }: { id: string; rename?: string }) {
   const list = useAppStore((s) => s.lists[id]);
   const allItems = useAppStore((s) => s.items);
   const items = useMemo(() => itemsOf(allItems, id), [allItems, id]);
+  const paid = usePaidPrices();
   const today = useToday();
   const focused = useIsFocused();
   const { fontScale, height } = useWindowDimensions();
@@ -77,6 +80,8 @@ export function ListScreen({ id, rename }: { id: string; rename?: string }) {
   }
 
   const theme = listColors[list.type];
+  // Para somar, o preço da nota entra onde não há digitado; para editar, os itens originais.
+  const priced = withReceiptPrices(items, list, paid.index, paid.links);
   const hasTotals = list.type === 'market' && items.length > 0;
   // Com letra grande ou tela baixa, os totais rolam junto para sobrar espaço para os itens.
   const totalsScroll = hasTotals && (fontScale > LARGE_TEXT || height < 700);
@@ -106,7 +111,7 @@ export function ListScreen({ id, rename }: { id: string; rename?: string }) {
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       {focused ? <StatusBar style={theme.onSolid === '#FFFFFF' ? 'light' : 'dark'} /> : null}
-      <ListHeader list={list} items={items} showTotals={hasTotals && !totalsScroll} onBack={goHome} onMenu={() => setMenu({ mode: 'options' })} />
+      <ListHeader list={list} items={items} priced={priced} showTotals={hasTotals && !totalsScroll} onBack={goHome} onMenu={() => setMenu({ mode: 'options' })} />
 
       {done.length > 0 ? (
         <ItemTabs type={list.type} view={view} pending={pendingCount} done={done.length} onChange={setView} />
@@ -129,7 +134,7 @@ export function ListScreen({ id, rename }: { id: string; rename?: string }) {
               <>
                 {totalsScroll ? (
                   <View style={[styles.totals, { backgroundColor: theme.solid }]}>
-                    <StoreTotals storeNames={list.storeNames} items={items} slots={slotsInUse(list)} />
+                    <StoreTotals storeNames={list.storeNames} items={priced} slots={slotsInUse(list)} />
                   </View>
                 ) : null}
                 {allDone ? (

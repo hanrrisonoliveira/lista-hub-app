@@ -6,11 +6,13 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 import { Icon } from '@/components/icon';
 import { Txt } from '@/components/txt';
 import { useAppStore } from '@/hooks/use-app-store';
+import { usePaidPrices } from '@/hooks/use-paid-prices';
 import { lineTotal } from '@/utils/prices/compare-stores';
 import { dueGroup, formatDay } from '@/utils/lists/due-date';
 import { slotsInUse } from '@/utils/lists/list-selectors';
 import type { Item, List } from '@/utils/lists/list-types';
 import { formatMoney, speakMoney } from '@/utils/prices/money';
+import { formatPaidDay, receiptPrices } from '@/utils/receipts/receipt-data';
 import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/utils/ui/theme';
 import { itemAmount } from '@/utils/lists/units';
 
@@ -77,7 +79,14 @@ function PriceRow({ item, list, onPress }: { item: Item; list: List; onPress: ()
   const stacked = useWindowDimensions().fontScale > LARGE_TEXT;
   // Só as colunas na comparação; as outras nem aparecem.
   const slots = slotsInUse(list);
-  const totals = slots.map((slot) => item.prices[slot]).map((p) => (p === null ? null : lineTotal(item.quantity, p)));
+  // Onde não há preço digitado, entra o da nota mais recente da loja, com a data da compra.
+  const paid = usePaidPrices();
+  const resolved = receiptPrices(item, list, paid.index, paid.links);
+  const totals = slots.map((slot) => resolved.prices[slot]).map((p) => (p === null ? null : lineTotal(item.quantity, p)));
+  const paidDay = (i: number) => {
+    const at = resolved.origins[slots[i]] === 'receipt' ? resolved.paidAt[slots[i]] : null;
+    return at ? `pago em ${formatPaidDay(at)}` : null;
+  };
   const known = totals.filter((t) => t !== null);
 
   if (known.length === 0) {
@@ -96,7 +105,8 @@ function PriceRow({ item, list, onPress }: { item: Item; list: List; onPress: ()
   const spoken = totals
     .map((t, i) => {
       const value = t === null ? 'sem preço' : speakMoney(t);
-      return `${list.storeNames[slots[i]]}, ${value}${t !== null && t === lowest ? ', menor preço' : ''}`;
+      const day = paidDay(i);
+      return `${list.storeNames[slots[i]]}, ${value}${day ? `, ${day}` : ''}${t !== null && t === lowest ? ', menor preço' : ''}`;
     })
     .join('. ');
 
@@ -117,12 +127,16 @@ function PriceRow({ item, list, onPress }: { item: Item; list: List; onPress: ()
               style={styles.name}>
               {list.storeNames[slots[i]]}
             </Txt>
-            <Txt
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[best && styles.bestText, stacked && styles.right]}>
-              {total === null ? 'Sem preço' : formatMoney(total)}
-            </Txt>
+            <View style={stacked && styles.right}>
+              <Txt numberOfLines={1} adjustsFontSizeToFit style={[best && styles.bestText, stacked && styles.alignEnd]}>
+                {total === null ? 'Sem preço' : formatMoney(total)}
+              </Txt>
+              {paidDay(i) ? (
+                <Txt variant="small" color={best ? colors.text : colors.textMuted} style={stacked && styles.alignEnd}>
+                  {paidDay(i)}
+                </Txt>
+              ) : null}
+            </View>
           </View>
         );
       })}
@@ -170,6 +184,7 @@ const styles = StyleSheet.create({
   },
   name: { flexShrink: 1 },
   right: { marginLeft: 'auto' },
+  alignEnd: { textAlign: 'right' },
   best: { backgroundColor: colors.priceBest },
   bestText: { fontFamily: fonts.bold },
   ask: {

@@ -2,6 +2,7 @@ import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testin
 
 import { useAppStore } from '@/hooks/use-app-store';
 import { markWelcomeSeen } from '@/hooks/welcome';
+import { addReceipt, EMPTY_RECEIPT_DATA, storeIdFor } from '@/utils/receipts/receipt-data';
 
 // Ampliação da letra escolhida no aparelho; cada teste começa com o tamanho normal.
 let mockFontScale = 1;
@@ -290,6 +291,52 @@ test('coluna fora da comparação some das telas e não tira o item da soma', as
   await press('Editar Pão');
   expect(screen.getByLabelText('Preço no Assaí')).toBeTruthy();
   expect(screen.queryByLabelText('Preço no Covabra')).toBeNull();
+});
+
+test('preço da nota entra na soma e aparece com a data da compra', async () => {
+  const cnpj = '12345678000195';
+  const paidCents = 1159;
+  const { data } = addReceipt(EMPTY_RECEIPT_DATA, '3526'.padEnd(44, '0'), {
+    detail: 'tabs',
+    store: { name: 'SENDAS DISTRIBUIDORA S/A', cnpj, address: 'AV EXEMPLO, 1', district: 'CENTRO', city: 'JUNDIAI', state: 'SP', zip: null },
+    issuedAt: '2026-11-25T10:00:00-03:00',
+    items: [
+      {
+        name: 'REFRIG COCA COLA 2L',
+        storeCode: '501',
+        barcode: '07894900011517',
+        ncm: '22021000',
+        quantity: 1,
+        unit: 'unit',
+        rawUnit: 'UN',
+        totalCents: paidCents,
+        discountCents: 0,
+        paidCents,
+        unitPriceCents: paidCents,
+        unitPaidCents: paidCents,
+      },
+    ],
+    totalCents: paidCents,
+    discountCents: 0,
+    paidCents,
+  });
+  await act(async () => {
+    useAppStore.receipts.setState(data);
+    const id = useAppStore.getState().createList('market');
+    useAppStore.getState().setStoreNames(id, ['Assaí', 'Covabra', 'Boa']);
+    useAppStore.getState().setStoreIds(id, [storeIdFor(cnpj), null, null]);
+    useAppStore.getState().addItem(id, { name: 'Coca-Cola', barcode: '07894900011517', prices: [null, 1200, 1300] });
+  });
+  try {
+    // Sem digitar o preço do Assaí, o da nota completa os 3 e decide.
+    expect(screen.getByText('Compensa no Assaí')).toBeTruthy();
+    await press(/^Mercado/);
+    expect(screen.getByText('Compensa comprar tudo no Assaí')).toBeTruthy();
+    expect(screen.getByText('pago em 25/11')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Assaí, [^.]*, pago em 25\/11, menor preço/ })).toBeTruthy();
+  } finally {
+    useAppStore.receipts.setState(EMPTY_RECEIPT_DATA);
+  }
 });
 
 test('com letra grande, o destaque do Início põe o valor abaixo do mercado que compensa', async () => {

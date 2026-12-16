@@ -180,7 +180,7 @@ Fica da fase anterior só a etapa 1: produto no item e loja em cada coluna. O ca
   - [x] Conferir com uma nota real que a versão em abas traz o NCM com o rótulo "Código NCM": conferido pelo dono no iPhone com a nota de uma loja de utilidades, que o app corretamente não classificou como nenhum tipo da lista (16/12/2026). A tela de teste mostra o NCM de cada produto e o tipo de loja indicado
   - [x] Comparar 1, 2 ou 3 lojas na soma e guardar na lista quais colunas estão em uso: campo "em uso" no celular, na sincronização e no banco (`20261216120000_add_store_in_use.sql`), e as telas escondem a coluna fora. Ainda sem botão para tirar uma coluna, que vem com a escolha da loja (16/12/2026)
   - [ ] Telas: guardar a nota lida (sem login, convidar a entrar), escolher as lojas de cada lista, confirmar os produtos vinculados pelo nome, mostrar "pago em 25/11" e avisar quando a nota não parecer de mercado
-  - [ ] Usar os preços das notas na soma e na comparação
+  - [x] Usar os preços das notas na soma e na comparação: entram na lista, nos totais, no Início e na aba Preços, e a linha do item mostra "pago em 25/11". Só aparecem quando a coluna estiver ligada a uma loja, o que as telas da etapa D vão permitir (16/12/2026)
 - [ ] Etapa E: gastos do mês e orçamento da compra, com o total das notas
 - [ ] Etapa F: notas e preços acompanhando a conta, na nuvem
 - [ ] Etapa G (depois, com usuários): tabela de preços coletiva, com envio só de loja, produto, preço e data, e com permissão da pessoa

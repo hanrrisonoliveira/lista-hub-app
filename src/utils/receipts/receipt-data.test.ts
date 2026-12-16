@@ -4,6 +4,7 @@ import {
   addReceipt,
   buildPriceIndex,
   EMPTY_RECEIPT_DATA,
+  formatPaidDay,
   linkProduct,
   nameCandidates,
   paidPrice,
@@ -11,6 +12,7 @@ import {
   receiptPrices,
   storeDisplayName,
   storeIdFor,
+  withReceiptPrices,
   type ReceiptData,
 } from './receipt-data';
 import { parseReceiptPage } from './receipt';
@@ -214,6 +216,30 @@ describe('preços pagos', () => {
       const item = { ...cola, prices: [null, 700, null] as [null, number, null], unit: 'unit' as const };
       expect(receiptPrices(item, {}, index, {}).prices).toEqual([null, 700, null]);
     });
+  });
+
+  describe('withReceiptPrices', () => {
+    const list = { storeIds: [STORE, null, null] as [string, null, null] };
+    const unit = 'unit' as const;
+
+    test('põe o preço da nota onde não há digitado, sem mexer nos outros itens', () => {
+      const coca = { ...cola, prices: [null, 650, null] as [null, number, null], unit };
+      const rice = { name: 'Arroz', barcode: null, prices: [2590, null, null] as [number, null, null], unit };
+      const [pricedCoca, pricedRice] = withReceiptPrices([coca, rice], list, index, {});
+      expect(pricedCoca.prices).toEqual([1159, 650, null]);
+      expect(coca.prices).toEqual([null, 650, null]);
+      expect(pricedRice).toBe(rice);
+    });
+
+    test('sem notas ou sem lojas ligadas, os itens voltam iguais', () => {
+      const coca = { ...cola, prices: [null, null, null] as [null, null, null], unit };
+      expect(withReceiptPrices([coca], {}, index, {})[0]).toBe(coca);
+      expect(withReceiptPrices([coca], list, buildPriceIndex({}), {})[0]).toBe(coca);
+    });
+  });
+
+  test('a data do preço pago é o dia da própria nota', () => {
+    expect(formatPaidDay('2026-11-25T23:30:00-03:00')).toBe('25/11');
   });
 });
 
