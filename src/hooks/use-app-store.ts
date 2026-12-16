@@ -12,6 +12,8 @@ import { diff, enqueue, type Op, type SyncedData } from '@/utils/sync/ops';
 import type { Cursors } from '@/utils/sync/remote';
 import { capitalize, normalize, truncate } from '@/utils/text';
 
+import { createReceiptStore } from './use-receipt-store';
+
 type Data = {
   lists: Record<string, List>;
   items: Record<string, Item>;
@@ -294,11 +296,20 @@ function activeKey(storage: DeviceStorage): string {
   return active === null ? GUEST_KEY : storageKey(JSON.parse(active) as string);
 }
 
-/** Um estado por aparelho. Os testes criam mais de um para simular dois celulares. */
-export const createAppStore = (storage: DeviceStorage) => Object.assign(createStore(storage), { storage });
+/**
+ * Um estado por aparelho. Os testes criam mais de um para simular dois celulares.
+ * As notas fiscais e as lojas vêm junto (`receipts`), para trocarem de conta com as listas.
+ */
+export const createAppStore = (storage: DeviceStorage) => {
+  const app = createStore(storage);
+  const receipts = createReceiptStore(storage, () => app.getState().account !== null);
+  return Object.assign(app, { storage, receipts });
+};
 export type AppStoreApi = ReturnType<typeof createAppStore>;
 
 export const useAppStore = createAppStore(deviceStorage);
+/** Notas fiscais, "Minhas lojas" e as ligações de produtos, só com conta aberta e só neste aparelho por enquanto (fase 6, etapa D). */
+export const useReceiptStore = useAppStore.receipts;
 
 /** Guarda o corredor só quando a escolha difere do palpite automático. */
 function learnCategory(overrides: Record<string, Category>, draft: ItemDraft): Record<string, Category> {

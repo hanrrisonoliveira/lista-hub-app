@@ -42,6 +42,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - Os preços automáticos vêm das notas fiscais da própria pessoa, lidas pelo QR code do cupom. O robô nos sites dos mercados foi abandonado: não houve acesso aos dados e o custo de coletar cada site é inviável (decidido em 16/12/2026). O preço digitado sempre vale mais.
 - A nota é lida pelo próprio celular, nunca por um servidor nosso. O CPF e o nome que aparecem na nota nunca são guardados nem enviados (decidido em 16/12/2026).
 - As lojas que aparecem nas notas formam "Minhas lojas". Cada lista de Mercado compara até 3 delas, e a pessoa pode trocar ou tirar uma. O produto é reconhecido pelo código de barras e, sem ele, pelo código interno da loja (decidido em 16/12/2026).
+- As notas lidas, "Minhas lojas" e as ligações de produtos só são guardadas com login. Sem conta, o app não guarda nada da nota (decidido em 16/12/2026).
 - O tipo da loja sai da mistura dos produtos da nota, pelo código fiscal de cada um, e fica guardado pelo CNPJ. Produtos que não são comida, comprados no mercado, entram na comparação. Na dúvida, o app pergunta uma vez (decidido em 16/12/2026).
 - O visual é colorido com equilíbrio, uma cor por tipo de lista, com menu inferior.
 - Os testes no celular são feitos pelo Expo Go. O emulador Android é um apoio, no computador que o tiver.
@@ -165,15 +166,20 @@ Ficam guardados da fase anterior: a etapa 1 (produto no item, loja em cada colun
 - [x] Testar a leitura de notas fiscais de São Paulo pelo QR code, com 2 notas reais (16/12/2026)
 - [ ] Aplicar na nuvem a mudança do banco da etapa 1 (`20261215140000_add_product_links.sql`) antes de publicar qualquer tela que preencha produto ou loja
 - [x] Etapa A: ler a chave (QR code, link ou 44 números) e a página da nota, nas versões em abas e resumida: loja, data e, de cada item, nome, código de barras, quantidade, medida, preço, desconto e preço pago, sem ler CPF nem nome (`src/utils/receipt.ts`, com testes de notas inventadas). Conferida também com as 2 notas do dono, sem guardá-las (16/12/2026)
-- [ ] Etapa B: confirmar no iPhone e no Android que o celular abre a página da Fazenda
+- [x] Etapa B: confirmar no iPhone e no Android que o celular abre a página da Fazenda
   - [x] Emulador Android 17 (16/12/2026): a busca direta foi recusada pelo firewall da Fazenda, que barra pedidos que não vêm de navegador (o Android se identifica como "okhttp"). O app passou a abrir a página num navegador invisível dentro dele (WebView) e leu a nota do dono. Para celular, a Fazenda manda só a versão resumida, sem o botão "Visualizar em Abas"; com a versão para computador (decidida pelo dono), o app leu a versão em abas, com o desconto e o código de barras de cada item, e o total bateu com a nota
-  - [ ] iPhone, pelo Expo Go
+  - [x] iPhone, pelo Expo Go (conferido pelo dono em 16/12/2026)
   - [x] Desconto por item no celular: o navegador do app pede a versão para computador (16/12/2026)
 - [ ] Etapa C: botão "Escanear nota", com a câmera lendo o QR code, e opção de colar o link ou digitar a chave de 44 números
   - [x] Tela de teste (`src/screens/receipt`), aberta pelo Perfil só no Expo Go: câmera com pedido de permissão, link ou chave, e a nota lida com loja, data, produtos, preço pago e total. Conferida no emulador Android 17, menos a leitura do QR code, que o emulador não tem como mostrar (16/12/2026)
-  - [ ] Ler um QR code de verdade no iPhone
+  - [x] Ler um QR code de verdade no iPhone (conferido pelo dono em 16/12/2026)
   - [ ] Levar o botão para a lista de Mercado, junto com a etapa D
 - [ ] Etapa D: guardar no aparelho os preços de cada loja e sugerir o preço pago ao adicionar ou editar um item, ligando pelo código de barras, pelo código interno da loja e, sem eles, pelo nome com a confirmação da pessoa. Junto, "Minhas lojas" e a escolha das até 3 lojas de cada lista
+  - [x] Parte sem tela (16/12/2026), com testes: a leitura traz o código fiscal (NCM) de cada produto; o tipo da loja sai da mistura das notas dela (`src/utils/store-kind.ts`); as notas inteiras, "Minhas lojas" e as ligações de produtos ficam guardadas no aparelho só com login, numa gravação separada das listas, que muda de conta junto com elas (`src/hooks/use-receipt-store.ts`); o preço pago mais recente de cada loja é achado pelo código de barras ou pelo código interno, e o nome só sugere produtos para a pessoa confirmar (`src/utils/receipt-data.ts`)
+  - [ ] Conferir com uma nota real que a versão em abas traz o NCM com o rótulo "Código NCM" (as notas de teste são inventadas)
+  - [ ] Comparar 1, 2 ou 3 lojas na soma e guardar na lista quais colunas estão em uso
+  - [ ] Telas: guardar a nota lida (sem login, convidar a entrar), escolher as lojas de cada lista, confirmar os produtos ligados pelo nome, mostrar "pago em 25/11" e avisar quando a nota não parecer de mercado
+  - [ ] Usar os preços das notas na soma e na comparação
 - [ ] Etapa E: gastos do mês e orçamento da compra, com o total das notas
 - [ ] Etapa F: notas e preços acompanhando a conta, na nuvem
 - [ ] Etapa G (depois, com usuários): tabela de preços coletiva, com envio só de loja, produto, preço e data, e com permissão da pessoa
@@ -200,13 +206,14 @@ Ficam guardados da fase anterior: a etapa 1 (produto no item, loja em cada colun
   - Com menos de 3 lojas, entra na soma o produto com preço em todas as lojas escolhidas.
   - Ao escanear a nota de uma loja que não está na comparação, o app usa uma coluna ainda com nome padrão ("Mercado 1") ou pergunta: "Colocar o Assaí no lugar de qual mercado?".
   - Lojas sem número fixo na comparação foram descartadas: mudariam a tela, a soma, os dados e a sincronização, e comparar mais de 3 lojas deixa a tela poluída.
+- **Só com login:** a nota lida só é guardada com a conta aberta, junto com "Minhas lojas" e as ligações de produtos. Sem login, o app convida a pessoa a entrar. Ao sair da conta, as notas saem do aparelho, como as listas; até a etapa F (notas na nuvem), sair da conta as perde de vez, e o aviso de saída precisa dizer isso.
 - **Código interno:** além do código de barras, o app guarda o código interno que cada loja dá ao produto na nota. Assim, frutas, carnes e pão vendidos por peso, que vêm sem código de barras, são reconhecidos na próxima nota da mesma loja sem perguntar de novo.
 
 **Maior risco:** a Fazenda mudar a página ou passar a exigir "não sou robô". Por isso, colar o link e digitar o preço devem continuar funcionando sempre.
 
 ## Próximos passos sugeridos
 
-1. Preços pelas notas: conferir a tela de teste no iPhone com uma nota com desconto e começar a etapa D (guardar os preços e usá-los nas listas).
+1. Preços pelas notas: continuar a etapa D, com as telas e os preços das notas entrando na soma.
 2. Testar em um Android de verdade.
 3. Escolher o domínio e o serviço de envio de e-mails e ligar o app à nuvem.
 

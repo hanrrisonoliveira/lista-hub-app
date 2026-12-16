@@ -45,4 +45,6 @@ Em 15/12/2026, com a letra no máximo, no mesmo tablet e no emulador Android 17:
 
 Em 16/12/2026, no emulador Android 17 deste computador (`~/Android/Sdk`, sem o SDK no PATH; `Medium_Phone_API_37.0`): a tela de teste de nota fiscal leu uma nota real pelo navegador embutido, na versão para computador, com o desconto de cada item, e a câmera abriu com o pedido de permissão. O emulador não tem como mostrar um QR code de verdade.
 
+Ainda em 16/12/2026, o dono conferiu a mesma tela no iPhone, pelo Expo Go, lendo o QR code de uma nota real.
+
 Falta testar o resto do app em um Android de verdade.

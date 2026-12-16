@@ -1,0 +1,239 @@
+import type { Receipt, ReceiptItem } from './receipt';
+import {
+  addManualStore,
+  addReceipt,
+  buildPriceIndex,
+  EMPTY_RECEIPT_DATA,
+  linkProduct,
+  nameCandidates,
+  paidPrice,
+  patchStore,
+  receiptPrices,
+  storeDisplayName,
+  storeIdFor,
+  type ReceiptData,
+} from './receipt-data';
+import { parseReceiptPage } from './receipt';
+import { KEY, summaryPage, tabsPage } from './receipt-test-pages';
+
+const NOW = '2026-12-16T12:00:00.000Z';
+const CNPJ = '12345678000195';
+const STORE = storeIdFor(CNPJ);
+const OTHER_CNPJ = '98765432000110';
+
+function parsed(html: string): Receipt {
+  const result = parseReceiptPage(html);
+  if (!result.ok) throw new Error('a página de exemplo não foi lida');
+  return result.receipt;
+}
+
+function line(name: string, paidCents: number, extra: Partial<ReceiptItem> = {}): ReceiptItem {
+  return {
+    name,
+    storeCode: null,
+    barcode: null,
+    ncm: '19052090',
+    quantity: 1,
+    unit: 'unit',
+    rawUnit: 'UN',
+    totalCents: paidCents,
+    discountCents: 0,
+    paidCents,
+    unitPriceCents: paidCents,
+    unitPaidCents: paidCents,
+    ...extra,
+  };
+}
+
+function receipt(cnpj: string, issuedAt: string, items: ReceiptItem[], name = 'SENDAS DISTRIBUIDORA S/A'): Receipt {
+  const paid = items.reduce((sum, item) => sum + item.paidCents, 0);
+  return {
+    detail: 'tabs',
+    store: { name, cnpj, address: 'AV EXEMPLO, 1', district: 'CENTRO', city: 'JUNDIAI', state: 'SP', zip: null },
+    issuedAt,
+    items,
+    totalCents: paid,
+    discountCents: 0,
+    paidCents: paid,
+  };
+}
+
+const add = (data: ReceiptData, key: string, r: Receipt) => addReceipt(data, key, r, NOW).data;
+
+describe('addReceipt', () => {
+  test('guarda a nota inteira e a loja em "Minhas lojas"', () => {
+    const { data, status, storeId, newStore } = addReceipt(EMPTY_RECEIPT_DATA, KEY, parsed(tabsPage()), NOW);
+    expect({ status, storeId, newStore }).toEqual({ status: 'added', storeId: STORE, newStore: true });
+    expect(data.receipts[KEY]).toMatchObject({ key: KEY, storeId: STORE, savedAt: NOW, paidCents: 3217 });
+    expect(data.receipts[KEY].items).toHaveLength(3);
+    expect(data.stores[STORE]).toEqual({
+      id: STORE,
+      cnpj: CNPJ,
+      name: 'Mercado Exemplo',
+      legalName: 'MERCADO EXEMPLO LTDA',
+      address: 'RUA DAS FLORES, 100',
+      city: 'JUNDIAI',
+      // Refrigerante, banana e goma de mascar: comida.
+      kind: 'market',
+      kindByPerson: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+  });
+
+  test('a mesma nota lida de novo não se repete', () => {
+    const first = add(EMPTY_RECEIPT_DATA, KEY, parsed(tabsPage()));
+    const again = addReceipt(first, KEY, parsed(tabsPage()), '2026-12-17T10:00:00.000Z');
+    expect(again.status).toBe('duplicate');
+    expect(again.newStore).toBe(false);
+    expect(again.data).toBe(first);
+  });
+
+  test('a versão em abas substitui a resumida, mas a resumida não substitui a em abas', () => {
+    const summary = add(EMPTY_RECEIPT_DATA, KEY, parsed(summaryPage()));
+    const upgraded = addReceipt(summary, KEY, parsed(tabsPage()), NOW);
+    expect(upgraded.status).toBe('upgraded');
+    expect(upgraded.data.receipts[KEY].detail).toBe('tabs');
+    expect(addReceipt(upgraded.data, KEY, parsed(summaryPage()), NOW).status).toBe('duplicate');
+  });
+
+  test('o tipo escolhido pela pessoa não muda com as notas seguintes', () => {
+    const first = add(EMPTY_RECEIPT_DATA, KEY, parsed(tabsPage()));
+    const chosen = patchStore(first, STORE, { kind: 'bakery' }, NOW);
+    const later = add(chosen, 'outra', receipt(CNPJ, '2026-12-10T10:00:00-03:00', [line('ARROZ', 2500, { ncm: '10063021' })]));
+    expect(later.stores[STORE]).toMatchObject({ kind: 'bakery', kindByPerson: true });
+  });
+
+  test('o tipo da loja vem de todas as notas dela, não só da última', () => {
+    const food = ['10063021', '02013000', '04012010', '07020000', '15079011', '17019900'];
+    const big = receipt(CNPJ, '2026-12-01T10:00:00-03:00', food.map((ncm, i) => line(`ITEM ${i}`, 500, { ncm })));
+    const bread = receipt(CNPJ, '2026-12-02T10:00:00-03:00', [
+      line('PAO FRANCES', 300, { ncm: '19052090' }),
+      line('CAFE', 1800, { ncm: '09012100' }),
+    ]);
+    const data = add(add(EMPTY_RECEIPT_DATA, 'a', big), 'b', bread);
+    expect(data.stores[STORE].kind).toBe('market');
+    // Só a compra de pão, sozinha, pareceria padaria.
+    expect(add(EMPTY_RECEIPT_DATA, 'b', bread).stores[STORE].kind).toBe('bakery');
+  });
+
+  test('o nome trocado pela pessoa fica', () => {
+    const first = add(EMPTY_RECEIPT_DATA, KEY, parsed(tabsPage()));
+    const renamed = patchStore(first, STORE, { name: ' Assaí ' }, NOW);
+    expect(renamed.stores[STORE]).toMatchObject({ name: 'Assaí', kindByPerson: false });
+    expect(add(renamed, 'outra', receipt(CNPJ, '2026-12-10T10:00:00-03:00', [line('PAO', 100)])).stores[STORE].name).toBe('Assaí');
+    // Nome vazio não apaga o anterior.
+    expect(patchStore(renamed, STORE, { name: '  ' }, NOW).stores[STORE].name).toBe('Assaí');
+  });
+});
+
+test('loja criada à mão', () => {
+  const data = addManualStore(EMPTY_RECEIPT_DATA, '0b6f6b0e-1111-4222-8333-944455556666', ' Sacolão ', NOW);
+  expect(data.stores['manual:0b6f6b0e-1111-4222-8333-944455556666']).toMatchObject({ name: 'Sacolão', cnpj: null, kind: 'market' });
+});
+
+test.each([
+  ['MERCADO EXEMPLO LTDA', 'Mercado Exemplo'],
+  ['SENDAS DISTRIBUIDORA S/A', 'Sendas Distribuidora'],
+  ['PADARIA DO JOAO EIRELI', 'Padaria do Joao'],
+  ['COVABRA SUPERMERCADOS LTDA.', 'Covabra Supermercados'],
+  ['LTDA', 'Ltda'],
+])('nome da loja: %s', (legal, name) => {
+  expect(storeDisplayName(legal)).toBe(name);
+});
+
+describe('preços pagos', () => {
+  const coke = { barcode: '07894900011517', storeCode: '501' };
+  const march = receipt(CNPJ, '2026-03-01T10:00:00-03:00', [line('REFRIG COLA 2L', 1000, coke)]);
+  const november = receipt(CNPJ, '2026-11-25T10:00:00-03:00', [line('REFRIG COLA 2L', 1159, coke)]);
+  const other = receipt(OTHER_CNPJ, '2026-12-01T10:00:00-03:00', [line('REFRIGERANTE COLA 2 LITROS', 1199, { barcode: coke.barcode, storeCode: 'X9' })]);
+  // Lida fora de ordem: vale a data da compra, não a da leitura.
+  const data = add(add(add(EMPTY_RECEIPT_DATA, 'nov', november), 'mar', march), 'other', other);
+  const index = buildPriceIndex(data.receipts);
+  const cola = { name: 'Refrigerante', barcode: '07894900011517' };
+
+  test('vale a nota mais recente de cada loja, com a data', () => {
+    expect(paidPrice(cola, STORE, index, {})).toEqual({ cents: 1159, unit: 'unit', paidAt: '2026-11-25T10:00:00-03:00' });
+    expect(paidPrice(cola, storeIdFor(OTHER_CNPJ), index, {})?.cents).toBe(1199);
+  });
+
+  test('sem código de barras no item, usa a ligação feita antes', () => {
+    const linked = linkProduct(EMPTY_RECEIPT_DATA, 'Coca', STORE, coke);
+    expect(paidPrice({ name: 'coca', barcode: undefined }, STORE, index, linked.links)?.cents).toBe(1159);
+    expect(paidPrice({ name: 'Pepsi', barcode: undefined }, STORE, index, linked.links)).toBeUndefined();
+  });
+
+  test('produto por peso: pelo código interno de cada loja', () => {
+    const banana = (cnpj: string, code: string, cents: number) =>
+      receipt(cnpj, '2026-12-05T10:00:00-03:00', [
+        line('BANANA NANICA KG', Math.round(cents * 1.25), { storeCode: code, quantity: 1.25, unit: 'kg', rawUnit: 'KG' }),
+      ]);
+    const both = add(add(EMPTY_RECEIPT_DATA, 'a', banana(CNPJ, '77', 599)), 'b', banana(OTHER_CNPJ, '3301', 649));
+    const linked = linkProduct(linkProduct(both, 'Banana', STORE, { barcode: null, storeCode: '77' }), 'Banana', storeIdFor(OTHER_CNPJ), {
+      barcode: null,
+      storeCode: '3301',
+    });
+    const bananaIndex = buildPriceIndex(linked.receipts);
+    expect(linked.links.banana).toEqual({ barcode: null, codes: { [STORE]: '77', [storeIdFor(OTHER_CNPJ)]: '3301' } });
+    expect(paidPrice({ name: 'Banana', barcode: undefined }, STORE, bananaIndex, linked.links)).toMatchObject({ cents: 599, unit: 'kg' });
+    expect(paidPrice({ name: 'Banana', barcode: undefined }, storeIdFor(OTHER_CNPJ), bananaIndex, linked.links)?.cents).toBe(649);
+  });
+
+  test('o mesmo produto em duas linhas da nota: preço médio pago', () => {
+    const twice = receipt(CNPJ, '2026-12-10T10:00:00-03:00', [line('COLA', 1100, coke), line('COLA', 1200, coke)]);
+    const twiceIndex = buildPriceIndex(add(EMPTY_RECEIPT_DATA, 't', twice).receipts);
+    expect(paidPrice(cola, STORE, twiceIndex, {})?.cents).toBe(1150);
+  });
+
+  describe('receiptPrices', () => {
+    const list = { storeIds: [STORE, storeIdFor(OTHER_CNPJ), null] as [string, string, null] };
+
+    test('preenche as colunas ligadas às lojas, com a data', () => {
+      const item = { ...cola, prices: [null, null, null] as [null, null, null], unit: 'unit' as const };
+      expect(receiptPrices(item, list, index, {})).toEqual({
+        prices: [1159, 1199, null],
+        origins: ['receipt', 'receipt', null],
+        seenAt: ['2026-11-25T10:00:00-03:00', '2026-12-01T10:00:00-03:00', null],
+      });
+    });
+
+    test('o preço digitado sempre vale mais', () => {
+      const item = { ...cola, prices: [999, null, 1500] as [number, null, number], unit: 'unit' as const };
+      expect(receiptPrices(item, list, index, {})).toMatchObject({
+        prices: [999, 1199, 1500],
+        origins: ['manual', 'receipt', 'manual'],
+      });
+    });
+
+    test('medida diferente não entra: preço por kg não vale por unidade', () => {
+      const item = { ...cola, prices: [null, null, null] as [null, null, null], unit: 'kg' as const };
+      expect(receiptPrices(item, list, index, {}).prices).toEqual([null, null, null]);
+    });
+
+    test('lista sem lojas ligadas fica só com o digitado', () => {
+      const item = { ...cola, prices: [null, 700, null] as [null, number, null], unit: 'unit' as const };
+      expect(receiptPrices(item, {}, index, {}).prices).toEqual([null, 700, null]);
+    });
+  });
+});
+
+describe('nameCandidates', () => {
+  const lines = [
+    line('BISCOITO RENATA 360 GR', 549),
+    line('BISC AGUA E SAL RENATA 360G', 531),
+    line('BANANA NANICA KG', 749),
+    line('PAO FRANCES KG', 1999),
+  ];
+  const names = (itemName: string) => nameCandidates(itemName, lines).map(({ line: l }) => l.name);
+
+  test('acha o produto mesmo com abreviação, medida e maiúsculas', () => {
+    expect(names('Biscoito Renata')).toEqual(['BISCOITO RENATA 360 GR', 'BISC AGUA E SAL RENATA 360G']);
+    expect(names('banana')).toEqual(['BANANA NANICA KG']);
+    expect(names('Pão')).toEqual(['PAO FRANCES KG']);
+  });
+
+  test('nada parecido: nenhuma sugestão', () => {
+    expect(names('Detergente')).toEqual([]);
+    expect(names('1 kg')).toEqual([]);
+  });
+});

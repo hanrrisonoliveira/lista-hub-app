@@ -1,0 +1,86 @@
+import { randomUUID } from 'expo-crypto';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+
+import { ACTIVE_KEY, GUEST_KEY, receiptsKey, storageKey, type DeviceStorage } from '@/utils/device-storage';
+import type { Receipt, ReceiptItem } from '@/utils/receipt';
+import {
+  addManualStore,
+  addReceipt,
+  EMPTY_RECEIPT_DATA,
+  linkProduct,
+  patchStore,
+  type AddReceiptResult,
+  type MyStore,
+  type ReceiptData,
+} from '@/utils/receipt-data';
+
+/** Sem conta aberta, nada é guardado: a tela deve convidar a pessoa a entrar. */
+export type SaveReceiptResult = Omit<AddReceiptResult, 'data'> | { status: 'needs-account' };
+
+type Actions = {
+  /** Guarda a nota e a loja dela, só com conta aberta. Ler a mesma nota de novo não a repete. */
+  saveReceipt: (key: string, receipt: Receipt) => SaveReceiptResult;
+  /** Cria uma loja sem nota e devolve o id dela; `null` sem conta aberta. */
+  addStore: (name: string) => string | null;
+  updateStore: (id: string, patch: Partial<Pick<MyStore, 'name' | 'kind'>>) => void;
+  /** Liga o produto da nota ao item, depois que a pessoa confirma. */
+  linkProduct: (itemName: string, storeId: string, line: Pick<ReceiptItem, 'barcode' | 'storeCode'>) => void;
+};
+
+export type ReceiptStore = ReceiptData & Actions;
+
+/**
+ * As notas, "Minhas lojas" e as ligações de produtos só são guardadas com a conta aberta
+ * (decidido pelo dono em 16/12/2026); sem login, cada ação não faz nada.
+ *
+ * Ficam numa gravação só delas, ao lado das listas (`<chave da conta>:receipts`):
+ * crescem a cada compra e não precisam ser regravadas a cada item marcado. E uma versão anterior do app,
+ * que não as conhece, não as apaga ao gravar as listas (CONTINGENCIA.md, regra 5).
+ */
+export const createReceiptStore = (storage: DeviceStorage, hasAccount: () => boolean) =>
+  create<ReceiptStore>()(
+    persist(
+      (write, get) => {
+        const set = (change: (s: ReceiptData) => ReceiptData) => {
+          if (hasAccount()) write((s) => change(pick(s)));
+        };
+        return {
+          ...EMPTY_RECEIPT_DATA,
+
+          saveReceipt: (key, receipt) => {
+            if (!hasAccount()) return { status: 'needs-account' };
+            const { data, ...result } = addReceipt(pick(get()), key, receipt);
+            if (result.status !== 'duplicate') set(() => data);
+            return result;
+          },
+          addStore: (name) => {
+            if (!hasAccount()) return null;
+            const id = randomUUID();
+            set((s) => addManualStore(s, id, name));
+            return `manual:${id}`;
+          },
+          updateStore: (id, patch) => set((s) => patchStore(s, id, patch)),
+          linkProduct: (itemName, storeId, line) => set((s) => linkProduct(s, itemName, storeId, line)),
+        };
+      },
+      {
+        name: receiptsKey(activeKey(storage)),
+        version: 1,
+        // Mesmo motivo das listas: voltar de versão não pode descartar o que a mais nova gravou.
+        migrate: (saved) => saved as ReceiptData,
+        storage: createJSONStorage(() => storage),
+        partialize: (s) => pick(s),
+        merge: (saved, current) => ({ ...current, ...EMPTY_RECEIPT_DATA, ...(saved as Partial<ReceiptData>) }),
+      },
+    ),
+  );
+
+export type ReceiptStoreApi = ReturnType<typeof createReceiptStore>;
+
+const pick = ({ receipts, stores, links }: ReceiptData): ReceiptData => ({ receipts, stores, links });
+
+function activeKey(storage: DeviceStorage): string {
+  const active = storage.getItem(ACTIVE_KEY);
+  return active === null ? GUEST_KEY : storageKey(JSON.parse(active) as string);
+}

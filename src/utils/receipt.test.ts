@@ -84,6 +84,7 @@ describe('parseReceiptPage, versão em abas', () => {
         name: 'REFRIGERANTE COLA 2L',
         storeCode: '501',
         barcode: '07894900011517',
+        ncm: '22021000',
         quantity: 2,
         unit: 'unit',
         rawUnit: 'UN',
@@ -97,6 +98,7 @@ describe('parseReceiptPage, versão em abas', () => {
         name: 'BANANA NANICA KG',
         storeCode: '77',
         barcode: null,
+        ncm: '08039000',
         quantity: 1.25,
         unit: 'kg',
         rawUnit: 'KG',
@@ -120,6 +122,16 @@ describe('parseReceiptPage, versão em abas', () => {
     expect(json).not.toContain(CPF);
     expect(json).not.toContain('12345678909');
     expect(json).not.toContain(PERSON);
+  });
+
+  test('NCM com pontos ou inválido', () => {
+    const items = [
+      { ...ITEMS[0], ncm: '2202.10.00' },
+      { ...ITEMS[1], ncm: '' },
+      { ...ITEMS[2], ncm: '123' },
+    ];
+    const page = parseReceiptPage(tabsPage(items));
+    expect(page.ok && page.receipt.items.map((item) => item.ncm)).toEqual(['22021000', null, null]);
   });
 
   test('desconto maior que o item deixa a página ilegível, em vez de preço negativo', () => {
@@ -153,6 +165,7 @@ describe('parseReceiptPage, versão resumida', () => {
       name: 'REFRIGERANTE COLA 2L',
       storeCode: '501',
       barcode: null,
+      ncm: null,
       quantity: 2,
       unit: 'unit',
       rawUnit: 'UN',

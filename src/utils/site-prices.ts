@@ -16,7 +16,8 @@ export type SitePrice = {
 /** Busca no catálogo guardado no aparelho. */
 export type SitePriceLookup = (storeId: string, barcode: string) => SitePrice | undefined;
 
-export type PriceOrigin = 'manual' | 'site' | null;
+/** `receipt`: pago numa nota fiscal (fase 6). */
+export type PriceOrigin = 'manual' | 'site' | 'receipt' | null;
 type Triple<T> = [T, T, T];
 
 export type ResolvedPrices = {

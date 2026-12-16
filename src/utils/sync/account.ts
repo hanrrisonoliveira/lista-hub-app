@@ -1,6 +1,6 @@
 import type { AppStoreApi } from '@/hooks/use-app-store';
 
-import { ACTIVE_KEY, GUEST_KEY, storageKey, type DeviceStorage } from '../device-storage';
+import { ACTIVE_KEY, GUEST_KEY, receiptsKey, storageKey, type DeviceStorage } from '../device-storage';
 import type { SyncedData } from './ops';
 
 /** Conta que está recebendo as listas feitas sem login, até o servidor confirmar todas. */
@@ -17,6 +17,7 @@ export function openAccount(store: AppStoreApi, userId: string): void {
   store.persist.setOptions({ name: storageKey(userId) });
   void store.persist.rehydrate();
   store.setState({ account: userId });
+  openReceipts(store, userId);
 
   const guest = read<{ state: Partial<SyncedData> }>(storage, GUEST_KEY)?.state;
   const adopting = read<string>(storage, ADOPTING_KEY);
@@ -46,6 +47,17 @@ export function closeAccount(store: AppStoreApi): void {
   store.persist.setOptions({ name: GUEST_KEY });
   void store.persist.rehydrate();
   storage.removeItem(storageKey(account));
+  // As notas ainda não vão para o servidor (etapa F): saem do aparelho junto com as listas da conta.
+  storage.removeItem(receiptsKey(GUEST_KEY));
+  store.receipts.persist.setOptions({ name: receiptsKey(GUEST_KEY) });
+  void store.receipts.persist.rehydrate();
+  storage.removeItem(receiptsKey(storageKey(account)));
+}
+
+/** Abre as notas da conta. Sem login nada é guardado, então não há notas sem conta para trazer. */
+function openReceipts(store: AppStoreApi, userId: string): void {
+  store.receipts.persist.setOptions({ name: receiptsKey(storageKey(userId)) });
+  void store.receipts.persist.rehydrate();
 }
 
 /** Depois de excluir a conta no servidor: apaga também as listas sem login que ainda estavam indo para ela. */
