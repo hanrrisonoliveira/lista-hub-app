@@ -23,6 +23,7 @@ import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/utils/ui
 import { AddBar } from './add-bar';
 import { ItemRow } from './item-row';
 import { ListHeader } from './list-header';
+import { ScanButton } from './scan-button';
 
 type Editing = { item: Item } | { draft: QuickAdd; clear: () => void } | null;
 
@@ -36,6 +37,8 @@ export function ListScreen({ id, rename }: { id: string; rename?: string }) {
   const allItems = useAppStore((s) => s.items);
   const items = useMemo(() => itemsOf(allItems, id), [allItems, id]);
   const paid = usePaidPrices();
+  // As notas só são guardadas com conta aberta: sem ela, o botão de escanear nem aparece.
+  const hasAccount = useAppStore((s) => s.account !== null);
   const today = useToday();
   const focused = useIsFocused();
   const { fontScale, height } = useWindowDimensions();
@@ -132,6 +135,7 @@ export function ListScreen({ id, rename }: { id: string; rename?: string }) {
             contentContainerStyle={styles.content}
             ListHeaderComponent={
               <>
+                {list.type === 'market' && hasAccount ? <ScanButton listId={list.id} /> : null}
                 {totalsScroll ? (
                   <View style={[styles.totals, { backgroundColor: theme.solid }]}>
                     <StoreTotals storeNames={list.storeNames} items={priced} slots={slotsInUse(list)} />

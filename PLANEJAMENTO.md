@@ -170,16 +170,18 @@ Fica da fase anterior só a etapa 1: produto no item e loja em cada coluna. O ca
   - [x] Emulador Android 17 (16/12/2026): a busca direta foi recusada pelo firewall da Fazenda, que barra pedidos que não vêm de navegador (o Android se identifica como "okhttp"). O app passou a abrir a página num navegador invisível dentro dele (WebView) e leu a nota do dono. Para celular, a Fazenda manda só a versão resumida, sem o botão "Visualizar em Abas"; com a versão para computador (decidida pelo dono), o app leu a versão em abas, com o desconto e o código de barras de cada item, e o total bateu com a nota
   - [x] iPhone, pelo Expo Go (conferido pelo dono em 16/12/2026)
   - [x] Desconto por item no celular: o navegador do app pede a versão para computador (16/12/2026)
-- [ ] Etapa C: botão "Escanear nota", com a câmera lendo o QR code, e opção de colar o link ou digitar a chave de 44 números
+- [ ] Etapa C: botão "Escanear nota", com a câmera lendo o QR code, e opção de digitar a chave de 44 números. Link colado não é aceito: só o QR code ou a chave digitada (decidido pelo dono em 16/12/2026)
   - [x] Tela de teste (`src/screens/receipt`), aberta pelo Perfil só no Expo Go: câmera com pedido de permissão, link ou chave, e a nota lida com loja, data, produtos, preço pago e total. Conferida no emulador Android 17, menos a leitura do QR code, que o emulador não tem como mostrar (16/12/2026)
   - [x] Ler um QR code de verdade no iPhone (conferido pelo dono em 16/12/2026)
-  - [ ] Levar o botão para a lista de Mercado, junto com a etapa D
+  - [x] Levar o botão para a lista de Mercado, só com login, abrindo direto a câmera, com a opção de digitar a chave, só números e até 44 (16/12/2026). Conferido no emulador Android 17 até a câmera e a tela de digitar a chave
 - [ ] Etapa D: guardar no aparelho os preços de cada loja e sugerir o preço pago ao adicionar ou editar um item, vinculando pelo código de barras, pelo código interno da loja e, sem eles, pelo nome com a confirmação da pessoa. Junto, "Minhas lojas" e a escolha das até 3 lojas de cada lista
   - [x] Parte sem tela (16/12/2026), com testes: a leitura traz o código fiscal (NCM) de cada produto; o tipo da loja sai da mistura das notas dela (`src/utils/receipts/store-kind.ts`); as notas inteiras, "Minhas lojas" e os vínculos de produtos ficam guardados no aparelho só com login, numa gravação separada das listas, que muda de conta junto com elas (`src/hooks/use-receipt-store.ts`); o preço pago mais recente de cada loja é achado pelo código de barras ou pelo código interno, e o nome só sugere produtos para a pessoa confirmar (`src/utils/receipts/receipt-data.ts`)
   - [x] Protótipo das telas (escanear, salvar ou não, loja nova, confirmar e vincular produtos, Minhas lojas), aprovado pelo dono em 16/12/2026: https://claude.ai/artifact/2VkePVBdMiRAQSG6Eyz4qy (privado)
-  - [x] Conferir com uma nota real que a versão em abas traz o NCM com o rótulo "Código NCM": conferido pelo dono no iPhone com a nota de uma loja de utilidades, que o app corretamente não classificou como nenhum tipo da lista (16/12/2026). A tela de teste mostra o NCM de cada produto e o tipo de loja indicado
+  - [x] Conferir com uma nota real que a versão em abas traz o NCM com o rótulo "Código NCM": conferido pelo dono no iPhone com a nota de uma loja de utilidades, que o app corretamente não classificou como nenhum tipo da lista (16/12/2026). O NCM não aparece na tela: o app o usa só por trás, para saber o tipo da loja (decidido pelo dono em 16/12/2026)
   - [x] Comparar 1, 2 ou 3 lojas na soma e guardar na lista quais colunas estão em uso: campo "em uso" no celular, na sincronização e no banco (`20261216120000_add_store_in_use.sql`), e as telas escondem a coluna fora. Ainda sem botão para tirar uma coluna, que vem com a escolha da loja (16/12/2026)
-  - [ ] Telas: guardar a nota lida (sem login, convidar a entrar), escolher as lojas de cada lista, confirmar os produtos vinculados pelo nome, mostrar "pago em 25/11" e avisar quando a nota não parecer de mercado
+  - [x] Telas para guardar a nota (16/12/2026): "Nota lida" com "Salvar" e "Não salvar" (voltar também descarta); loja nova com o nome que a pessoa usa e a escolha da coluna, com a coluna ainda sem loja sugerida; loja que já está numa coluna salva direto; a mesma nota lida de novo só mostra "Nota já salva", sem buscar na Fazenda nem mostrar os produtos; nota que não parece de mercado avisa e sugere "Não colocar nesta lista"; aviso "Nota salva. 1 preço do Assaí entrou na lista." com "Desfazer", que tira a nota, a loja nova e volta as colunas, e confirma com "Nota descartada.". Sem login, convida a entrar. Testes em `src/screens/receipt.test.tsx`
+  - [x] Conferir no iPhone, com uma nota real, a leitura pela lista, a loja nova, a coluna e o "Desfazer" (conferido pelo dono em 16/12/2026)
+  - [ ] Telas: escolher as lojas de cada lista e confirmar os produtos vinculados pelo nome
   - [x] Usar os preços das notas na soma e na comparação: entram na lista, nos totais, no Início e na aba Preços, e a linha do item mostra "pago em 25/11". Só aparecem quando a coluna estiver ligada a uma loja, o que as telas da etapa D vão permitir (16/12/2026)
 - [ ] Etapa E: gastos do mês e orçamento da compra, com o total das notas
 - [ ] Etapa F: notas e preços acompanhando a conta, na nuvem
@@ -222,7 +224,7 @@ Fica da fase anterior só a etapa 1: produto no item e loja em cada coluna. O ca
 - **Só com login:** a nota lida só é guardada com a conta aberta, junto com "Minhas lojas" e os vínculos de produtos. Sem login, o app convida a pessoa a entrar. Ao sair da conta, as notas saem do aparelho, como as listas; até a etapa F (notas na nuvem), sair da conta as perde de vez, e o aviso de saída precisa dizer isso.
 - **Código interno:** além do código de barras, o app guarda o código interno que cada loja dá ao produto na nota. Assim, frutas, carnes e pão vendidos por peso, que vêm sem código de barras, são reconhecidos na próxima nota da mesma loja sem perguntar de novo.
 
-**Maior risco:** a Fazenda mudar a página ou passar a exigir "não sou robô". Por isso, colar o link e digitar o preço devem continuar funcionando sempre.
+**Maior risco:** a Fazenda mudar a página ou passar a exigir "não sou robô". Por isso, digitar a chave da nota e digitar o preço devem continuar funcionando sempre.
 
 ## Organização do código
 

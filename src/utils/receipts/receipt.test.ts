@@ -1,4 +1,4 @@
-import { parseReceiptKey, parseReceiptPage, receiptUnit, SP_RECEIPT_URL } from './receipt';
+import { limitTypedKey, parseReceiptKey, parseReceiptPage, receiptUnit, SP_RECEIPT_URL } from './receipt';
 import { CPF, ITEMS, KEY, PERSON, summaryPage, tabsPage } from './receipt-test-pages';
 
 describe('parseReceiptKey', () => {
@@ -57,6 +57,12 @@ describe('parseReceiptKey', () => {
       reason: 'unsupported-state',
     });
   });
+});
+
+test('o campo da chave fica só com os números, até 44; link não entra', () => {
+  expect(limitTypedKey(`${KEY}123`)).toBe(KEY);
+  expect(limitTypedKey('3526 1212 34-56')).toBe('352612123456');
+  expect(limitTypedKey(`${SP_RECEIPT_URL}?p=${KEY}%7C3%7C1`)).not.toContain('https');
 });
 
 describe('parseReceiptPage, versão em abas', () => {

@@ -3,15 +3,20 @@ import {
   addManualStore,
   addReceipt,
   buildPriceIndex,
+  countReceiptPrices,
   EMPTY_RECEIPT_DATA,
   formatPaidDay,
   linkProduct,
+  looksLikeMarket,
   nameCandidates,
   paidPrice,
   patchStore,
   receiptPrices,
+  removeReceipt,
+  slotOfStore,
   storeDisplayName,
   storeIdFor,
+  suggestedSlot,
   withReceiptPrices,
   type ReceiptData,
 } from './receipt-data';
@@ -261,5 +266,45 @@ describe('nameCandidates', () => {
   test('nada parecido: nenhuma sugestão', () => {
     expect(names('Detergente')).toEqual([]);
     expect(names('1 kg')).toEqual([]);
+  });
+});
+
+describe('salvar a nota pela lista', () => {
+  const bread = receipt(CNPJ, '2026-12-01T10:00:00-03:00', [line('PAO', 100, { barcode: '07891000000001' })]);
+
+  test('desfazer tira a nota e a loja que entrou com ela; loja com outras notas fica', () => {
+    const first = addReceipt(EMPTY_RECEIPT_DATA, 'a', bread, NOW).data;
+    expect(removeReceipt(first, 'a', true)).toEqual(EMPTY_RECEIPT_DATA);
+    const second = addReceipt(first, 'b', receipt(CNPJ, '2026-12-02T10:00:00-03:00', [line('LEITE', 500)]), NOW).data;
+    expect(Object.keys(removeReceipt(second, 'b', true).stores)).toEqual([STORE]);
+    expect(removeReceipt(second, 'x', true)).toBe(second);
+  });
+
+  test('nota de farmácia não parece de mercado; resumo sem códigos fiscais, sim; o tipo escolhido vale mais', () => {
+    const pharmacy = receipt(CNPJ, NOW, [line('DIPIRONA', 900, { ncm: '30049099' }), line('PARACETAMOL', 800, { ncm: '30049069' })]);
+    expect(looksLikeMarket(pharmacy, undefined)).toBe(false);
+    expect(looksLikeMarket(bread, undefined)).toBe(true);
+    const noCodes = receipt(CNPJ, NOW, [line('DIPIRONA', 900, { ncm: null })]);
+    expect(looksLikeMarket(noCodes, undefined)).toBe(true);
+    const store = addReceipt(EMPTY_RECEIPT_DATA, 'p', pharmacy, NOW).data.stores[STORE];
+    expect(looksLikeMarket(pharmacy, { ...store, kind: 'market', kindByPerson: true })).toBe(true);
+  });
+
+  test('coluna sugerida: a primeira sem loja e com o nome padrão', () => {
+    expect(suggestedSlot({ storeNames: ['Mercado 1', 'Mercado 2', 'Mercado 3'] })).toBe(0);
+    expect(suggestedSlot({ storeNames: ['Covabra', 'Boa', 'Mercado 3'] })).toBe(2);
+    expect(suggestedSlot({ storeNames: ['Mercado 1', 'Boa', 'Extra'], storeIds: ['cnpj:1', null, null] })).toBeNull();
+    expect(slotOfStore({ storeIds: [null, STORE, null] }, STORE)).toBe(1);
+    expect(slotOfStore({}, STORE)).toBeNull();
+  });
+
+  test('conta os itens que passaram a usar o preço da nota', () => {
+    const data = addReceipt(EMPTY_RECEIPT_DATA, 'a', bread, NOW).data;
+    const items = [
+      { name: 'Pão', barcode: '07891000000001', prices: [null, null, null] as [null, null, null], unit: 'unit' as const },
+      { name: 'Pão de forma', barcode: '07891000000001', prices: [300, null, null] as [number, null, null], unit: 'unit' as const },
+      { name: 'Leite', barcode: null, prices: [null, null, null] as [null, null, null], unit: 'unit' as const },
+    ];
+    expect(countReceiptPrices(items, { storeIds: [STORE, null, null] }, 0, buildPriceIndex(data.receipts), {})).toBe(1);
   });
 });

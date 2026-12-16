@@ -3,9 +3,9 @@
 //
 // Ainda não vai para a conta (etapa F). Nada aqui guarda CPF ou nome: `parseReceiptPage` já os descarta.
 
-import type { Item, List, Prices } from '../lists/list-types';
+import { DEFAULT_STORES, type Item, type List, type Prices } from '../lists/list-types';
 import type { Receipt, ReceiptItem } from './receipt';
-import { guessStoreKind, type StoreKind } from './store-kind';
+import { guessStoreKind, isFoodStore, productGroup, type StoreKind } from './store-kind';
 import { capitalize, normalize } from '../text';
 import type { Unit } from '../lists/units';
 
@@ -113,6 +113,45 @@ function guessKindOf(receipts: Record<string, SavedReceipt>, storeId: string): S
     .filter((r) => r.storeId === storeId)
     .flatMap((r) => r.items.map((item) => item.ncm));
   return guessStoreKind(ncms).kind;
+}
+
+/**
+ * Desfaz `addReceipt`: tira a nota e, se a loja tinha entrado com ela, tira a loja também.
+ * Uma nota trocada pela versão em abas (`upgraded`) não deve ser desfeita por aqui.
+ */
+export function removeReceipt(data: ReceiptData, key: string, dropStore: boolean): ReceiptData {
+  const receipt = data.receipts[key];
+  if (!receipt) return data;
+  const receipts = { ...data.receipts };
+  delete receipts[key];
+  const stores = { ...data.stores };
+  const stillUsed = Object.values(receipts).some((r) => r.storeId === receipt.storeId);
+  if (dropStore && !stillUsed) delete stores[receipt.storeId];
+  return { ...data, receipts, stores };
+}
+
+/**
+ * Se a nota parece de mercado. Escanear pela lista de Mercado já diz que sim; só uma nota com os códigos
+ * fiscais (versão em abas) pode dizer que não. O tipo escolhido pela pessoa vale mais que a mistura.
+ */
+export function looksLikeMarket(receipt: Receipt, store: MyStore | undefined): boolean {
+  if (store?.kindByPerson) return isFoodStore(store.kind);
+  // Com menos de 2 produtos classificados, a nota não diz nada sozinha.
+  const ncms = receipt.items.map((item) => item.ncm);
+  if (ncms.filter((ncm) => productGroup(ncm) !== null).length < 2) return true;
+  return isFoodStore(guessStoreKind(ncms).kind);
+}
+
+/** Coluna da lista ligada à loja, ou `null`. */
+export function slotOfStore(list: Pick<List, 'storeIds'>, storeId: string): number | null {
+  const slot = list.storeIds?.indexOf(storeId) ?? -1;
+  return slot >= 0 ? slot : null;
+}
+
+/** Coluna sugerida para uma loja nova: a primeira ainda sem loja e com o nome padrão ("Mercado 2"). */
+export function suggestedSlot(list: Pick<List, 'storeIds' | 'storeNames'>): number | null {
+  const slot = [0, 1, 2].find((i) => !list.storeIds?.[i] && list.storeNames[i] === DEFAULT_STORES[i]);
+  return slot ?? null;
 }
 
 /** Loja criada à mão, sem nota. */
@@ -283,6 +322,17 @@ export function withReceiptPrices<T extends Pick<Item, 'name' | 'barcode' | 'pri
     const { prices } = receiptPrices(item, list, index, links);
     return prices.every((p, i) => p === item.prices[i]) ? item : { ...item, prices };
   });
+}
+
+/** Quantos itens da lista usam, na coluna, o preço pago numa nota (para o aviso "4 preços do Assaí entraram"). */
+export function countReceiptPrices(
+  items: readonly Pick<Item, 'name' | 'barcode' | 'prices' | 'unit'>[],
+  list: Pick<List, 'storeIds'>,
+  slot: number,
+  index: PriceIndex,
+  links: Record<string, ProductLink>,
+): number {
+  return items.filter((item) => receiptPrices(item, list, index, links).origins[slot] === 'receipt').length;
 }
 
 /** "2026-11-25T20:41:59-03:00" vira "25/11", no dia da própria nota. */

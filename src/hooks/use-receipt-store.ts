@@ -10,6 +10,7 @@ import {
   EMPTY_RECEIPT_DATA,
   linkProduct,
   patchStore,
+  removeReceipt,
   type AddReceiptResult,
   type MyStore,
   type ReceiptData,
@@ -21,6 +22,8 @@ export type SaveReceiptResult = Omit<AddReceiptResult, 'data'> | { status: 'need
 type Actions = {
   /** Guarda a nota e a loja dela, só com conta aberta. Ler a mesma nota de novo não a repete. */
   saveReceipt: (key: string, receipt: Receipt) => SaveReceiptResult;
+  /** Desfaz `saveReceipt` (o "Desfazer" do aviso). `dropStore`: a loja tinha entrado com esta nota. */
+  removeReceipt: (key: string, dropStore: boolean) => void;
   /** Cria uma loja sem nota e devolve o id dela; `null` sem conta aberta. */
   addStore: (name: string) => string | null;
   updateStore: (id: string, patch: Partial<Pick<MyStore, 'name' | 'kind'>>) => void;
@@ -54,6 +57,7 @@ export const createReceiptStore = (storage: DeviceStorage, hasAccount: () => boo
             if (result.status !== 'duplicate') set(() => data);
             return result;
           },
+          removeReceipt: (key, dropStore) => set((s) => removeReceipt(s, key, dropStore)),
           addStore: (name) => {
             if (!hasAccount()) return null;
             const id = randomUUID();
