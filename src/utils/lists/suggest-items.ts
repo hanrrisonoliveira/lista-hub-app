@@ -1,6 +1,6 @@
 import type { Item, List } from './list-types';
 import { parseQuickAdd, type QuickAdd } from './parse-quick-add';
-import { normalize } from './text';
+import { normalize } from '../text';
 
 const MIN_LETTERS = 2;
 const MAX_SUGGESTIONS = 8;

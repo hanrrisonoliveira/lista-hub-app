@@ -7,8 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, IconButton } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { Txt } from '@/components/txt';
-import { TRASH_DAYS } from '@/utils/list-selectors';
-import { colors, CONTENT_WIDTH, radius, space } from '@/utils/theme';
+import { TRASH_DAYS } from '@/utils/lists/list-selectors';
+import { colors, CONTENT_WIDTH, radius, space } from '@/utils/ui/theme';
 
 import { ArchiveArt, PasteArt, PricesArt, ReorderArt } from './illustrations';
 

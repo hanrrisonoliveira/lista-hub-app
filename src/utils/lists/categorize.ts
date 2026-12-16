@@ -1,4 +1,4 @@
-import { normalize } from './text';
+import { normalize } from '../text';
 
 /** Corredores do mercado, na ordem em que aparecem na lista. */
 export const CATEGORIES = [

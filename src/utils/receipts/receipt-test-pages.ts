@@ -13,12 +13,13 @@ export type FakeItem = {
   unit: string;
   total: string;
   discount: string;
+  ncm: string;
 };
 
 export const ITEMS: FakeItem[] = [
-  { name: 'REFRIGERANTE COLA 2L', code: '501', ean: '7894900011517', qty: '2,0000', unit: 'UN', total: '25,180', discount: '2,000' },
-  { name: 'BANANA NANICA KG', code: '77', ean: 'SEM GTIN', qty: '1,2500', unit: 'KG', total: '7,490', discount: '' },
-  { name: 'GOMA DE MASCAR', code: '9', ean: '96385074', qty: '1,0000', unit: 'UN', total: '1,500', discount: '' },
+  { name: 'REFRIGERANTE COLA 2L', code: '501', ean: '7894900011517', qty: '2,0000', unit: 'UN', total: '25,180', discount: '2,000', ncm: '22021000' },
+  { name: 'BANANA NANICA KG', code: '77', ean: 'SEM GTIN', qty: '1,2500', unit: 'KG', total: '7,490', discount: '', ncm: '08039000' },
+  { name: 'GOMA DE MASCAR', code: '9', ean: '96385074', qty: '1,0000', unit: 'UN', total: '1,500', discount: '', ncm: '17041000' },
 ];
 
 function field(label: string, value: string) {
@@ -38,6 +39,7 @@ export function tabsPage(items: FakeItem[] = ITEMS) {
       </tr></table>
       <table class="toggable box"><tr><td><table class="box"><tr>
         ${field('Código do Produto', item.code)}
+        ${field('Código NCM', item.ncm)}
         ${field('Valor do Desconto', item.discount)}
         ${field('Código EAN Comercial', item.ean)}
         ${field('Código EAN Tributável', item.ean)}

@@ -5,7 +5,7 @@ import { AppState } from 'react-native';
 import { rememberEmail, useAccount } from '@/hooks/use-account';
 import { useAppStore } from '@/hooks/use-app-store';
 import { markWelcomeSeen, needsWelcome } from '@/hooks/welcome';
-import { deviceStorage } from '@/utils/device-storage';
+import { deviceStorage } from '@/utils/account/device-storage';
 import { eraseAccount } from '@/utils/sync/account';
 
 /** Supabase simulado: guarda as linhas em memória e responde como a API. O nome com `mock` é exigido pelo Jest. */
@@ -60,7 +60,7 @@ function mockFrom(table: string) {
   return query;
 }
 
-jest.mock('@/utils/supabase', () => ({
+jest.mock('@/utils/account/supabase', () => ({
   supabase: {
     from: (table: string) => mockFrom(table),
     auth: {

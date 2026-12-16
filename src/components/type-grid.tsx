@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { LIST_TYPE_HINTS, LIST_TYPE_LABELS } from '@/utils/list-templates';
-import { LIST_TYPES, type ListType } from '@/utils/list-types';
-import { colors, listColors, radius, space } from '@/utils/theme';
+import { LIST_TYPE_HINTS, LIST_TYPE_LABELS } from '@/utils/lists/list-templates';
+import { LIST_TYPES, type ListType } from '@/utils/lists/list-types';
+import { colors, listColors, radius, space } from '@/utils/ui/theme';
 
 import { ListBadge } from './icon';
 import { Txt } from './txt';

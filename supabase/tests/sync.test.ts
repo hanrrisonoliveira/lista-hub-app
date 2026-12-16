@@ -2,8 +2,8 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'expo-crypto';
 
 import { createAppStore, type AppStoreApi } from '@/hooks/use-app-store';
-import { GUEST_KEY, storageKey } from '@/utils/device-storage';
-import { itemsOf } from '@/utils/list-selectors';
+import { GUEST_KEY, storageKey } from '@/utils/account/device-storage';
+import { itemsOf } from '@/utils/lists/list-selectors';
 import { closeAccount, openAccount } from '@/utils/sync/account';
 import { startSync, syncOnce } from '@/utils/sync/engine';
 

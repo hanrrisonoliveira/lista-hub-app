@@ -2,7 +2,7 @@ import { type Ref, useState } from 'react';
 import { StyleSheet, TextInput, type TextInputInstance, View } from 'react-native';
 
 import { Txt } from '@/components/txt';
-import { colors, fonts, radius, space } from '@/utils/theme';
+import { colors, fonts, radius, space } from '@/utils/ui/theme';
 
 export const CODE_LENGTH = 6;
 

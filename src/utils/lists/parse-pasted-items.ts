@@ -1,6 +1,6 @@
 import type { ListType } from './list-types';
 import { parseQuickAdd, type QuickAdd } from './parse-quick-add';
-import { capitalize, normalize, truncate } from './text';
+import { capitalize, normalize, truncate } from '../text';
 
 const MAX_NAME = 120;
 // Marcas invisíveis que o WhatsApp põe no texto, e os asteriscos e tis de negrito e riscado.

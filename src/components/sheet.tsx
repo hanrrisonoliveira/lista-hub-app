@@ -14,7 +14,7 @@ import {
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radius, space } from '@/utils/theme';
+import { colors, radius, space } from '@/utils/ui/theme';
 
 import { IconButton } from './button';
 import { holdToast } from './toast';

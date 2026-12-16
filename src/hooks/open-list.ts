@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-import type { ListType } from '@/utils/list-types';
+import type { ListType } from '@/utils/lists/list-types';
 
 import { useAppStore } from './use-app-store';
 

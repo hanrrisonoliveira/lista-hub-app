@@ -1,4 +1,4 @@
-import type { SyncStatus } from './sync/engine';
+import type { SyncStatus } from '../sync/engine';
 
 /** Formato do e-mail. Se ele existe mesmo, só a chegada do código confirma. */
 export function checkEmail(email: string): string | null {

@@ -10,14 +10,13 @@ import { ItemForm } from '@/components/item-form';
 import { ItemTabs, type ItemView } from '@/components/item-tabs';
 import { ListMenu, type ListMenuStart } from '@/components/list-menu';
 import { StoreTotals } from '@/components/store-totals';
-import { withSitePrices } from '@/utils/catalog';
 import { Txt } from '@/components/txt';
 import { useAppStore } from '@/hooks/use-app-store';
 import { useToday } from '@/hooks/use-today';
-import { doneItems, itemsOf, pendingSections, type Section } from '@/utils/list-selectors';
-import type { Item } from '@/utils/list-types';
-import { parseQuickAdd, type QuickAdd } from '@/utils/parse-quick-add';
-import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/utils/theme';
+import { doneItems, itemsOf, pendingSections, type Section } from '@/utils/lists/list-selectors';
+import type { Item } from '@/utils/lists/list-types';
+import { parseQuickAdd, type QuickAdd } from '@/utils/lists/parse-quick-add';
+import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/utils/ui/theme';
 
 import { AddBar } from './add-bar';
 import { ItemRow } from './item-row';
@@ -130,7 +129,7 @@ export function ListScreen({ id, rename }: { id: string; rename?: string }) {
               <>
                 {totalsScroll ? (
                   <View style={[styles.totals, { backgroundColor: theme.solid }]}>
-                    <StoreTotals storeNames={list.storeNames} items={withSitePrices(items, list)} />
+                    <StoreTotals storeNames={list.storeNames} items={items} />
                   </View>
                 ) : null}
                 {allDone ? (

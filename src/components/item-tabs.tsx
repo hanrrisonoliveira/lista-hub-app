@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Txt } from '@/components/txt';
-import type { ListType } from '@/utils/list-types';
-import { colors, fonts, listColors, radius, space } from '@/utils/theme';
+import type { ListType } from '@/utils/lists/list-types';
+import { colors, fonts, listColors, radius, space } from '@/utils/ui/theme';
 
 export type ItemView = 'pending' | 'done';
 

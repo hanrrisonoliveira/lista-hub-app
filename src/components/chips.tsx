@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet } from 'react-native';
 
-import { colors, fonts, space } from '@/utils/theme';
+import { colors, fonts, space } from '@/utils/ui/theme';
 
 import { Txt } from './txt';
 

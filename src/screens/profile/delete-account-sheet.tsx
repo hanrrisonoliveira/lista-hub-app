@@ -4,7 +4,7 @@ import { Button } from '@/components/button';
 import { Sheet } from '@/components/sheet';
 import { Txt } from '@/components/txt';
 import { deleteAccount } from '@/hooks/account';
-import { colors } from '@/utils/theme';
+import { colors } from '@/utils/ui/theme';
 
 export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);

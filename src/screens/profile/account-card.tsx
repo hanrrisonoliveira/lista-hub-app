@@ -8,8 +8,8 @@ import { Txt } from '@/components/txt';
 import { hasAccounts } from '@/hooks/account';
 import { useAccount } from '@/hooks/use-account';
 import { useAppStore } from '@/hooks/use-app-store';
-import { describeRejected, describeSync, type SyncView } from '@/utils/account-messages';
-import { colors, radius, space } from '@/utils/theme';
+import { describeRejected, describeSync, type SyncView } from '@/utils/account/account-messages';
+import { colors, radius, space } from '@/utils/ui/theme';
 
 import { DeleteAccountSheet } from './delete-account-sheet';
 import { SignOutSheet } from './sign-out-sheet';

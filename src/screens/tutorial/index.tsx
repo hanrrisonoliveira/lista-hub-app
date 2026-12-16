@@ -9,7 +9,7 @@ import { Button, IconButton } from '@/components/button';
 import { Txt } from '@/components/txt';
 import { hasAccounts } from '@/hooks/account';
 import { finishWelcome } from '@/hooks/welcome';
-import { colors, CONTENT_WIDTH, space } from '@/utils/theme';
+import { colors, CONTENT_WIDTH, space } from '@/utils/ui/theme';
 
 import { AddDemo, CheckDemo, PasteDemo, PricesDemo } from './demos';
 

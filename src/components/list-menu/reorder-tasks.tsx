@@ -20,10 +20,10 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { Icon } from '@/components/icon';
 import { Txt } from '@/components/txt';
 import { useAppStore } from '@/hooks/use-app-store';
-import { formatDay } from '@/utils/due-date';
-import type { Item } from '@/utils/list-types';
-import { indexAt, moveTo, type TaskDay, topOf } from '@/utils/reorder';
-import { colors, radius, space } from '@/utils/theme';
+import { formatDay } from '@/utils/lists/due-date';
+import type { Item } from '@/utils/lists/list-types';
+import { indexAt, moveTo, type TaskDay, topOf } from '@/utils/lists/reorder';
+import { colors, radius, space } from '@/utils/ui/theme';
 
 /** Perto da borda, a lista rola sozinha para alcançar o que está fora da tela. */
 const EDGE = 56;

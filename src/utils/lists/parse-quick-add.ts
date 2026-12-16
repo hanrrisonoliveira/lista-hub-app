@@ -1,4 +1,4 @@
-import { capitalize, normalize } from './text';
+import { capitalize, normalize } from '../text';
 import { parseQuantity, type Unit } from './units';
 
 export type QuickAdd = { name: string; quantity: number; unit: Unit };

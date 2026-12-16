@@ -7,7 +7,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
 import { connectAccount } from '@/hooks/account';
-import { colors } from '@/utils/theme';
+import { colors } from '@/utils/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
 

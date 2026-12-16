@@ -10,9 +10,9 @@ import { TypeGrid } from '@/components/type-grid';
 import { createAndOpen, openList } from '@/hooks/open-list';
 import { useAppStore } from '@/hooks/use-app-store';
 import { useToday } from '@/hooks/use-today';
-import { activeLists, isFinished, itemsOf } from '@/utils/list-selectors';
-import type { List } from '@/utils/list-types';
-import { colors, space } from '@/utils/theme';
+import { activeLists, isFinished, itemsOf } from '@/utils/lists/list-selectors';
+import type { List } from '@/utils/lists/list-types';
+import { colors, space } from '@/utils/ui/theme';
 
 import { FeaturedListCard, ListCard } from './list-cards';
 

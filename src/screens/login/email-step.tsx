@@ -4,8 +4,8 @@ import { Keyboard, StyleSheet, type TextInputInstance, View } from 'react-native
 import { Button } from '@/components/button';
 import { Field } from '@/components/field';
 import { Txt } from '@/components/txt';
-import { checkEmail } from '@/utils/account-messages';
-import { colors, space } from '@/utils/theme';
+import { checkEmail } from '@/utils/account/account-messages';
+import { colors, space } from '@/utils/ui/theme';
 
 import { PhonesArt } from './illustrations';
 import { StepLayout } from './step-layout';

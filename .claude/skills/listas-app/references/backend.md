@@ -58,8 +58,8 @@ Ao criar uma tabela: chave gerada no cliente, `updated_at` com trigger, índice 
 - Na nuvem, falta o serviço de envio (SMTP) próprio. O plano gratuito recusa os dois modelos sem ele, e o modelo padrão só traz um link, que o app não usa.
 - Não envie o `config.jsonc` inteiro com `config push`: ele tem endereços e limites que só servem no computador. Envie só os ajustes necessários, de uma pasta à parte com `--workdir`, e veja antes com `config diff`.
 - O app libera o reenvio após 30 segundos. Na nuvem, o intervalo mínimo entre e-mails (`max_frequency`) está em 30 segundos; um valor maior recusaria o reenvio.
-- **Servidor** (`src/utils/supabase-config.ts`): `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_KEY`, com a chave publicável. Sem as duas, em desenvolvimento, usa o Supabase local no computador que serve o app (porta 54321); fora dele, `supabase` é `null` e nada de conta aparece.
-- **Sessão** (`src/utils/session-storage.ts`): no `expo-secure-store`, em partes de até 2.000 bytes. O índice fica nos dados comuns, para uma reinstalação no iPhone não reabrir a conta antiga.
+- **Servidor** (`src/utils/account/supabase-config.ts`): `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_KEY`, com a chave publicável. Sem as duas, em desenvolvimento, usa o Supabase local no computador que serve o app (porta 54321); fora dele, `supabase` é `null` e nada de conta aparece.
+- **Sessão** (`src/utils/account/session-storage.ts`): no `expo-secure-store`, em partes de até 2.000 bytes. O índice fica nos dados comuns, para uma reinstalação no iPhone não reabrir a conta antiga.
 - O acesso só é renovado com o app na tela.
 - O servidor usa o mesmo código (`otp_expired`) para número errado e vencido, por isso a mensagem cita os dois.
 
@@ -73,28 +73,6 @@ Ao criar uma tabela: chave gerada no cliente, `updated_at` com trigger, índice 
 4. Só depois do sucesso, o app limpa os dados locais daquela conta (`eraseAccount`). Outro celular com a mesma conta passa a pedir novo login e mantém a cópia dele.
 
 Regras gerais: validar a entrada, limitar tempo e repetição, devolver erro curto com código estável. O app traduz o código para português.
-
-## Robô de preços (`collect-prices`)
-
-**Abandonado em 16/12/2026** (a fase 6 passou a usar as notas fiscais). O código fica guardado; não ligue na nuvem. Catálogo igual para todos. O app lê `catalog_stores`, `catalog_products` e `catalog_prices` com ou sem login; só o robô grava, com a chave de serviço. `catalog_sources` (código de cada produto no site) e `catalog_runs` (última tentativa de cada tarefa) nem são lidas pelo app.
-
-| Arquivo em `supabase/functions/collect-prices/` | Papel |
-|---|---|
-| `chains.ts` | redes autorizadas: endereço VTEX, coleção dos mais vendidos, quantidade |
-| `vtex.ts` | busca de produtos e simulação do carrinho, com pausa, limite e prazo |
-| `collect.ts` | `refreshProducts` e `collectStore`, sem saber do banco (`CatalogDb`) |
-| `db.ts` | gravação no Supabase |
-| `index.ts` | Edge Function: confere a senha e trabalha em segundo plano |
-
-- **Duas tarefas**, cada uma numa chamada, para caber nos 150 segundos do plano gratuito: `{"task":"products","chain":"boa"}` (os 500 mais vendidos, por semana) e `{"task":"prices","store":"boa:boa006"}` (preços da loja, por dia). Produto que sai dos mais vendidos continua sendo consultado.
-- **Agendamento:** `private.request_price_collection()`, pelo `pg_cron` a cada 15 minutos das 6h às 10h45 de Brasília, pede uma tarefa por vez: produtos primeiro, depois a loja mais atrasada. A que falhou volta após 50 minutos. Nunca há dois pedidos simultâneos ao mesmo site.
-- **Educação com o site:** `ListaHubBot/1.0`, 3 segundos entre pedidos, 20 produtos por simulação. No 429, espera o `Retry-After` (ou 30 s), tenta 2 vezes e desiste, gravando o que já veio. Não troque a identificação nem contorne bloqueio: peça liberação ao mercado.
-- **Preço indisponível** mantém o último valor com `available = false`; o app não o usa.
-- **Só produto por unidade** com GTIN válido. A granel (kg) fica para depois.
-- **Ensaio sem gravar:** `node scripts/collect-prices.ts boa 40` (Node 23.6+), tabela em CSV na pasta temporária. Faz pedidos de verdade; não repita em sequência.
-- `_shared/barcode.ts` é cópia de `src/utils/barcode.ts` (as funções não importam de `src/`); o teste confere que concordam.
-
-**Ligar na nuvem** (só com pedido do dono): aplicar a migração; `npx supabase functions deploy collect-prices`; criar uma senha longa e guardá-la em `npx supabase secrets set COLLECT_PRICES_SECRET=...`; no editor SQL, `select vault.create_secret('https://<projeto>.supabase.co', 'project_url')` e `select vault.create_secret('<a mesma senha>', 'collect_prices_secret')`. Acompanhar por `select * from public.catalog_runs`. Pausar: `update public.catalog_stores set active = false where chain = 'boa'`.
 
 ## Privacidade
 

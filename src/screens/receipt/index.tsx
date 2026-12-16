@@ -6,9 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, IconButton } from '@/components/button';
 import { Field } from '@/components/field';
 import { Txt } from '@/components/txt';
-import { parseReceiptKey, type Receipt } from '@/utils/receipt';
-import type { ReceiptLoadResult } from '@/utils/receipt-steps';
-import { colors, CONTENT_WIDTH, radius, space } from '@/utils/theme';
+import { parseReceiptKey, type Receipt } from '@/utils/receipts/receipt';
+import type { ReceiptLoadResult } from '@/utils/receipts/receipt-steps';
+import { colors, CONTENT_WIDTH, radius, space } from '@/utils/ui/theme';
 
 import { ReceiptLoader } from './receipt-loader';
 import { ReceiptView } from './receipt-view';

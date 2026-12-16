@@ -35,7 +35,7 @@ Em 13/12/2026:
 
 Em 14/12/2026, no emulador: com letra grande, os totais mostram um mercado por linha, com o nome inteiro.
 
-Também em 14/12/2026, no emulador Android 17: adição rápida, sugestões, colagem com "Desfazer", opções ao segurar, finalizadas, arquivar, excluir e restaurar, troca de abas e o painel de colar com letra 1,5. Tudo passou. O texto selecionado estava ilegível no Android e foi corrigido em `src/utils/selection.ts`.
+Também em 14/12/2026, no emulador Android 17: adição rápida, sugestões, colagem com "Desfazer", opções ao segurar, finalizadas, arquivar, excluir e restaurar, troca de abas e o painel de colar com letra 1,5. Tudo passou. O texto selecionado estava ilegível no Android e foi corrigido em `src/utils/ui/selection.ts`.
 
 Se o emulador ligar e ficar "offline", o estado salvo travou: abra com `emulator -avd <nome> -no-snapshot`, que não apaga os dados.
 
@@ -44,5 +44,7 @@ Ainda em 14/12/2026, no tablet Samsung SM-X205 (Android 14): o teclado cobria os
 Em 15/12/2026, com a letra no máximo, no mesmo tablet e no emulador Android 17: os preços de cada item e a tabela da aba Preços mostram um mercado por linha, como os totais. No emulador, a faixa amarela do destaque do Início passou a mostrar o valor abaixo da frase. A letra do tablet fica em 1,1 e a do emulador em 1,0; volte a elas depois de testar. No mesmo dia, o dono conferiu essas três telas no iPhone, com letra grande, e aprovou.
 
 Em 16/12/2026, no emulador Android 17 deste computador (`~/Android/Sdk`, sem o SDK no PATH; `Medium_Phone_API_37.0`): a tela de teste de nota fiscal leu uma nota real pelo navegador embutido, na versão para computador, com o desconto de cada item, e a câmera abriu com o pedido de permissão. O emulador não tem como mostrar um QR code de verdade.
+
+Ainda em 16/12/2026, o dono conferiu a mesma tela no iPhone, pelo Expo Go, lendo o QR code de uma nota real.
 
 Falta testar o resto do app em um Android de verdade.

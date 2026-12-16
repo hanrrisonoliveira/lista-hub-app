@@ -10,6 +10,8 @@ export type DeviceStorage = {
 export const GUEST_KEY = 'listahub:guest';
 export const ACTIVE_KEY = 'listahub:active';
 export const storageKey = (userId: string) => `listahub:user:${userId}`;
+/** Notas fiscais e lojas, ao lado das listas da mesma conta. */
+export const receiptsKey = (listsKey: string) => `${listsKey}:receipts`;
 
 /**
  * Leitura e escrita síncronas: a primeira tela já nasce com os dados

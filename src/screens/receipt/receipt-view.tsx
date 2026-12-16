@@ -1,10 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Txt } from '@/components/txt';
-import { formatMoney } from '@/utils/money';
-import type { Receipt, ReceiptItem } from '@/utils/receipt';
-import { formatQuantity, UNIT_LABELS } from '@/utils/units';
-import { colors, radius, space } from '@/utils/theme';
+import { formatMoney } from '@/utils/prices/money';
+import type { Receipt, ReceiptItem } from '@/utils/receipts/receipt';
+import { formatQuantity, UNIT_LABELS } from '@/utils/lists/units';
+import { colors, radius, space } from '@/utils/ui/theme';
 
 /** O que foi lido da nota: loja, data, produtos com o preço pago e o total. */
 export function ReceiptView({ receipt }: { receipt: Receipt }) {

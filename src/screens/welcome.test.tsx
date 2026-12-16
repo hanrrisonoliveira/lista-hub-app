@@ -2,10 +2,10 @@ import { router } from 'expo-router';
 import { act, cleanup, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { useAppStore } from '@/hooks/use-app-store';
-import { deviceStorage } from '@/utils/device-storage';
+import { deviceStorage } from '@/utils/account/device-storage';
 
 // Sem servidor configurado, como na versão atual: nada de conta aparece.
-jest.mock('@/utils/supabase', () => ({ supabase: null }));
+jest.mock('@/utils/account/supabase', () => ({ supabase: null }));
 
 const press = (label: string | RegExp) => fireEvent.press(screen.getByRole('button', { name: label }));
 const open = (initialUrl = '/') => renderRouter('./src/app', { initialUrl });

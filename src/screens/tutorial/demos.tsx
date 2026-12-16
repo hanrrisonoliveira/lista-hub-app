@@ -6,13 +6,13 @@ import { Icon } from '@/components/icon';
 import { ItemTabs, type ItemView } from '@/components/item-tabs';
 import { StoreTotals } from '@/components/store-totals';
 import { Txt } from '@/components/txt';
-import { CATEGORIES, categorize, CATEGORY_LABELS } from '@/utils/categorize';
-import type { StoreNames } from '@/utils/list-types';
-import { formatMoney, speakMoney } from '@/utils/money';
-import { parsePastedItems } from '@/utils/parse-pasted-items';
-import { parseQuickAdd, type QuickAdd } from '@/utils/parse-quick-add';
-import { colors, fonts, listColors, radius, space } from '@/utils/theme';
-import { itemAmount } from '@/utils/units';
+import { CATEGORIES, categorize, CATEGORY_LABELS } from '@/utils/lists/categorize';
+import type { StoreNames } from '@/utils/lists/list-types';
+import { formatMoney, speakMoney } from '@/utils/prices/money';
+import { parsePastedItems } from '@/utils/lists/parse-pasted-items';
+import { parseQuickAdd, type QuickAdd } from '@/utils/lists/parse-quick-add';
+import { colors, fonts, listColors, radius, space } from '@/utils/ui/theme';
+import { itemAmount } from '@/utils/lists/units';
 
 // Os exemplos usam as mesmas regras do app, para nunca mostrarem algo que ele não faz.
 

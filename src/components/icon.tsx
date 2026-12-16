@@ -2,8 +2,8 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { type ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import type { ListType } from '@/utils/list-types';
-import { colors, listColors, radius } from '@/utils/theme';
+import type { ListType } from '@/utils/lists/list-types';
+import { colors, listColors, radius } from '@/utils/ui/theme';
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 

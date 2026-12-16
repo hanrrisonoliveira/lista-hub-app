@@ -7,7 +7,7 @@ import { Button } from '@/components/button';
 import { Txt } from '@/components/txt';
 import { hasAccounts } from '@/hooks/account';
 import { finishWelcome } from '@/hooks/welcome';
-import { colors, CONTENT_WIDTH, radius, space } from '@/utils/theme';
+import { colors, CONTENT_WIDTH, radius, space } from '@/utils/ui/theme';
 
 import { GroceriesArt } from './illustration';
 

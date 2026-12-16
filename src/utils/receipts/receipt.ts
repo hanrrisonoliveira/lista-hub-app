@@ -6,7 +6,7 @@
 // a resumida, que abre pelo QR code, só traz o desconto total.
 
 import { normalizeBarcode } from './barcode';
-import type { Unit } from './units';
+import type { Unit } from '../lists/units';
 
 /** Página da Fazenda de SP que o QR code abre. */
 export const SP_RECEIPT_URL =
@@ -95,6 +95,8 @@ export type ReceiptItem = {
   storeCode: string | null;
   /** Código de barras com 14 dígitos; `null` em frutas, carnes e pães por peso ("SEM GTIN") e na versão resumida. */
   barcode: string | null;
+  /** Classificação fiscal (NCM), 8 dígitos. Diz se é comida, remédio, limpeza... `null` na versão resumida. */
+  ncm: string | null;
   quantity: number;
   unit: Unit;
   /** Como a nota escreve a medida: "UN", "KG", "PC"... */
@@ -174,6 +176,7 @@ function parseTabsPage(html: string): Receipt | null {
       name: cell('descricao'),
       storeCode: first(fields, 'Código do Produto'),
       barcode: normalizeBarcode(first(fields, 'Código EAN Comercial') ?? ''),
+      ncm: normalizeNcm(first(fields, 'Código NCM')),
       quantity: cell('qtd'),
       rawUnit: cell('uc'),
       total: cell('vb'),
@@ -270,6 +273,7 @@ function parseSummaryPage(html: string): Receipt | null {
       name: textOf(/<span class="txtTit">([\s\S]*?)<\/span>/.exec(row)?.[1]),
       storeCode: code ?? null,
       barcode: null,
+      ncm: null,
       quantity: span('Rqtd'),
       rawUnit: span('RUN'),
       total: span('valor'),
@@ -308,6 +312,7 @@ function buildItem(raw: {
   name: string;
   storeCode: string | null;
   barcode: string | null;
+  ncm: string | null;
   quantity: string;
   rawUnit: string;
   total: string;
@@ -322,6 +327,7 @@ function buildItem(raw: {
     name: raw.name,
     storeCode: raw.storeCode,
     barcode: raw.barcode,
+    ncm: raw.ncm,
     quantity,
     unit: receiptUnit(raw.rawUnit),
     rawUnit: raw.rawUnit.toUpperCase(),
@@ -363,6 +369,12 @@ function parseIssuedAt(text: string | null): string | null {
   const [, day, month, year, hour, minute, second, offset = '-03:00'] = match;
   const iso = `${year}-${month}-${day}T${hour}:${minute}:${second}${offset}`;
   return Number.isNaN(Date.parse(iso)) ? null : iso;
+}
+
+/** "2202.10.00" e "22021000" viram "22021000". */
+function normalizeNcm(text: string | null): string | null {
+  const clean = (text ?? '').replace(/[.\s]/g, '');
+  return /^\d{8}$/.test(clean) ? clean : null;
 }
 
 function normalizeCnpj(text: string | null): string | null {

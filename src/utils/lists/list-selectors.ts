@@ -1,7 +1,7 @@
 import { CATEGORIES, CATEGORY_LABELS } from './categorize';
 import { DUE_GROUP_LABELS, DUE_GROUPS, dueGroup } from './due-date';
 import type { Item, List } from './list-types';
-import { normalize } from './text';
+import { normalize } from '../text';
 
 type Items = Readonly<Record<string, Item>>;
 type Lists = Readonly<Record<string, List>>;

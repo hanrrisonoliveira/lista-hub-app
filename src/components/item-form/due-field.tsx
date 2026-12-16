@@ -5,8 +5,8 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Chips } from '@/components/chips';
 import { Txt } from '@/components/txt';
 import { useToday } from '@/hooks/use-today';
-import { addDays, formatDay, fromDay, toDay } from '@/utils/due-date';
-import { space } from '@/utils/theme';
+import { addDays, formatDay, fromDay, toDay } from '@/utils/lists/due-date';
+import { space } from '@/utils/ui/theme';
 
 type Choice = 'none' | 'today' | 'tomorrow' | 'other';
 

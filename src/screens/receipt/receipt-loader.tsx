@@ -2,7 +2,7 @@ import { type ComponentRef, useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
-import type { Receipt } from '@/utils/receipt';
+import type { Receipt } from '@/utils/receipts/receipt';
 import {
   DESKTOP_USER_AGENT,
   nextReceiptStep,
@@ -10,7 +10,7 @@ import {
   type ReceiptLoadResult,
   receiptTimeout,
   SEND_PAGE_SCRIPT,
-} from '@/utils/receipt-steps';
+} from '@/utils/receipts/receipt-steps';
 
 const TIMEOUT_MS = 30_000;
 

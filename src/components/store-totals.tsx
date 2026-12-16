@@ -1,11 +1,11 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Txt } from '@/components/txt';
-import { compareStores, type PricedItem } from '@/utils/compare-stores';
-import { describeComparison } from '@/utils/describe-comparison';
-import type { StoreNames } from '@/utils/list-types';
-import { formatMoney } from '@/utils/money';
-import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/utils/theme';
+import { compareStores, type PricedItem } from '@/utils/prices/compare-stores';
+import { describeComparison } from '@/utils/prices/describe-comparison';
+import type { StoreNames } from '@/utils/lists/list-types';
+import { formatMoney } from '@/utils/prices/money';
+import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/utils/ui/theme';
 
 /** Total da lista em cada supermercado e a conclusão. */
 export function StoreTotals({ storeNames, items }: { storeNames: StoreNames; items: PricedItem[] }) {

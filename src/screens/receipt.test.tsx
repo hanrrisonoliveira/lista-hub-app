@@ -1,8 +1,8 @@
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { markWelcomeSeen } from '@/hooks/welcome';
-import { SP_RECEIPT_URL } from '@/utils/receipt';
-import { KEY, summaryPage, tabsPage } from '@/utils/receipt-test-pages';
+import { SP_RECEIPT_URL } from '@/utils/receipts/receipt';
+import { KEY, summaryPage, tabsPage } from '@/utils/receipts/receipt-test-pages';
 
 const QR = `${SP_RECEIPT_URL}?p=${KEY}%7C3%7C1`;
 
@@ -32,7 +32,7 @@ type MockWebViewProps = {
 };
 jest.mock('react-native-webview', () => {
   const { forwardRef, useEffect, useImperativeHandle, useRef } = jest.requireActual('react');
-  const { SEND_PAGE_SCRIPT, OPEN_TABS_SCRIPT } = jest.requireActual('@/utils/receipt-steps');
+  const { SEND_PAGE_SCRIPT, OPEN_TABS_SCRIPT } = jest.requireActual('@/utils/receipts/receipt-steps');
   const WebView = forwardRef((props: MockWebViewProps, ref: unknown) => {
     const page = useRef(0);
     mockUserAgent = props.userAgent;
@@ -60,7 +60,7 @@ jest.mock('react-native-webview', () => {
   });
   return { WebView };
 });
-jest.mock('@/utils/supabase', () => ({ supabase: null }));
+jest.mock('@/utils/account/supabase', () => ({ supabase: null }));
 
 const press = (label: string | RegExp) => fireEvent.press(screen.getByRole('button', { name: label }));
 

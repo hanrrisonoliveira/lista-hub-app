@@ -2,8 +2,8 @@ import type { Session } from '@supabase/supabase-js';
 import { addNetworkStateListener } from 'expo-network';
 import { AppState } from 'react-native';
 
-import { describeLoginError } from '@/utils/account-messages';
-import { supabase } from '@/utils/supabase';
+import { describeLoginError } from '@/utils/account/account-messages';
+import { supabase } from '@/utils/account/supabase';
 import { closeAccount, eraseAccount, openAccount } from '@/utils/sync/account';
 import { startSync } from '@/utils/sync/engine';
 
