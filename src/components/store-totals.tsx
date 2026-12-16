@@ -8,8 +8,16 @@ import { formatMoney } from '@/utils/prices/money';
 import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/utils/ui/theme';
 
 /** Total da lista em cada supermercado e a conclusão. */
-export function StoreTotals({ storeNames, items }: { storeNames: StoreNames; items: PricedItem[] }) {
-  const result = compareStores(items);
+type Props = {
+  storeNames: StoreNames;
+  items: PricedItem[];
+  /** Colunas na comparação (`slotsInUse`); sem ela, as 3. */
+  slots?: readonly number[];
+};
+
+export function StoreTotals({ storeNames, items, slots }: Props) {
+  const result = compareStores(items, slots);
+  const { totals } = result;
   const verdict = describeComparison(result, storeNames);
   const { onSolid, dark } = listColors.market;
   // Com letra grande, um mercado por linha: lado a lado, os nomes seriam cortados e ficariam iguais.
@@ -17,10 +25,11 @@ export function StoreTotals({ storeNames, items }: { storeNames: StoreNames; ite
 
   return (
     <View style={styles.container}>
-      {result.totals ? (
+      {totals ? (
         <View style={stacked ? styles.stack : styles.row}>
-          {result.totals.map((total, i) => {
-            const best = result.winners.length < 3 && result.winners.includes(i);
+          {result.slots.map((i) => {
+            const total = totals[i] ?? 0;
+            const best = result.winners.length < result.slots.length && result.winners.includes(i);
             const color = best ? colors.text : onSolid;
             return (
               <View

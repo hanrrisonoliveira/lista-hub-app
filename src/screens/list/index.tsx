@@ -13,7 +13,7 @@ import { StoreTotals } from '@/components/store-totals';
 import { Txt } from '@/components/txt';
 import { useAppStore } from '@/hooks/use-app-store';
 import { useToday } from '@/hooks/use-today';
-import { doneItems, itemsOf, pendingSections, type Section } from '@/utils/lists/list-selectors';
+import { doneItems, itemsOf, pendingSections, slotsInUse, type Section } from '@/utils/lists/list-selectors';
 import type { Item } from '@/utils/lists/list-types';
 import { parseQuickAdd, type QuickAdd } from '@/utils/lists/parse-quick-add';
 import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/utils/ui/theme';
@@ -129,7 +129,7 @@ export function ListScreen({ id, rename }: { id: string; rename?: string }) {
               <>
                 {totalsScroll ? (
                   <View style={[styles.totals, { backgroundColor: theme.solid }]}>
-                    <StoreTotals storeNames={list.storeNames} items={items} />
+                    <StoreTotals storeNames={list.storeNames} items={items} slots={slotsInUse(list)} />
                   </View>
                 ) : null}
                 {allDone ? (

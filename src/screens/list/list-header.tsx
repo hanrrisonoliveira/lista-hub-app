@@ -5,6 +5,7 @@ import { IconButton } from '@/components/button';
 import { ProgressBar } from '@/components/progress-bar';
 import { StoreTotals } from '@/components/store-totals';
 import { Txt } from '@/components/txt';
+import { slotsInUse } from '@/utils/lists/list-selectors';
 import type { Item, List } from '@/utils/lists/list-types';
 import { listColors, radius, space } from '@/utils/ui/theme';
 
@@ -33,7 +34,7 @@ export function ListHeader({ list, items, showTotals, onBack, onMenu }: Props) {
       {items.length > 0 ? (
         <ProgressBar value={done / items.length} color={theme.onSolid} track={theme.dark} />
       ) : null}
-      {showTotals ? <StoreTotals storeNames={list.storeNames} items={items} /> : null}
+      {showTotals ? <StoreTotals storeNames={list.storeNames} items={items} slots={slotsInUse(list)} /> : null}
     </View>
   );
 }

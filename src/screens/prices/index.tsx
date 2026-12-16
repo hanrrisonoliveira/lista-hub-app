@@ -10,7 +10,7 @@ import { createAndOpen, openList } from '@/hooks/open-list';
 import { useAppStore } from '@/hooks/use-app-store';
 import { compareStores, lineTotal } from '@/utils/prices/compare-stores';
 import { describeComparison } from '@/utils/prices/describe-comparison';
-import { activeLists, itemsOf } from '@/utils/lists/list-selectors';
+import { activeLists, itemsOf, slotsInUse } from '@/utils/lists/list-selectors';
 import type { Item } from '@/utils/lists/list-types';
 import { formatMoney } from '@/utils/prices/money';
 import { colors, listColors, radius, space } from '@/utils/ui/theme';
@@ -40,15 +40,16 @@ export function PricesScreen() {
   }
 
   const items = itemsOf(allItems, list.id);
-  // Os preços do site entram nas contas; para editar, a tabela recebe os itens originais.
-  const result = compareStores(items);
+  const slots = slotsInUse(list);
+  const result = compareStores(items, slots);
   const verdict = describeComparison(result, list.storeNames);
-  const best = result.totals && result.winners.length > 0 ? result.totals[result.winners[0]] : null;
+  const best = result.totals && result.winners.length > 0 ? (result.totals[result.winners[0]] ?? null) : null;
 
-  // Quanto custaria comprar cada item onde ele é mais barato.
+  // Quanto custaria comprar cada item onde ele é mais barato, entre as lojas em uso.
   const split = items.reduce((sum, item) => {
-    if (item.prices.includes(null)) return sum;
-    return sum + Math.min(...item.prices.map((p) => lineTotal(item.quantity, p as number)));
+    const prices = slots.map((slot) => item.prices[slot]);
+    if (prices.includes(null)) return sum;
+    return sum + Math.min(...prices.map((p) => lineTotal(item.quantity, p as number)));
   }, 0);
 
   return (

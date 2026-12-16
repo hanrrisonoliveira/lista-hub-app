@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Txt } from '@/components/txt';
 import { compareStores, lineTotal } from '@/utils/prices/compare-stores';
+import { slotsInUse } from '@/utils/lists/list-selectors';
 import type { Item, List } from '@/utils/lists/list-types';
 import { formatAmount, speakMoney } from '@/utils/prices/money';
 import { colors, fonts, LARGE_TEXT, radius, space } from '@/utils/ui/theme';
@@ -10,17 +11,22 @@ import { formatAmountWithUnit } from '@/utils/lists/units';
 type Props = { list: List; items: Item[]; onSelect: (item: Item) => void };
 
 export function PriceTable({ list, items, onSelect }: Props) {
-  const { totals, winners } = compareStores(items);
+  // Só as colunas na comparação; `names`, `values` e os totais seguem a ordem delas.
+  const slots = slotsInUse(list);
+  const names = slots.map((slot) => list.storeNames[slot]);
+  const comparison = compareStores(items, slots);
+  const totals = comparison.totals ? slots.map((slot) => comparison.totals?.[slot] ?? 0) : null;
   // Com letra grande, as colunas ficam estreitas demais e cortam os nomes: cada item vira um bloco, um mercado por linha.
   const stacked = useWindowDimensions().fontScale > LARGE_TEXT;
 
   const rows = items.map((item, index) => {
-    const values = items[index].prices.map((p) => (p === null ? null : lineTotal(item.quantity, p)));
+    const values = slots.map((slot) => items[index].prices[slot]).map((p) => (p === null ? null : lineTotal(item.quantity, p)));
     const known = values.filter((v) => v !== null);
     const lowest = known.length > 1 ? Math.min(...known) : null;
     return { item, values, best: values.map((v) => v !== null && v === lowest) };
   });
-  const bestTotals = totals?.map((_, i) => winners.length < 3 && winners.includes(i));
+  const { winners } = comparison;
+  const bestTotals = totals?.map((_, i) => winners.length < slots.length && winners.includes(slots[i]));
 
   if (stacked) {
     return (
@@ -30,14 +36,14 @@ export function PriceTable({ list, items, onSelect }: Props) {
             key={item.id}
             onPress={() => onSelect(item)}
             accessibilityRole="button"
-            accessibilityLabel={describe(item, values, list)}
+            accessibilityLabel={describe(item, values, names)}
             style={[styles.block, styles.line]}>
             <Txt variant="support" style={styles.semibold}>{item.name}</Txt>
             <Txt variant="small" color={colors.textMuted}>{formatAmountWithUnit(item.quantity, item.unit)}</Txt>
             {values.map((value, i) => (
               <StoreLine
                 key={i}
-                name={list.storeNames[i]}
+                name={names[i]}
                 value={value === null ? '–' : formatAmount(value)}
                 highlight={best[i] ? colors.priceBest : undefined}
               />
@@ -51,7 +57,7 @@ export function PriceTable({ list, items, onSelect }: Props) {
             {totals.map((total, i) => (
               <StoreLine
                 key={i}
-                name={list.storeNames[i]}
+                name={names[i]}
                 value={formatAmount(total)}
                 highlight={bestTotals[i] ? colors.totalBest : undefined}
                 bold
@@ -67,7 +73,7 @@ export function PriceTable({ list, items, onSelect }: Props) {
     <View style={styles.table}>
       <View style={styles.row}>
         <Txt variant="support" color={colors.textMuted} style={[styles.name, styles.bold]}>Item</Txt>
-        {list.storeNames.map((name, i) => (
+        {names.map((name, i) => (
           <Txt key={i} variant="small" color={colors.textMuted} numberOfLines={2} style={[styles.cell, styles.bold]}>
             {name}
           </Txt>
@@ -79,7 +85,7 @@ export function PriceTable({ list, items, onSelect }: Props) {
           key={item.id}
           onPress={() => onSelect(item)}
           accessibilityRole="button"
-          accessibilityLabel={describe(item, values, list)}
+          accessibilityLabel={describe(item, values, names)}
           style={[styles.row, styles.line]}>
           <View style={styles.name}>
             <Txt variant="support" style={styles.semibold}>{item.name}</Txt>
@@ -115,8 +121,8 @@ export function PriceTable({ list, items, onSelect }: Props) {
   );
 }
 
-function describe(item: Item, values: (number | null)[], list: List) {
-  const spoken = values.map((v, i) => `${list.storeNames[i]}, ${v === null ? 'sem preço' : speakMoney(v)}`);
+function describe(item: Item, values: (number | null)[], names: string[]) {
+  const spoken = values.map((v, i) => `${names[i]}, ${v === null ? 'sem preço' : speakMoney(v)}`);
   return `Alterar preços de ${item.name}. ${spoken.join('. ')}`;
 }
 

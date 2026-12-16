@@ -6,6 +6,7 @@ import {
   type List,
   type Prices,
   type StoreIds,
+  type StoresInUse,
   type StoreNames,
 } from '../lists/list-types';
 import { UNITS } from '../lists/units';
@@ -66,6 +67,7 @@ export function mergeRows(
       name: row.name as string,
       storeNames: old?.storeNames ?? DEFAULT_STORES,
       ...(old?.storeIds ? { storeIds: old.storeIds } : {}),
+      ...(old?.storesInUse ? { storesInUse: old.storesInUse } : {}),
       position: old?.position ?? 0,
       archivedAt: old?.archivedAt ?? null,
       createdAt: iso(row.created_at),
@@ -88,7 +90,17 @@ export function mergeRows(
     if ('store_id' in row && (row.store_id !== null || storeIds)) {
       storeIds = replaceAt<StoreIds>(storeIds ?? [null, null, null], slot, row.store_id as string | null);
     }
-    lists[list.id] = { ...list, storeNames, ...(storeIds ? { storeIds } : {}) };
+    // Mesma regra: coluna fora da comparação, ou lista que já tem alguma fora.
+    let { storesInUse } = list;
+    if ('in_use' in row && (row.in_use === false || storesInUse)) {
+      storesInUse = replaceAt<StoresInUse>(storesInUse ?? [true, true, true], slot, row.in_use as boolean);
+    }
+    lists[list.id] = {
+      ...list,
+      storeNames,
+      ...(storeIds ? { storeIds } : {}),
+      ...(storesInUse ? { storesInUse } : {}),
+    };
   }
   for (const row of current('list_items')) {
     const id = row.id as string;

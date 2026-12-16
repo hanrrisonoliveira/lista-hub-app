@@ -21,6 +21,19 @@ test('cria listas com nomes únicos e reaproveita os supermercados', () => {
   expect(store().lists[first].storeNames).toEqual(['Extra', 'Mercado 2', 'Assaí']);
 });
 
+test('tira colunas da comparação, mas sempre deixa uma, e a próxima lista nasce igual', () => {
+  const list = store().createList('market');
+  expect(store().lists[list].storesInUse).toBeUndefined();
+  store().setStoreInUse(list, 0, false);
+  store().setStoreInUse(list, 2, false);
+  store().setStoreInUse(list, 1, false);
+  expect(store().lists[list].storesInUse).toEqual([false, true, false]);
+  const next = store().createList('market');
+  expect(store().lists[next].storesInUse).toEqual([false, true, false]);
+  store().setStoreInUse(list, 0, true);
+  expect(store().lists[list].storesInUse).toEqual([true, true, false]);
+});
+
 test('marca, agrupa por corredor e resume o que falta', () => {
   const id = store().createList('market');
   for (const name of ['Leite', 'Banana', 'Tomate', 'Arroz']) store().addItem(id, { name });

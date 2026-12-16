@@ -7,8 +7,10 @@ export type ListType = (typeof LIST_TYPES)[number];
 export type StoreNames = [string, string, string];
 export const DEFAULT_STORES: StoreNames = ['Mercado 1', 'Mercado 2', 'Mercado 3'];
 export type Prices = [number | null, number | null, number | null];
-/** Loja do catálogo ligada a cada coluna de preço, como "boa:boa006". */
+/** Loja de "Minhas lojas" ligada a cada coluna de preço, como "cnpj:12345678000190". */
 export type StoreIds = [string | null, string | null, string | null];
+/** Se cada coluna de preço está na comparação. */
+export type StoresInUse = [boolean, boolean, boolean];
 
 export type List = {
   id: string;
@@ -20,6 +22,11 @@ export type List = {
    * então o app funciona com um banco que ainda não tem a coluna.
    */
   storeIds?: StoreIds;
+  /**
+   * Ausente enquanto as 3 colunas estão na comparação; vale o mesmo cuidado de `storeIds`.
+   * Uma versão anterior do app ignora o campo e mostra as 3 colunas.
+   */
+  storesInUse?: StoresInUse;
   position: number;
   archivedAt: string | null;
   createdAt: string;

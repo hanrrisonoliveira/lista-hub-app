@@ -8,6 +8,7 @@ import { Txt } from '@/components/txt';
 import { useAppStore } from '@/hooks/use-app-store';
 import { lineTotal } from '@/utils/prices/compare-stores';
 import { dueGroup, formatDay } from '@/utils/lists/due-date';
+import { slotsInUse } from '@/utils/lists/list-selectors';
 import type { Item, List } from '@/utils/lists/list-types';
 import { formatMoney, speakMoney } from '@/utils/prices/money';
 import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/utils/ui/theme';
@@ -74,7 +75,9 @@ export const ItemRow = memo(function ItemRow({ item, list, today, first, last, o
 function PriceRow({ item, list, onPress }: { item: Item; list: List; onPress: () => void }) {
   // Com letra grande, um mercado por linha: lado a lado, os nomes seriam cortados e ficariam iguais.
   const stacked = useWindowDimensions().fontScale > LARGE_TEXT;
-  const totals = item.prices.map((p) => (p === null ? null : lineTotal(item.quantity, p)));
+  // Só as colunas na comparação; as outras nem aparecem.
+  const slots = slotsInUse(list);
+  const totals = slots.map((slot) => item.prices[slot]).map((p) => (p === null ? null : lineTotal(item.quantity, p)));
   const known = totals.filter((t) => t !== null);
 
   if (known.length === 0) {
@@ -93,7 +96,7 @@ function PriceRow({ item, list, onPress }: { item: Item; list: List; onPress: ()
   const spoken = totals
     .map((t, i) => {
       const value = t === null ? 'sem preço' : speakMoney(t);
-      return `${list.storeNames[i]}, ${value}${t !== null && t === lowest ? ', menor preço' : ''}`;
+      return `${list.storeNames[slots[i]]}, ${value}${t !== null && t === lowest ? ', menor preço' : ''}`;
     })
     .join('. ');
 
@@ -112,7 +115,7 @@ function PriceRow({ item, list, onPress }: { item: Item; list: List; onPress: ()
               numberOfLines={stacked ? 2 : 1}
               color={best ? colors.text : colors.textMuted}
               style={styles.name}>
-              {list.storeNames[i]}
+              {list.storeNames[slots[i]]}
             </Txt>
             <Txt
               numberOfLines={1}

@@ -24,7 +24,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - O lançamento nas lojas será já com o login (decidido em 14/12/2026).
 - Os preços são digitados pela pessoa, em 3 supermercados por lista, com nomes editáveis.
 - O total inclui os itens já marcados, para o resultado não mudar no meio da compra.
-- Só entra na soma o produto com os 3 preços. O app avisa quantos ficaram de fora.
+- Só entra na soma o produto com preço em todos os mercados da comparação (os 3, ou 1 ou 2 quando a pessoa tira um). O app avisa quantos ficaram de fora.
 - A lista de mercado é separada por corredor.
 - Lista com todos os itens marcados vai sozinha para "Finalizadas", no fim do Início. Desmarcar ou adicionar um item a traz de volta. Arquivar continua manual, no Perfil.
 - Na lista, dois botões fixos no topo separam "Faltam" e "No carrinho" ("Concluídos" fora do Mercado). Aparecem após o primeiro item marcado, com o último marcado no topo.
@@ -164,7 +164,7 @@ Fica da fase anterior só a etapa 1: produto no item e loja em cada coluna. O ca
 - [x] Etapa 1: produto no item, loja em cada coluna e regra que junta o preço digitado a outro preço, com testes e sem tela nova (15/12/2026). A regra do preço de site saiu com o robô; a das notas é `receiptPrices`
 - [x] Catálogo e robô do Boa escritos e testados no computador (15/12/2026). Abandonados e removidos do código em 16/12/2026; as tabelas dele nunca foram para a nuvem
 - [x] Testar a leitura de notas fiscais de São Paulo pelo QR code, com 2 notas reais (16/12/2026)
-- [ ] Aplicar na nuvem a mudança do banco da etapa 1 (`20261215140000_add_product_links.sql`) antes de publicar qualquer tela que preencha produto ou loja
+- [ ] Aplicar na nuvem as mudanças do banco da etapa 1 (`20261215140000_add_product_links.sql`) e da coluna em uso (`20261216120000_add_store_in_use.sql`) antes de publicar qualquer tela que preencha produto ou loja ou tire uma coluna da comparação
 - [x] Etapa A: ler a chave (QR code, link ou 44 números) e a página da nota, nas versões em abas e resumida: loja, data e, de cada item, nome, código de barras, quantidade, medida, preço, desconto e preço pago, sem ler CPF nem nome (`src/utils/receipts/receipt.ts`, com testes de notas inventadas). Conferida também com as 2 notas do dono, sem guardá-las (16/12/2026)
 - [x] Etapa B: confirmar no iPhone e no Android que o celular abre a página da Fazenda
   - [x] Emulador Android 17 (16/12/2026): a busca direta foi recusada pelo firewall da Fazenda, que barra pedidos que não vêm de navegador (o Android se identifica como "okhttp"). O app passou a abrir a página num navegador invisível dentro dele (WebView) e leu a nota do dono. Para celular, a Fazenda manda só a versão resumida, sem o botão "Visualizar em Abas"; com a versão para computador (decidida pelo dono), o app leu a versão em abas, com o desconto e o código de barras de cada item, e o total bateu com a nota
@@ -177,8 +177,8 @@ Fica da fase anterior só a etapa 1: produto no item e loja em cada coluna. O ca
 - [ ] Etapa D: guardar no aparelho os preços de cada loja e sugerir o preço pago ao adicionar ou editar um item, vinculando pelo código de barras, pelo código interno da loja e, sem eles, pelo nome com a confirmação da pessoa. Junto, "Minhas lojas" e a escolha das até 3 lojas de cada lista
   - [x] Parte sem tela (16/12/2026), com testes: a leitura traz o código fiscal (NCM) de cada produto; o tipo da loja sai da mistura das notas dela (`src/utils/receipts/store-kind.ts`); as notas inteiras, "Minhas lojas" e os vínculos de produtos ficam guardados no aparelho só com login, numa gravação separada das listas, que muda de conta junto com elas (`src/hooks/use-receipt-store.ts`); o preço pago mais recente de cada loja é achado pelo código de barras ou pelo código interno, e o nome só sugere produtos para a pessoa confirmar (`src/utils/receipts/receipt-data.ts`)
   - [x] Protótipo das telas (escanear, salvar ou não, loja nova, confirmar e vincular produtos, Minhas lojas), aprovado pelo dono em 16/12/2026: https://claude.ai/artifact/2VkePVBdMiRAQSG6Eyz4qy (privado)
-  - [ ] Conferir com uma nota real que a versão em abas traz o NCM com o rótulo "Código NCM" (as notas de teste são inventadas)
-  - [ ] Comparar 1, 2 ou 3 lojas na soma e guardar na lista quais colunas estão em uso
+  - [x] Conferir com uma nota real que a versão em abas traz o NCM com o rótulo "Código NCM": conferido pelo dono no iPhone com a nota de uma loja de utilidades, que o app corretamente não classificou como nenhum tipo da lista (16/12/2026). A tela de teste mostra o NCM de cada produto e o tipo de loja indicado
+  - [x] Comparar 1, 2 ou 3 lojas na soma e guardar na lista quais colunas estão em uso: campo "em uso" no celular, na sincronização e no banco (`20261216120000_add_store_in_use.sql`), e as telas escondem a coluna fora. Ainda sem botão para tirar uma coluna, que vem com a escolha da loja (16/12/2026)
   - [ ] Telas: guardar a nota lida (sem login, convidar a entrar), escolher as lojas de cada lista, confirmar os produtos vinculados pelo nome, mostrar "pago em 25/11" e avisar quando a nota não parecer de mercado
   - [ ] Usar os preços das notas na soma e na comparação
 - [ ] Etapa E: gastos do mês e orçamento da compra, com o total das notas
@@ -194,7 +194,7 @@ Fica da fase anterior só a etapa 1: produto no item e loja em cada coluna. O ca
 - **Validade:** o preço de uma nota não vence. Vale sempre o da nota mais recente daquela loja, mostrado com a data ("pago em 25/11"), porque a pessoa volta ao mercado pelo menos uma vez por mês.
 - **Tipo de loja e categoria dos produtos:**
   - Escanear a partir da lista de Mercado já diz que a nota é de mercado.
-  - Para conferir, o app olha a mistura da nota inteira pelo código fiscal de cada produto (NCM, que vem na versão em abas; ainda não é lido). Mercado tem de tudo, mas com boa parte de comida; padaria tem poucos itens, quase todos pão, frios e café; farmácia tem remédios e higiene; material de construção quase não tem comida.
+  - Para conferir, o app olha a mistura da nota inteira pelo código fiscal de cada produto (NCM, que vem na versão em abas e é lido pelo app). Mercado tem de tudo, mas com boa parte de comida; padaria tem poucos itens, quase todos pão, frios e café; farmácia tem remédios e higiene; material de construção quase não tem comida.
   - Produtos que não são comida (xampu, detergente, utensílios) comprados no mercado entram na comparação normalmente.
   - Se a nota não parecer de mercado, o app avisa: "Essa nota não parece ser de mercado. Usar os preços mesmo assim?". Se a mistura não deixar claro (loja de departamento, atacarejo), pergunta uma vez o tipo da loja.
   - O tipo fica guardado pelo CNPJ, para não perguntar de novo na mesma loja, e a pessoa pode corrigir.
@@ -205,6 +205,7 @@ Fica da fase anterior só a etapa 1: produto no item e loja em cada coluna. O ca
   - Cada lista de Mercado continua comparando até 3 lojas, escolhidas entre "Minhas lojas". A tela da comparação continua a mesma.
   - A pessoa pode trocar uma loja por outra ou tirá-la da comparação e comparar só 1 ou 2. A loja tirada continua em "Minhas lojas", com as notas e o histórico.
   - Com menos de 3 lojas, entra na soma o produto com preço em todas as lojas escolhidas.
+  - Cada coluna guarda se está em uso na comparação, num campo novo que começa ligado. É só um acréscimo no banco e no celular; uma versão antiga do app continua mostrando as 3 colunas (decidido pelo dono em 16/12/2026).
   - Ao escanear a nota de uma loja que não está na comparação, o app usa uma coluna ainda com nome padrão ("Mercado 1") ou pergunta: "Colocar o Assaí no lugar de qual mercado?".
   - Lojas sem número fixo na comparação foram descartadas: mudariam a tela, a soma, os dados e a sincronização, e comparar mais de 3 lojas deixa a tela poluída.
 - **Tipos de loja:** lista fixa, sem a pessoa criar tipos: Mercado, Hortifruti, Açougue, Padaria, Farmácia, Construção e Outra. Tipo novo só entra numa atualização, junto com a regra que o reconhece. Notas de lojas de comida (Mercado, Hortifruti, Açougue e Padaria) entram na lista de Mercado sem aviso; as demais, e as de tipo desconhecido, pedem confirmação.

@@ -36,7 +36,7 @@ Foram tomadas com o dono do produto. Se uma tarefa exigir mudar alguma, pergunte
 1. **Funciona sem conta e sem internet.** O login só serve para sincronizar. Pedir cadastro na abertura afasta gente, e o sinal dentro do mercado costuma ser ruim.
 2. **Preços são digitados pela pessoa**, em 3 supermercados por lista, com nomes editáveis. Assim a comparação funciona em qualquer cidade.
 3. **O total inclui itens já marcados.** Senão o mercado indicado mudaria no meio da compra.
-4. **Só entra na soma o item com os 3 preços.** Um mercado com preço faltando pareceria mais barato. O app avisa quantos itens ficaram de fora.
+4. **Só entra na soma o item com preço em todas as colunas em uso** (3, ou 1 ou 2 quando a pessoa tira uma loja da comparação). Um mercado com preço faltando pareceria mais barato. O app avisa quantos itens ficaram de fora.
 5. **Mercado é agrupado por corredor**, e uma lista fica em destaque no início.
 6. **Menu inferior no celular** (Início, Buscar, Nova lista, Preços, Perfil) e menu lateral em telas largas.
 7. **Visual:** colorido com equilíbrio, uma cor por lista. O dono rejeitou verde, cores neon e o monocromático.

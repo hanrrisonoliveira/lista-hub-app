@@ -5,7 +5,7 @@ import { Icon, ListBadge, ListIcon } from '@/components/icon';
 import { ProgressBar } from '@/components/progress-bar';
 import { Txt } from '@/components/txt';
 import { compareStores } from '@/utils/prices/compare-stores';
-import { missingSummary, shortSummary } from '@/utils/lists/list-selectors';
+import { missingSummary, shortSummary, slotsInUse } from '@/utils/lists/list-selectors';
 import type { Item, List } from '@/utils/lists/list-types';
 import { formatMoney } from '@/utils/prices/money';
 import { colors, LARGE_TEXT, listColors, radius, space } from '@/utils/ui/theme';
@@ -25,8 +25,10 @@ const optionsProps = (onOptions: () => void) => ({
 export function FeaturedListCard({ list, items, onPress, onOptions }: Props) {
   const theme = listColors[list.type];
   const done = items.filter((i) => i.checkedAt).length;
-  const { totals, winners } = compareStores(list.type === 'market' ? items : []);
-  const best = totals && winners.length === 1 ? winners[0] : null;
+  const { totals, winners, slots } = compareStores(list.type === 'market' ? items : [], slotsInUse(list));
+  // Com uma loja só, não há onde "compensar".
+  const best = totals && winners.length === 1 && slots.length > 1 ? winners[0] : null;
+  const bestTotal = totals && best !== null ? (totals[best] ?? 0) : 0;
   const stacked = useWindowDimensions().fontScale > LARGE_TEXT;
 
   return (
@@ -37,7 +39,7 @@ export function FeaturedListCard({ list, items, onPress, onOptions }: Props) {
       accessibilityLabel={[
         list.name,
         missingSummary(items),
-        totals && best !== null ? `Compensa no ${list.storeNames[best]}, ${formatMoney(totals[best])}` : null,
+        best !== null ? `Compensa no ${list.storeNames[best]}, ${formatMoney(bestTotal)}` : null,
       ]
         .filter(Boolean)
         .join('. ')}
@@ -57,14 +59,14 @@ export function FeaturedListCard({ list, items, onPress, onOptions }: Props) {
           <Txt variant="strong" color={theme.onSolid}>{`${done} de ${items.length}`}</Txt>
         </View>
       ) : null}
-      {totals && best !== null ? (
+      {best !== null ? (
         // Com letra grande, o valor desce para a linha de baixo: ao lado, espremia a frase uma palavra por linha.
         <View style={[styles.best, stacked && styles.bestStacked]}>
           <View style={[styles.bestLine, !stacked && styles.fill]}>
             <Icon name="tag-outline" size={20} />
             <Txt variant="strong" style={styles.fill}>{`Compensa no ${list.storeNames[best]}`}</Txt>
           </View>
-          <Txt variant="strong" style={stacked && styles.bestValue}>{formatMoney(totals[best])}</Txt>
+          <Txt variant="strong" style={stacked && styles.bestValue}>{formatMoney(bestTotal)}</Txt>
         </View>
       ) : null}
     </Pressable>

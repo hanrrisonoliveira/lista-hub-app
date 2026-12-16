@@ -8,6 +8,7 @@ const TABLES = ['lists', 'list_members', 'list_stores', 'list_items', 'item_pric
 const DENIED = '42501';
 const FOREIGN_KEY = '23503';
 const CHECK = '23514';
+const NOT_NULL = '23502';
 
 /** Lista com um supermercado, um item e um preço. */
 async function newList({ db }) {
@@ -225,4 +226,16 @@ test('produto e loja ligados aceitam só o formato certo, e só quem participa m
   const rows = await snapshot(list);
   assert.equal(rows.list_items[0].barcode, '07894900011517');
   assert.equal(rows.list_stores[0].store_id, 'boa:boa006');
+});
+
+test('coluna começa na comparação, e só quem participa a tira', async () => {
+  const { list } = await newList(ana);
+  assert.equal((await snapshot(list)).list_stores[0].in_use, true);
+
+  await fails(ana.db.from('list_stores').update({ in_use: null }).eq('list_id', list), NOT_NULL);
+  await ok(bruno.db.from('list_stores').update({ in_use: false }).eq('list_id', list));
+  assert.equal((await snapshot(list)).list_stores[0].in_use, true);
+
+  await ok(ana.db.from('list_stores').update({ in_use: false }).eq('list_id', list));
+  assert.equal((await snapshot(list)).list_stores[0].in_use, false);
 });

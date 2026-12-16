@@ -355,6 +355,24 @@ test('produto escolhido e lojas ligadas chegam ao outro celular, e desfazer tamb
   expect(a.app.lists[next].storeIds).toEqual([null, 'covabra:covabra17', null]);
 });
 
+test('coluna tirada da comparação chega ao outro celular, e volta também', async () => {
+  const { a, b } = await twoPhones();
+  const list = a.app.createList('market');
+  await a.sync();
+  await b.sync();
+  expect(b.app.lists[list].storesInUse).toBeUndefined();
+
+  a.app.setStoreInUse(list, 2, false);
+  await a.sync();
+  await b.sync();
+  expect(b.app.lists[list].storesInUse).toEqual([true, true, false]);
+
+  b.app.setStoreInUse(list, 2, true);
+  await b.sync();
+  await a.sync();
+  expect(a.app.lists[list].storesInUse).toEqual([true, true, true]);
+});
+
 test('loja ligada nos dois celulares, com uma resposta perdida: vale a última a chegar', async () => {
   const { a, b } = await twoPhones();
   a.app.setStoreIds(a.app.createList('market'), ['boa:boa006', null, null]);

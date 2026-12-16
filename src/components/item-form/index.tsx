@@ -9,6 +9,7 @@ import { showUndo } from '@/components/toast';
 import { Txt } from '@/components/txt';
 import { useAppStore } from '@/hooks/use-app-store';
 import { CATEGORIES, CATEGORY_LABELS, categorize, type Category } from '@/utils/lists/categorize';
+import { slotsInUse } from '@/utils/lists/list-selectors';
 import type { Item, List, Prices, StoreNames } from '@/utils/lists/list-types';
 import { formatAmount, formatMoneyInput, parseMoney } from '@/utils/prices/money';
 import type { QuickAdd } from '@/utils/lists/parse-quick-add';
@@ -137,7 +138,8 @@ export function ItemForm({ list, source, onClose, onSaved }: Props) {
       {isMarket ? (
         <View style={styles.group}>
           <Txt variant="strong" accessibilityRole="header">{`Preço por ${UNIT_LABELS[unit].long}`}</Txt>
-          {stores.map((store, i) => (
+          {/* Coluna fora da comparação não aparece; o preço guardado nela continua como estava. */}
+          {stores.map((store, i) => !slotsInUse(list).includes(i) ? null : (
             <View key={i} style={styles.priceRow}>
               <View style={styles.store}>
                 <Field
