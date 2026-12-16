@@ -1,10 +1,10 @@
 # Planejamento do ListaHub
 
-Atualizado em 15/12/2026. Marque os itens conforme forem concluídos.
+Atualizado em 16/12/2026. Marque os itens conforme forem concluídos.
 
 ## Objetivo
 
-Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, casa, viagem ou qualquer outra coisa. O diferencial é comparar o preço da compra em 3 supermercados e mostrar em qual compensa comprar tudo.
+Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, casa, viagem ou qualquer outra coisa. O diferencial é comparar o preço da compra em 3 supermercados e mostrar em qual compensa comprar tudo, com os preços aprendidos das notas fiscais da própria pessoa.
 
 ## Situação
 
@@ -16,7 +16,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 | 4. Publicação nas lojas | Não iniciada |
 | Versão web | Adiada: o início é só para celular |
 | 5. Compartilhar listas | Depois do lançamento |
-| 6. Preços automáticos | Em andamento: mercados autorizaram; etapa 1 pronta; catálogo e robô do Boa escritos e testados no computador, esperando o site do Boa liberar o robô; faltam Covabra, Tauste e as telas |
+| 6. Preços pelas notas fiscais | Em planejamento: leitura de 2 notas reais testada no computador (16/12/2026). O robô nos sites dos mercados foi abandonado |
 
 ## Decisões tomadas
 
@@ -39,7 +39,8 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - As boas-vindas aparecem só na primeira abertura, para quem não tem listas nem conta. O tutorial e a ajuda continuam disponíveis no Perfil.
 - Sair da conta tira as listas dela do aparelho. Se algo ainda não foi salvo, o app avisa e oferece salvar antes.
 - Os testes do banco rodam no computador, com Docker.
-- Preços automáticos vêm de um catálogo próprio no servidor, atualizado por um robô; escolher o produto é opcional, e o preço digitado sempre vale mais. As lojas são escolhidas pela localização ou pelo CEP (decidido em 15/12/2026).
+- Os preços automáticos vêm das notas fiscais da própria pessoa, lidas pelo QR code do cupom. O robô nos sites dos mercados foi abandonado: não houve acesso aos dados e o custo de coletar cada site é inviável (decidido em 16/12/2026). O preço digitado sempre vale mais.
+- A nota é lida pelo próprio celular, nunca por um servidor nosso. O CPF e o nome que aparecem na nota nunca são guardados nem enviados (decidido em 16/12/2026).
 - O visual é colorido com equilíbrio, uma cor por tipo de lista, com menu inferior.
 - Os testes no celular são feitos pelo Expo Go. O emulador Android é um apoio, no computador que o tiver.
 
@@ -134,43 +135,65 @@ Ainda sem data. Pode entrar antes ou depois do lançamento nas lojas.
 - [ ] Convite por link
 - [ ] Alterações aparecendo na hora para todos
 
-### Fase 6: preços automáticos
+### Fase 6: preços pelas notas fiscais
 
-Piloto em Jundiaí (SP), com Boa, Covabra e Tauste.
+**Mudança de rumo (16/12/2026):** o plano de um robô coletando os preços nos sites dos mercados foi abandonado. Não houve acesso aos dados dos mercados, o site do Boa bloqueou o robô e manter um robô para cada site custaria caro demais. O código do catálogo e do robô (`collect-prices`) fica guardado no repositório, sem ligar na nuvem.
 
-**Estratégia** (decidida em 15/12/2026): um catálogo próprio no servidor, com 300 a 500 produtos comuns e o preço de cada loja, atualizado uma vez por dia por um robô de coleta. O app pesquisa só nesse catálogo, nunca direto nos sites dos mercados.
+**Nova estratégia:** depois da compra, a pessoa escaneia o QR code do cupom fiscal (NFC-e). O app lê na página da Secretaria da Fazenda os produtos e os preços que ela pagou, naquela loja e naquele dia, e passa a lembrar esses preços. A comparação entre mercados continua, alimentada pelas notas.
 
-- Ao digitar no Mercado, aparecem sugestões do catálogo. Escolher o produto é opcional: só "café" continua funcionando como hoje.
-- O produto fica ligado ao item pelo código de barras, que a pessoa nunca vê.
-- Cada coluna de preço passa a ser uma loja de verdade, escolhida uma vez pela localização do celular ou pelo CEP. A posição não é guardada, só as lojas.
-- O preço digitado sempre vale mais. O do site aparece como "preço do site", com a data.
-- A busca não depende de login: o catálogo é igual para todos.
+- Funciona desde a primeira nota, para uma pessoa só. A tabela de preços coletiva, com as notas de todos, fica para quando houver usuários suficientes.
+- A leitura é feita pelo celular: não custa nada, o site da Fazenda não recebe muitos pedidos de um mesmo lugar e o CPF não sai do aparelho.
+- A loja é reconhecida pelo CNPJ e pelo endereço da nota, sem pedir localização nem CEP.
+- O preço digitado continua valendo mais. O da nota aparece como "pago em 25/11", com a data.
+- Escanear é opcional: quem só digita preços continua usando o app como hoje.
 
-**Teste de 14/12/2026:** Boa e Covabra usam a mesma plataforma (VTEX), que informa o preço da loja que atende cada CEP. Dos 30 produtos, 29 estavam disponíveis nos dois mercados; dos 166 produtos iguais consultados, 74% estavam disponíveis nos dois. O site do Tauste pede que robôs não acessem. As notas fiscais não servem: São Paulo não participa do Menor Preço Brasil. O Covabra avisa que os preços do site podem diferir dos da loja.
+**Teste de 16/12/2026,** com 2 notas reais do dono (Assaí e Covabra, em Jundiaí): a página abriu sem "não sou robô" e trouxe loja, CNPJ, endereço, data, e, de cada item, nome, código interno, quantidade, unidade (UN, KG, PC), preço unitário e total. O mesmo biscoito saiu R$ 5,31 no Assaí e R$ 5,49 no Covabra. Pontos de atenção:
+
+- **Código de barras:** a versão resumida não traz, mas a versão "Visualizar em abas" traz o código de barras (EAN) dos produtos embalados. Frutas, carnes e pães vendidos por peso vêm "SEM GTIN" e precisam ser ligados pelo nome, que muda entre mercados ("Biscoito Agua e Sal Renata 360g" e "BISCOITO RENATA 360 GR"), com a confirmação da pessoa.
+- **Descontos:** a versão resumida mostra o desconto só no total (R$ 17,64 no Covabra). A versão em abas mostra o desconto de cada item, e a soma confere com o total. O preço pago é o total do item menos o desconto dele (conferido pelo dono e no teste de 16/12/2026).
+- **Dados pessoais:** a página mostra o CPF completo e o nome do consumidor.
+- **Conexão:** o site recusou a conexão moderna (HTTP/2) e só respondeu à mais antiga (HTTP/1.1). Sem os cabeçalhos comuns de navegador, o firewall respondeu "Request Rejected". A versão em abas exige um segundo pedido (o clique no botão) e tem cerca de 220 KB. Falta confirmar que o celular consegue abrir as duas páginas.
+- **Outros estados:** cada estado tem sua página. O teste vale só para São Paulo.
+
+Ficam guardados da fase anterior: a etapa 1 (produto no item, loja em cada coluna e `resolvePrices`, que junta o preço digitado a outro preço), o catálogo, o robô e a demonstração (`npm run start:demo`).
 
 - [x] Pesquisar as fontes de preço em Jundiaí e testar 30 produtos no Boa e no Covabra (14/12/2026)
-- [ ] Conferir na loja 10 preços do teste (planilha com o dono)
-- [x] Autorização dos 3 mercados para a coleta (informada pelo dono em 15/12/2026)
-- [x] Etapa 1: produto (código de barras) no item, loja em cada coluna e regra que junta o preço digitado ao do site, com testes e sem tela nova (15/12/2026)
-- [x] Demonstração com os 121 produtos coletados em 14/12 (`npm run start:demo`): sugestões ao digitar, preço do site em cinza no formulário e "site" ao lado do mercado. Conferida no tablet e no emulador Android em 15/12/2026; no emulador, o resumo do topo da lista ignorava o preço do site e foi corrigido (falta ver a correção na tela). No iPhone ainda não abriu: o firewall do Windows bloqueia a rede; falta liberar a porta ou usar o túnel. Desligada no `npm start` comum
+- [x] Etapa 1: produto no item, loja em cada coluna e regra que junta o preço digitado a outro preço, com testes e sem tela nova (15/12/2026)
+- [x] Catálogo e robô do Boa escritos e testados no computador (15/12/2026). Abandonados em 16/12/2026; não ligar na nuvem
+- [x] Testar a leitura de notas fiscais de São Paulo pelo QR code, com 2 notas reais (16/12/2026)
 - [ ] Aplicar na nuvem a mudança do banco da etapa 1 (`20261215140000_add_product_links.sql`) antes de publicar qualquer tela que preencha produto ou loja
-- [ ] Etapa 2: catálogo e robô de coleta no servidor
-  - [x] Tabelas do catálogo (lojas, produtos, preços), só leitura para o app, e robô do Boa (`collect-prices`): os 500 mais vendidos uma vez por semana e o preço de cada loja todo dia, uma tarefa por vez, com pausa entre pedidos (15/12/2026). Lojas: Osmundo Pellegrini (Jundiaí) e Várzea Paulista, as duas que entregam pelo site
-  - [ ] **Liberação pelo Boa:** a busca de produtos funciona, mas a consulta de preço por loja responde "excesso de pedidos" ao robô, mesmo devagar. Pedir ao Boa que libere o robô (`ListaHubBot/1.0`) ou forneça uma chave de acesso da VTEX, e o ritmo aceito
-  - [x] Testes do banco (`catalog.test.ts`: permissões, gravação e agendamento) aprovados no GitHub (15/12/2026)
-  - [ ] Confirmar o nome da loja `boa008` (o site só mostra o código; está como "Boa Várzea Paulista")
-  - [ ] Ligar na nuvem: migração, função, segredo do robô e Vault (roteiro na skill, `references/backend.md`)
-  - [ ] Covabra e Tauste
-- [ ] Etapa 3: sugestões ao digitar e escolha das lojas pela localização ou pelo CEP
-- [ ] Etapa 4: "qualquer marca", leitura do código de barras pela câmera e o Tauste
+- [x] Etapa A: ler a chave (QR code, link ou 44 números) e a página da nota, nas versões em abas e resumida: loja, data e, de cada item, nome, código de barras, quantidade, medida, preço, desconto e preço pago, sem ler CPF nem nome (`src/utils/receipt.ts`, com testes de notas inventadas). Conferida também com as 2 notas do dono, sem guardá-las (16/12/2026)
+- [ ] Etapa B: confirmar no iPhone e no Android que o celular abre a página da Fazenda
+  - [x] Emulador Android 17 (16/12/2026): a busca direta foi recusada pelo firewall da Fazenda, que barra pedidos que não vêm de navegador (o Android se identifica como "okhttp"). O app passou a abrir a página num navegador invisível dentro dele (WebView) e leu a nota do dono. Para celular, a Fazenda manda só a versão resumida, sem o botão "Visualizar em Abas"; com a versão para computador (decidida pelo dono), o app leu a versão em abas, com o desconto e o código de barras de cada item, e o total bateu com a nota
+  - [ ] iPhone, pelo Expo Go
+  - [x] Desconto por item no celular: o navegador do app pede a versão para computador (16/12/2026)
+- [ ] Etapa C: botão "Escanear nota", com a câmera lendo o QR code, e opção de colar o link ou digitar a chave de 44 números
+  - [x] Tela de teste (`src/screens/receipt`), aberta pelo Perfil só no Expo Go: câmera com pedido de permissão, link ou chave, e a nota lida com loja, data, produtos, preço pago e total. Conferida no emulador Android 17, menos a leitura do QR code, que o emulador não tem como mostrar (16/12/2026)
+  - [ ] Ler um QR code de verdade no iPhone
+  - [ ] Levar o botão para a lista de Mercado, junto com a etapa D
+- [ ] Etapa D: guardar no aparelho os preços de cada loja e sugerir o preço pago ao adicionar ou editar um item, ligando pelo código de barras e, sem ele, pelo nome com a confirmação da pessoa
+- [ ] Etapa E: gastos do mês e orçamento da compra, com o total das notas
+- [ ] Etapa F: notas e preços acompanhando a conta, na nuvem
+- [ ] Etapa G (depois, com usuários): tabela de preços coletiva, com envio só de loja, produto, preço e data, e com permissão da pessoa
+- [ ] Notas de outros estados
 
-**A decidir:** o preço do site entra na soma por até 7 dias (`SITE_PRICE_MAX_DAYS`); confirmar o prazo. Sem o Tauste, a coluna dele continua digitada, e a soma só usa itens com os 3 preços: avaliar mostrar também a comparação entre os dois mercados automáticos.
+**Decidido em 16/12/2026:**
 
-**Maior risco:** o site bloquear o robô e o preço do site ser diferente do da loja.
+- **Desconto:** vale o preço pago, isto é, o total do item menos o desconto dele.
+- **Entra sozinho na conta:** o preço da nota é usado direto no item e na comparação entre os mercados, sem a pessoa precisar confirmar. Ela pode digitar outro por cima, e o digitado sempre vale mais.
+- **Versão para computador:** o navegador embutido do app abre a página da Fazenda na versão para computador, como a opção "Site para computador" do Safari e do Chrome, porque só ela traz o desconto de cada item. Um pedido por nota, sempre do celular da pessoa. Se falhar, o app fica com a versão resumida.
+- **Validade:** o preço de uma nota não vence. Vale sempre o da nota mais recente daquela loja, mostrado com a data ("pago em 25/11"), porque a pessoa volta ao mercado pelo menos uma vez por mês. O prazo de 7 dias (`SITE_PRICE_MAX_DAYS`) continua só para o preço de site.
+
+**A decidir:**
+
+
+- Se a coluna de cada mercado passa a ser a loja da nota (pelo CNPJ).
+
+**Maior risco:** a Fazenda mudar a página ou passar a exigir "não sou robô". Por isso, colar o link e digitar o preço devem continuar funcionando sempre.
 
 ## Próximos passos sugeridos
 
-1. Pedir ao Boa a liberação do robô (ou uma chave da VTEX) e então ensaiar a coleta completa.
+1. Preços pelas notas: conferir a tela de teste no iPhone com uma nota com desconto e começar a etapa D (guardar os preços e usá-los nas listas).
 2. Testar em um Android de verdade.
 3. Escolher o domínio e o serviço de envio de e-mails e ligar o app à nuvem.
 
