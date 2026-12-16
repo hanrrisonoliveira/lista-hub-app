@@ -48,7 +48,7 @@ Foram tomadas com o dono do produto. Se uma tarefa exigir mudar alguma, pergunte
 
 13. **Preços automáticos vêm de um catálogo próprio**, no servidor, atualizado uma vez por dia por um robô. O app nunca consulta os sites dos mercados. Escolher o produto é opcional; ele fica no item pelo código de barras (`barcode`), e cada coluna de preço pode ter uma loja (`storeIds`), escolhida pela localização ou pelo CEP, sem guardar a posição. O preço digitado sempre vale mais (`resolvePrices`, em `src/utils/site-prices.ts`). Telas usam `itemPrices` e `withSitePrices` (`src/utils/catalog.ts`) para calcular, nunca para editar. Hoje o único catálogo é a demonstração (`catalog-demo.ts`), ligada só por `npm run start:demo`; não publique com ela.
 
-Fora da primeira versão: compartilhar listas. Dos preços automáticos, só existe a etapa 1 (dados e regras, sem tela); o resto depende da autorização dos mercados (`PLANEJAMENTO.md`, fase 6). Não construa telas antes da hora.
+Fora da primeira versão: compartilhar listas. Dos preços automáticos, existem a etapa 1 (dados e regras, sem tela) e, da etapa 2, o catálogo e o robô do Boa (`supabase/functions/collect-prices`, em `references/backend.md`), ainda não ligados na nuvem. Os 3 mercados autorizaram a coleta. Respeite o limite de cada site: se ele recusar (429), o robô espera e desiste; nunca troque a identificação nem contorne o bloqueio. Não construa telas antes da hora.
 
 ## Como trabalhar
 

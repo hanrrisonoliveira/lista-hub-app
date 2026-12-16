@@ -2,9 +2,10 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
+    "allowImportingTsExtensions": true,
     "types": ["jest"],
     "paths": { "@/*": ["./src/*"], "@/assets/*": ["./assets/*"] }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  "exclude": ["node_modules", ".claude", "supabase/functions"]
+  "exclude": ["node_modules", ".claude", "supabase/functions/*/index.ts"]
 }
