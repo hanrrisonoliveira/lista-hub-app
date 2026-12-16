@@ -47,4 +47,6 @@ Em 16/12/2026, no emulador Android 17 deste computador (`~/Android/Sdk`, sem o S
 
 Ainda em 16/12/2026, o dono conferiu a mesma tela no iPhone, pelo Expo Go, lendo o QR code de uma nota real.
 
+Também em 16/12/2026, o dono conferiu no iPhone o botão "Escanear nota fiscal" da lista de Mercado com notas reais: salvar, loja nova, escolha da coluna, "Desfazer", nota já salva, chave digitada e o aviso de nota que não parece de mercado. No emulador Android 17, foram conferidos o botão, a câmera e a tela da chave.
+
 Falta testar o resto do app em um Android de verdade.

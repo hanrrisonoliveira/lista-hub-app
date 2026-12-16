@@ -29,10 +29,16 @@ export type ReceiptKeyResult =
   | { ok: false; reason: 'invalid' | 'not-nfce' | 'unsupported-state' };
 
 /**
- * Lê o que veio do QR code, de um link colado ou da chave digitada.
+ * Lê o que veio do QR code (o link da Fazenda) ou da chave digitada.
  * A chave tem exatamente 44 números. Na digitada, só os espaços entre os grupos são aceitos, como vêm no cupom;
  * letra, ponto, traço ou qualquer outro sinal torna a chave inválida.
  */
+/**
+ * O que fica no campo enquanto a pessoa digita a chave: só os números, até 44.
+ * Link não entra pelo campo: ele só vale quando vem do QR code (decidido pelo dono em 16/12/2026).
+ */
+export const limitTypedKey = (text: string) => text.replace(/\D/g, '').slice(0, 44);
+
 export function parseReceiptKey(text: string): ReceiptKeyResult {
   const trimmed = text.trim();
   let candidate: string;

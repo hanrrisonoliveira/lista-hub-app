@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { Txt } from '@/components/txt';
 import { formatMoney } from '@/utils/prices/money';
 import type { Receipt, ReceiptItem } from '@/utils/receipts/receipt';
-import { guessStoreKind, STORE_KIND_LABELS } from '@/utils/receipts/store-kind';
 import { formatQuantity, UNIT_LABELS } from '@/utils/lists/units';
 import { colors, radius, space } from '@/utils/ui/theme';
 
@@ -27,7 +26,6 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
         </Txt>
       ) : null}
 
-      {receipt.detail === 'tabs' ? <FiscalCodes items={items} /> : null}
 
       <Txt variant="strong">
         {items.length} {items.length === 1 ? 'produto' : 'produtos'}
@@ -56,7 +54,7 @@ export function ReceiptView({ receipt }: { receipt: Receipt }) {
   );
 }
 
-function ItemRow({ item, detail, last }: { item: ReceiptItem; detail: Receipt['detail']; last: boolean }) {
+export function ItemRow({ item, detail, last }: { item: ReceiptItem; detail: Receipt['detail']; last: boolean }) {
   const unit = UNIT_LABELS[item.unit].short;
   const amount = `${formatQuantity(item.quantity)} ${unit}`;
   const discounted = !!item.discountCents;
@@ -74,7 +72,6 @@ function ItemRow({ item, detail, last }: { item: ReceiptItem; detail: Receipt['d
             {amountLine}
             {/* A versão resumida nunca traz o código; só a em abas diz quando falta. */}
             {detail === 'tabs' && !item.barcode ? ' · sem código de barras' : ''}
-            {detail === 'tabs' ? ` · ${item.ncm ? `NCM ${item.ncm}` : 'sem NCM'}` : ''}
           </Txt>
         </View>
         {discounted ? null : <Txt variant="strong">{formatMoney(item.paidCents)}</Txt>}
@@ -87,21 +84,6 @@ function ItemRow({ item, detail, last }: { item: ReceiptItem; detail: Receipt['d
           <PriceLine label="Pago" cents={item.paidCents} perUnit={perUnit(item.unitPaidCents)} strong />
         </View>
       ) : null}
-    </View>
-  );
-}
-
-/** Tela de teste: confere se o código fiscal (NCM) foi lido e o tipo de loja que ele indica. */
-function FiscalCodes({ items }: { items: ReceiptItem[] }) {
-  const withNcm = items.filter((item) => item.ncm).length;
-  const guess = guessStoreKind(items.map((item) => item.ncm));
-  return (
-    <View style={styles.card}>
-      <Txt variant="strong">Código fiscal (NCM)</Txt>
-      <Txt color={colors.textMuted}>{`Lido em ${withNcm} de ${items.length} produtos.`}</Txt>
-      <Txt color={colors.textMuted}>
-        {guess.sure ? `Tipo da loja: ${STORE_KIND_LABELS[guess.kind]}.` : 'Tipo da loja: não deu para saber pela nota.'}
-      </Txt>
     </View>
   );
 }

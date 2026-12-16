@@ -15,6 +15,11 @@ export function showUndo(message: string, undo: () => void) {
   useToast.setState((s) => ({ id: s.id + 1, message, undo }));
 }
 
+/** Aviso curto, sem botão: confirma algo que acabou de acontecer. */
+export function showMessage(message: string) {
+  useToast.setState((s) => ({ id: s.id + 1, message, undo: null }));
+}
+
 /** Enquanto um painel cobre a tela, o aviso espera. Devolve a função que libera. */
 export function holdToast() {
   useToast.setState((s) => ({ sheets: s.sheets + 1 }));
@@ -43,8 +48,8 @@ export function Toast({ bottom }: { bottom: number }) {
 
   useEffect(() => {
     if (!message) return;
-    AccessibilityInfo.announceForAccessibility(`${message}. Botão Desfazer disponível.`);
-  }, [id, message]);
+    AccessibilityInfo.announceForAccessibility(undo ? `${message}. Botão Desfazer disponível.` : message);
+  }, [id, message, undo]);
 
   useEffect(() => {
     if (!message || covered) return;
@@ -52,13 +57,13 @@ export function Toast({ bottom }: { bottom: number }) {
     let timer: ReturnType<typeof setTimeout>;
     // Com leitor de tela, chegar até o botão leva mais tempo.
     AccessibilityInfo.isScreenReaderEnabled().then((reader) => {
-      if (active) timer = setTimeout(hide, reader ? 20000 : 5000);
+      if (active) timer = setTimeout(hide, undo ? (reader ? 20000 : 5000) : 3000);
     });
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [id, message, covered]);
+  }, [id, message, covered, undo]);
 
   if (!message) return null;
   return (
@@ -68,20 +73,23 @@ export function Toast({ bottom }: { bottom: number }) {
       entering={FadeInDown.duration(200)}
       exiting={FadeOutDown.duration(150)}
       style={[styles.toast, { bottom: keyboard > 0 ? Math.max(bottom, keyboard + 120) : bottom }]}>
-      <Txt color="#FFFFFF" numberOfLines={2} style={styles.message}>
+      <Txt color="#FFFFFF" numberOfLines={2} style={[styles.message, !undo && styles.alone]}>
         {message}
       </Txt>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => {
-          undo?.();
-          hide();
-        }}
-        style={styles.action}>
-        <Txt variant="strong" color={colors.totalBest}>
-          Desfazer
-        </Txt>
-      </Pressable>
+      {undo ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            // Esconde antes: o próprio desfazer pode mostrar outro aviso.
+            hide();
+            undo();
+          }}
+          style={styles.action}>
+          <Txt variant="strong" color={colors.totalBest}>
+            Desfazer
+          </Txt>
+        </Pressable>
+      ) : null}
     </Animated.View>
   );
 }
@@ -98,5 +106,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.text,
   },
   message: { flex: 1, paddingVertical: space.md },
+  alone: { paddingRight: space.lg },
   action: { minHeight: 48, paddingHorizontal: space.lg, justifyContent: 'center' },
 });

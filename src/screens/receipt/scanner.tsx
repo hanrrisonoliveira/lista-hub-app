@@ -10,10 +10,12 @@ import { colors, radius, space } from '@/utils/ui/theme';
 type Props = {
   onScan: (text: string) => void;
   onCancel: () => void;
+  /** Leva para digitar a chave de 44 números; sem ela, o botão não aparece. */
+  onType?: () => void;
 };
 
 /** Câmera que lê só QR code. Lê um código por vez: a tela decide o que fazer com ele. */
-export function Scanner({ onScan, onCancel }: Props) {
+export function Scanner({ onScan, onCancel, onType }: Props) {
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
   // A câmera avisa o mesmo código várias vezes por segundo; vale só o primeiro.
@@ -59,7 +61,12 @@ export function Scanner({ onScan, onCancel }: Props) {
           </Txt>
         </View>
         <View style={styles.frame} accessible={false} />
-        <Button label="Cancelar" background={colors.surface} color={colors.brand} onPress={onCancel} />
+        <View style={styles.actions}>
+          {onType ? (
+            <Button label="Digitar a chave de acesso" background={colors.surface} color={colors.brand} onPress={onType} />
+          ) : null}
+          <Button label="Cancelar" background={onType ? 'transparent' : colors.surface} color={onType ? '#FFFFFF' : colors.brand} onPress={onCancel} />
+        </View>
       </View>
     </View>
   );
@@ -71,6 +78,7 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'space-between', alignItems: 'stretch', paddingHorizontal: space.xl },
   hint: { padding: space.md, borderRadius: radius.control, backgroundColor: colors.scrim },
   center: { textAlign: 'center' },
+  actions: { gap: space.sm },
   frame: {
     alignSelf: 'center',
     width: 240,
