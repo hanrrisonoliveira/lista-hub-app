@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Txt } from '@/components/txt';
-import { colors, CONTENT_WIDTH, listColors, radius, space } from '@/utils/theme';
+import { colors, CONTENT_WIDTH, listColors, radius, space } from '@/utils/ui/theme';
 
 import { CardsArt } from './illustrations';
 

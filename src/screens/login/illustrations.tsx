@@ -2,7 +2,7 @@ import { type ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Path, Rect, Text } from 'react-native-svg';
 
-import { colors, fonts, type ListColors, listColors } from '@/utils/theme';
+import { colors, fonts, type ListColors, listColors } from '@/utils/ui/theme';
 
 const { market, pharmacy, tasks, home, travel } = listColors;
 const WHITE = colors.surface;

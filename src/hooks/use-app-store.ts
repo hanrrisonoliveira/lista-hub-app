@@ -2,11 +2,11 @@ import { randomUUID } from 'expo-crypto';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { categorize, type Category } from '@/utils/categorize';
-import { ACTIVE_KEY, deviceStorage, GUEST_KEY, storageKey, type DeviceStorage } from '@/utils/device-storage';
-import { trashDaysLeft } from '@/utils/list-selectors';
-import { LIST_TYPE_LABELS } from '@/utils/list-templates';
-import { DEFAULT_STORES, type Item, type ItemDraft, type List, type ListType, type StoreIds, type StoreNames } from '@/utils/list-types';
+import { categorize, type Category } from '@/utils/lists/categorize';
+import { ACTIVE_KEY, deviceStorage, GUEST_KEY, storageKey, type DeviceStorage } from '@/utils/account/device-storage';
+import { trashDaysLeft } from '@/utils/lists/list-selectors';
+import { LIST_TYPE_LABELS } from '@/utils/lists/list-templates';
+import { DEFAULT_STORES, type Item, type ItemDraft, type List, type ListType, type StoreIds, type StoreNames } from '@/utils/lists/list-types';
 import { mergeRows, type Rows } from '@/utils/sync/merge';
 import { diff, enqueue, type Op, type SyncedData } from '@/utils/sync/ops';
 import type { Cursors } from '@/utils/sync/remote';

@@ -6,8 +6,8 @@ import { Txt } from '@/components/txt';
 import { saveNow, signOut } from '@/hooks/account';
 import { useAccount } from '@/hooks/use-account';
 import { useAppStore } from '@/hooks/use-app-store';
-import { describeSignOut } from '@/utils/account-messages';
-import { colors } from '@/utils/theme';
+import { describeSignOut } from '@/utils/account/account-messages';
+import { colors } from '@/utils/ui/theme';
 
 export function SignOutSheet({ onClose }: { onClose: () => void }) {
   const pending = useAppStore((s) => s.outbox.length);

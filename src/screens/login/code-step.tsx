@@ -4,7 +4,7 @@ import { StyleSheet, type TextInputInstance, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Txt } from '@/components/txt';
 import { verifyCode } from '@/hooks/account';
-import { colors, space } from '@/utils/theme';
+import { colors, space } from '@/utils/ui/theme';
 
 import { CODE_LENGTH, CodeInput } from './code-input';
 import { EnvelopeArt } from './illustrations';

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, radius, space } from '@/utils/theme';
+import { colors, radius, space } from '@/utils/ui/theme';
 
 import { Icon, type IconName } from './icon';
 import { Txt } from './txt';

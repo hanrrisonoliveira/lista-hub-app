@@ -2,7 +2,7 @@ import { type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
-import { colors, listColors, radius } from '@/utils/theme';
+import { colors, listColors, radius } from '@/utils/ui/theme';
 
 const { market, travel, tasks, home } = listColors;
 const LINE = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;

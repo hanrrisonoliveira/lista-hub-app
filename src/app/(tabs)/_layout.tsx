@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/icon';
 import { Toast } from '@/components/toast';
 import { needsWelcome } from '@/hooks/welcome';
-import { colors, fonts, space } from '@/utils/theme';
+import { colors, fonts, space } from '@/utils/ui/theme';
 
 const BAR_HEIGHT = 60;
 /** Campo de adicionar, que só existe dentro da lista, mais um respiro. */

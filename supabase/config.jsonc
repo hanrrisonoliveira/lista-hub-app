@@ -458,11 +458,6 @@
       // A própria função confere o token.
       "verify_jwt": false,
       "import_map": "./functions/delete-account/deno.json"
-    },
-    "collect-prices": {
-      // Chamada só pelo banco, com a senha própria do robô (COLLECT_PRICES_SECRET).
-      "verify_jwt": false,
-      "import_map": "./functions/collect-prices/deno.json"
     }
   },
 

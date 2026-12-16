@@ -2,7 +2,7 @@ import { type ReactNode } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, space } from '@/utils/theme';
+import { colors, space } from '@/utils/ui/theme';
 
 import { Txt } from './txt';
 

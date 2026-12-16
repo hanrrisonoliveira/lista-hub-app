@@ -2,8 +2,8 @@ import { randomUUID } from 'expo-crypto';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { ACTIVE_KEY, GUEST_KEY, receiptsKey, storageKey, type DeviceStorage } from '@/utils/device-storage';
-import type { Receipt, ReceiptItem } from '@/utils/receipt';
+import { ACTIVE_KEY, GUEST_KEY, receiptsKey, storageKey, type DeviceStorage } from '@/utils/account/device-storage';
+import type { Receipt, ReceiptItem } from '@/utils/receipts/receipt';
 import {
   addManualStore,
   addReceipt,
@@ -13,7 +13,7 @@ import {
   type AddReceiptResult,
   type MyStore,
   type ReceiptData,
-} from '@/utils/receipt-data';
+} from '@/utils/receipts/receipt-data';
 
 /** Sem conta aberta, nada é guardado: a tela deve convidar a pessoa a entrar. */
 export type SaveReceiptResult = Omit<AddReceiptResult, 'data'> | { status: 'needs-account' };

@@ -1,7 +1,7 @@
-import { receiptsKey, storageKey } from '@/utils/device-storage';
-import { parseReceiptPage } from '@/utils/receipt';
-import { storeIdFor } from '@/utils/receipt-data';
-import { KEY, tabsPage } from '@/utils/receipt-test-pages';
+import { receiptsKey, storageKey } from '@/utils/account/device-storage';
+import { parseReceiptPage } from '@/utils/receipts/receipt';
+import { storeIdFor } from '@/utils/receipts/receipt-data';
+import { KEY, tabsPage } from '@/utils/receipts/receipt-test-pages';
 import { closeAccount, openAccount } from '@/utils/sync/account';
 
 import { createAppStore } from './use-app-store';

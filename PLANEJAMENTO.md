@@ -140,7 +140,7 @@ Ainda sem data. Pode entrar antes ou depois do lançamento nas lojas.
 
 ### Fase 6: preços pelas notas fiscais
 
-**Mudança de rumo (16/12/2026):** o plano de um robô coletando os preços nos sites dos mercados foi abandonado. Não houve acesso aos dados dos mercados, o site do Boa bloqueou o robô e manter um robô para cada site custaria caro demais. O código do catálogo e do robô (`collect-prices`) fica guardado no repositório, sem ligar na nuvem.
+**Mudança de rumo (16/12/2026):** o plano de um robô coletando os preços nos sites dos mercados foi abandonado. Não houve acesso aos dados dos mercados, o site do Boa bloqueou o robô e manter um robô para cada site custaria caro demais. O código do catálogo, do robô (`collect-prices`) e da demonstração foi removido do repositório no mesmo dia, por inviabilidade técnica.
 
 **Nova estratégia:** depois da compra, a pessoa escaneia o QR code do cupom fiscal (NFC-e). O app lê na página da Secretaria da Fazenda os produtos e os preços que ela pagou, naquela loja e naquele dia, e passa a lembrar esses preços. A comparação entre mercados continua, alimentada pelas notas.
 
@@ -158,14 +158,14 @@ Ainda sem data. Pode entrar antes ou depois do lançamento nas lojas.
 - **Conexão:** o site recusou a conexão moderna (HTTP/2) e só respondeu à mais antiga (HTTP/1.1). Sem os cabeçalhos comuns de navegador, o firewall respondeu "Request Rejected". A versão em abas exige um segundo pedido (o clique no botão) e tem cerca de 220 KB. Falta confirmar que o celular consegue abrir as duas páginas.
 - **Outros estados:** cada estado tem sua página. O teste vale só para São Paulo.
 
-Ficam guardados da fase anterior: a etapa 1 (produto no item, loja em cada coluna e `resolvePrices`, que junta o preço digitado a outro preço), o catálogo, o robô e a demonstração (`npm run start:demo`).
+Fica da fase anterior só a etapa 1: produto no item e loja em cada coluna. O catálogo, o robô e a demonstração foram removidos em 16/12/2026.
 
 - [x] Pesquisar as fontes de preço em Jundiaí e testar 30 produtos no Boa e no Covabra (14/12/2026)
-- [x] Etapa 1: produto no item, loja em cada coluna e regra que junta o preço digitado a outro preço, com testes e sem tela nova (15/12/2026)
-- [x] Catálogo e robô do Boa escritos e testados no computador (15/12/2026). Abandonados em 16/12/2026; não ligar na nuvem
+- [x] Etapa 1: produto no item, loja em cada coluna e regra que junta o preço digitado a outro preço, com testes e sem tela nova (15/12/2026). A regra do preço de site saiu com o robô; a das notas é `receiptPrices`
+- [x] Catálogo e robô do Boa escritos e testados no computador (15/12/2026). Abandonados e removidos do código em 16/12/2026; as tabelas dele nunca foram para a nuvem
 - [x] Testar a leitura de notas fiscais de São Paulo pelo QR code, com 2 notas reais (16/12/2026)
 - [ ] Aplicar na nuvem a mudança do banco da etapa 1 (`20261215140000_add_product_links.sql`) antes de publicar qualquer tela que preencha produto ou loja
-- [x] Etapa A: ler a chave (QR code, link ou 44 números) e a página da nota, nas versões em abas e resumida: loja, data e, de cada item, nome, código de barras, quantidade, medida, preço, desconto e preço pago, sem ler CPF nem nome (`src/utils/receipt.ts`, com testes de notas inventadas). Conferida também com as 2 notas do dono, sem guardá-las (16/12/2026)
+- [x] Etapa A: ler a chave (QR code, link ou 44 números) e a página da nota, nas versões em abas e resumida: loja, data e, de cada item, nome, código de barras, quantidade, medida, preço, desconto e preço pago, sem ler CPF nem nome (`src/utils/receipts/receipt.ts`, com testes de notas inventadas). Conferida também com as 2 notas do dono, sem guardá-las (16/12/2026)
 - [x] Etapa B: confirmar no iPhone e no Android que o celular abre a página da Fazenda
   - [x] Emulador Android 17 (16/12/2026): a busca direta foi recusada pelo firewall da Fazenda, que barra pedidos que não vêm de navegador (o Android se identifica como "okhttp"). O app passou a abrir a página num navegador invisível dentro dele (WebView) e leu a nota do dono. Para celular, a Fazenda manda só a versão resumida, sem o botão "Visualizar em Abas"; com a versão para computador (decidida pelo dono), o app leu a versão em abas, com o desconto e o código de barras de cada item, e o total bateu com a nota
   - [x] iPhone, pelo Expo Go (conferido pelo dono em 16/12/2026)
@@ -175,7 +175,7 @@ Ficam guardados da fase anterior: a etapa 1 (produto no item, loja em cada colun
   - [x] Ler um QR code de verdade no iPhone (conferido pelo dono em 16/12/2026)
   - [ ] Levar o botão para a lista de Mercado, junto com a etapa D
 - [ ] Etapa D: guardar no aparelho os preços de cada loja e sugerir o preço pago ao adicionar ou editar um item, vinculando pelo código de barras, pelo código interno da loja e, sem eles, pelo nome com a confirmação da pessoa. Junto, "Minhas lojas" e a escolha das até 3 lojas de cada lista
-  - [x] Parte sem tela (16/12/2026), com testes: a leitura traz o código fiscal (NCM) de cada produto; o tipo da loja sai da mistura das notas dela (`src/utils/store-kind.ts`); as notas inteiras, "Minhas lojas" e os vínculos de produtos ficam guardados no aparelho só com login, numa gravação separada das listas, que muda de conta junto com elas (`src/hooks/use-receipt-store.ts`); o preço pago mais recente de cada loja é achado pelo código de barras ou pelo código interno, e o nome só sugere produtos para a pessoa confirmar (`src/utils/receipt-data.ts`)
+  - [x] Parte sem tela (16/12/2026), com testes: a leitura traz o código fiscal (NCM) de cada produto; o tipo da loja sai da mistura das notas dela (`src/utils/receipts/store-kind.ts`); as notas inteiras, "Minhas lojas" e os vínculos de produtos ficam guardados no aparelho só com login, numa gravação separada das listas, que muda de conta junto com elas (`src/hooks/use-receipt-store.ts`); o preço pago mais recente de cada loja é achado pelo código de barras ou pelo código interno, e o nome só sugere produtos para a pessoa confirmar (`src/utils/receipts/receipt-data.ts`)
   - [x] Protótipo das telas (escanear, salvar ou não, loja nova, confirmar e vincular produtos, Minhas lojas), aprovado pelo dono em 16/12/2026: https://claude.ai/artifact/2VkePVBdMiRAQSG6Eyz4qy (privado)
   - [ ] Conferir com uma nota real que a versão em abas traz o NCM com o rótulo "Código NCM" (as notas de teste são inventadas)
   - [ ] Comparar 1, 2 ou 3 lojas na soma e guardar na lista quais colunas estão em uso
@@ -191,7 +191,7 @@ Ficam guardados da fase anterior: a etapa 1 (produto no item, loja em cada colun
 - **Desconto:** vale o preço pago, isto é, o total do item menos o desconto dele.
 - **Entra sozinho na conta:** o preço da nota é usado direto no item e na comparação entre os mercados, sem a pessoa precisar confirmar. Ela pode digitar outro por cima, e o digitado sempre vale mais.
 - **Versão para computador:** o navegador embutido do app abre a página da Fazenda na versão para computador, como a opção "Site para computador" do Safari e do Chrome, porque só ela traz o desconto de cada item. Um pedido por nota, sempre do celular da pessoa. Se falhar, o app fica com a versão resumida.
-- **Validade:** o preço de uma nota não vence. Vale sempre o da nota mais recente daquela loja, mostrado com a data ("pago em 25/11"), porque a pessoa volta ao mercado pelo menos uma vez por mês. O prazo de 7 dias (`SITE_PRICE_MAX_DAYS`) continua só para o preço de site.
+- **Validade:** o preço de uma nota não vence. Vale sempre o da nota mais recente daquela loja, mostrado com a data ("pago em 25/11"), porque a pessoa volta ao mercado pelo menos uma vez por mês.
 - **Tipo de loja e categoria dos produtos:**
   - Escanear a partir da lista de Mercado já diz que a nota é de mercado.
   - Para conferir, o app olha a mistura da nota inteira pelo código fiscal de cada produto (NCM, que vem na versão em abas; ainda não é lido). Mercado tem de tudo, mas com boa parte de comida; padaria tem poucos itens, quase todos pão, frios e café; farmácia tem remédios e higiene; material de construção quase não tem comida.
@@ -222,6 +222,10 @@ Ficam guardados da fase anterior: a etapa 1 (produto no item, loja em cada colun
 - **Código interno:** além do código de barras, o app guarda o código interno que cada loja dá ao produto na nota. Assim, frutas, carnes e pão vendidos por peso, que vêm sem código de barras, são reconhecidos na próxima nota da mesma loja sem perguntar de novo.
 
 **Maior risco:** a Fazenda mudar a página ou passar a exigir "não sou robô". Por isso, colar o link e digitar o preço devem continuar funcionando sempre.
+
+## Organização do código
+
+- [x] Pasta `src/utils` separada por assunto: `lists`, `prices`, `receipts`, `account`, `sync` e `ui` (16/12/2026)
 
 ## Próximos passos sugeridos
 

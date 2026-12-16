@@ -1,4 +1,4 @@
-import type { ListType } from './list-types';
+import type { ListType } from '../lists/list-types';
 
 export const colors = {
   background: '#F4F5F7',

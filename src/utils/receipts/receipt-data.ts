@@ -3,12 +3,11 @@
 //
 // Ainda não vai para a conta (etapa F). Nada aqui guarda CPF ou nome: `parseReceiptPage` já os descarta.
 
-import type { Item, List } from './list-types';
+import type { Item, List, Prices } from '../lists/list-types';
 import type { Receipt, ReceiptItem } from './receipt';
-import type { PriceOrigin, ResolvedPrices } from './site-prices';
 import { guessStoreKind, type StoreKind } from './store-kind';
-import { capitalize, normalize } from './text';
-import type { Unit } from './units';
+import { capitalize, normalize } from '../text';
+import type { Unit } from '../lists/units';
 
 export type SavedReceipt = Receipt & {
   /** Chave de acesso de 44 números: a mesma nota lida duas vezes não se repete. */
@@ -229,6 +228,18 @@ export function paidPrice(
   return code ? index.byCode.get(indexKey(storeId, code)) : undefined;
 }
 
+/** De onde veio o preço de uma coluna: digitado pela pessoa ou pago numa nota fiscal. */
+export type PriceOrigin = 'manual' | 'receipt' | null;
+type Triple<T> = [T, T, T];
+
+export type ResolvedPrices = {
+  /** O que entra na comparação. */
+  prices: Prices;
+  origins: Triple<PriceOrigin>;
+  /** Data da compra, em ISO, nos preços das notas; `null` nos digitados. */
+  paidAt: Triple<string | null>;
+};
+
 /**
  * Preço de cada coluna para um item. O digitado sempre vale mais; sem ele, entra o da nota mais recente
  * da loja ligada à coluna, se a medida for a mesma. Entra sozinho na soma, sem a pessoa confirmar.
@@ -239,12 +250,12 @@ export function receiptPrices(
   index: PriceIndex,
   links: Record<string, ProductLink>,
 ): ResolvedPrices {
-  const resolved: ResolvedPrices = { prices: [null, null, null], origins: [null, null, null], seenAt: [null, null, null] };
+  const resolved: ResolvedPrices = { prices: [null, null, null], origins: [null, null, null], paidAt: [null, null, null] };
   for (const slot of [0, 1, 2] as const) {
     const typed = item.prices[slot];
     if (typed !== null) {
       resolved.prices[slot] = typed;
-      resolved.origins[slot] = 'manual' satisfies PriceOrigin;
+      resolved.origins[slot] = 'manual';
       continue;
     }
     const storeId = list.storeIds?.[slot];
@@ -252,7 +263,7 @@ export function receiptPrices(
     if (!paid || paid.unit !== item.unit) continue;
     resolved.prices[slot] = paid.cents;
     resolved.origins[slot] = 'receipt';
-    resolved.seenAt[slot] = paid.paidAt;
+    resolved.paidAt[slot] = paid.paidAt;
   }
   return resolved;
 }

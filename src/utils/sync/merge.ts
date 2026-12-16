@@ -1,4 +1,4 @@
-import { CATEGORIES, type Category } from '../categorize';
+import { CATEGORIES, type Category } from '../lists/categorize';
 import {
   DEFAULT_STORES,
   LIST_TYPES,
@@ -7,8 +7,8 @@ import {
   type Prices,
   type StoreIds,
   type StoreNames,
-} from '../list-types';
-import { UNITS } from '../units';
+} from '../lists/list-types';
+import { UNITS } from '../lists/units';
 import { rowId, SHARED_VALUE, type Op, type Row, type SyncedData, type Table } from './ops';
 
 export type Rows = Record<Table, Row[]>;

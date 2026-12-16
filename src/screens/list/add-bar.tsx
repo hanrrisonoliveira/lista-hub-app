@@ -4,12 +4,12 @@ import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, type TextInputI
 import { IconButton } from '@/components/button';
 import { Txt } from '@/components/txt';
 import { useAppStore } from '@/hooks/use-app-store';
-import { ADD_PLACEHOLDERS } from '@/utils/list-templates';
-import type { List } from '@/utils/list-types';
-import type { QuickAdd } from '@/utils/parse-quick-add';
-import { selectionProps } from '@/utils/selection';
-import { suggestItems } from '@/utils/suggest-items';
-import { colors, fonts, listColors, radius, space } from '@/utils/theme';
+import { ADD_PLACEHOLDERS } from '@/utils/lists/list-templates';
+import type { List } from '@/utils/lists/list-types';
+import type { QuickAdd } from '@/utils/lists/parse-quick-add';
+import { selectionProps } from '@/utils/ui/selection';
+import { suggestItems } from '@/utils/lists/suggest-items';
+import { colors, fonts, listColors, radius, space } from '@/utils/ui/theme';
 
 type Props = {
   list: List;

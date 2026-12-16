@@ -5,7 +5,6 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
-    "start:demo": "node scripts/start-demo.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "lint": "expo lint",

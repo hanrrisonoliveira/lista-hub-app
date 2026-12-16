@@ -1,9 +1,9 @@
 import Storage from 'expo-sqlite/kv-store';
 
-import { deviceStorage } from '@/utils/device-storage';
-import { itemsOf, missingSummary, pendingSections, searchItems, trashDaysLeft, trashedLists } from '@/utils/list-selectors';
-import { reorderableDays } from '@/utils/reorder';
-import { suggestItems } from '@/utils/suggest-items';
+import { deviceStorage } from '@/utils/account/device-storage';
+import { itemsOf, missingSummary, pendingSections, searchItems, trashDaysLeft, trashedLists } from '@/utils/lists/list-selectors';
+import { reorderableDays } from '@/utils/lists/reorder';
+import { suggestItems } from '@/utils/lists/suggest-items';
 
 import { purgeDeleted, useAppStore } from './use-app-store';
 

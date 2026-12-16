@@ -4,12 +4,11 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Icon, ListBadge, ListIcon } from '@/components/icon';
 import { ProgressBar } from '@/components/progress-bar';
 import { Txt } from '@/components/txt';
-import { withSitePrices } from '@/utils/catalog';
-import { compareStores } from '@/utils/compare-stores';
-import { missingSummary, shortSummary } from '@/utils/list-selectors';
-import type { Item, List } from '@/utils/list-types';
-import { formatMoney } from '@/utils/money';
-import { colors, LARGE_TEXT, listColors, radius, space } from '@/utils/theme';
+import { compareStores } from '@/utils/prices/compare-stores';
+import { missingSummary, shortSummary } from '@/utils/lists/list-selectors';
+import type { Item, List } from '@/utils/lists/list-types';
+import { formatMoney } from '@/utils/prices/money';
+import { colors, LARGE_TEXT, listColors, radius, space } from '@/utils/ui/theme';
 
 type Props = { list: List; items: Item[]; onPress: () => void; onOptions: () => void };
 
@@ -26,7 +25,7 @@ const optionsProps = (onOptions: () => void) => ({
 export function FeaturedListCard({ list, items, onPress, onOptions }: Props) {
   const theme = listColors[list.type];
   const done = items.filter((i) => i.checkedAt).length;
-  const { totals, winners } = compareStores(list.type === 'market' ? withSitePrices(items, list) : []);
+  const { totals, winners } = compareStores(list.type === 'market' ? items : []);
   const best = totals && winners.length === 1 ? winners[0] : null;
   const stacked = useWindowDimensions().fontScale > LARGE_TEXT;
 

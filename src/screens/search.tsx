@@ -6,9 +6,9 @@ import { Screen } from '@/components/screen';
 import { Txt } from '@/components/txt';
 import { openList } from '@/hooks/open-list';
 import { useAppStore } from '@/hooks/use-app-store';
-import { searchItems } from '@/utils/list-selectors';
-import { colors, listColors, radius, space } from '@/utils/theme';
-import { itemAmount } from '@/utils/units';
+import { searchItems } from '@/utils/lists/list-selectors';
+import { colors, listColors, radius, space } from '@/utils/ui/theme';
+import { itemAmount } from '@/utils/lists/units';
 
 export function SearchScreen() {
   const [query, setQuery] = useState('');

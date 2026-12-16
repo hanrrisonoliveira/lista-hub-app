@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Txt } from '@/components/txt';
-import { colors, radius, space } from '@/utils/theme';
+import { colors, radius, space } from '@/utils/ui/theme';
 
 type Props = {
   onScan: (text: string) => void;

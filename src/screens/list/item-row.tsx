@@ -6,13 +6,12 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 import { Icon } from '@/components/icon';
 import { Txt } from '@/components/txt';
 import { useAppStore } from '@/hooks/use-app-store';
-import { itemPrices } from '@/utils/catalog';
-import { lineTotal } from '@/utils/compare-stores';
-import { dueGroup, formatDay } from '@/utils/due-date';
-import type { Item, List } from '@/utils/list-types';
-import { formatMoney, speakMoney } from '@/utils/money';
-import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/utils/theme';
-import { itemAmount } from '@/utils/units';
+import { lineTotal } from '@/utils/prices/compare-stores';
+import { dueGroup, formatDay } from '@/utils/lists/due-date';
+import type { Item, List } from '@/utils/lists/list-types';
+import { formatMoney, speakMoney } from '@/utils/prices/money';
+import { colors, fonts, LARGE_TEXT, listColors, radius, space } from '@/utils/ui/theme';
+import { itemAmount } from '@/utils/lists/units';
 
 type Props = { item: Item; list: List; today: Date; first: boolean; last: boolean; onEdit: (item: Item) => void };
 
@@ -75,10 +74,7 @@ export const ItemRow = memo(function ItemRow({ item, list, today, first, last, o
 function PriceRow({ item, list, onPress }: { item: Item; list: List; onPress: () => void }) {
   // Com letra grande, um mercado por linha: lado a lado, os nomes seriam cortados e ficariam iguais.
   const stacked = useWindowDimensions().fontScale > LARGE_TEXT;
-  const { prices, origins } = itemPrices(item, list);
-  const totals = prices.map((p) => (p === null ? null : lineTotal(item.quantity, p)));
-  // Preço que veio do site do mercado, e não foi digitado.
-  const site = (i: number) => origins[i] === 'site';
+  const totals = item.prices.map((p) => (p === null ? null : lineTotal(item.quantity, p)));
   const known = totals.filter((t) => t !== null);
 
   if (known.length === 0) {
@@ -97,7 +93,7 @@ function PriceRow({ item, list, onPress }: { item: Item; list: List; onPress: ()
   const spoken = totals
     .map((t, i) => {
       const value = t === null ? 'sem preço' : speakMoney(t);
-      return `${list.storeNames[i]}, ${value}${site(i) ? ', preço do site' : ''}${t !== null && t === lowest ? ', menor preço' : ''}`;
+      return `${list.storeNames[i]}, ${value}${t !== null && t === lowest ? ', menor preço' : ''}`;
     })
     .join('. ');
 
@@ -116,7 +112,7 @@ function PriceRow({ item, list, onPress }: { item: Item; list: List; onPress: ()
               numberOfLines={stacked ? 2 : 1}
               color={best ? colors.text : colors.textMuted}
               style={styles.name}>
-              {site(i) ? `${list.storeNames[i]} · site` : list.storeNames[i]}
+              {list.storeNames[i]}
             </Txt>
             <Txt
               numberOfLines={1}

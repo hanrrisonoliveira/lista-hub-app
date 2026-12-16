@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { deviceStorage } from '@/utils/device-storage';
+import { deviceStorage } from '@/utils/account/device-storage';
 import type { SyncStatus } from '@/utils/sync/engine';
 
 type AccountState = {

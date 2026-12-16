@@ -3,7 +3,7 @@ import { AccessibilityInfo, Keyboard, Pressable, StyleSheet } from 'react-native
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { create } from 'zustand';
 
-import { colors, radius, space } from '@/utils/theme';
+import { colors, radius, space } from '@/utils/ui/theme';
 
 import { Txt } from './txt';
 

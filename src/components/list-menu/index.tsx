@@ -10,11 +10,11 @@ import { Txt } from '@/components/txt';
 import { openList } from '@/hooks/open-list';
 import { useAppStore } from '@/hooks/use-app-store';
 import { useToday } from '@/hooks/use-today';
-import type { List } from '@/utils/list-types';
-import { parsePastedItems } from '@/utils/parse-pasted-items';
-import { reorderableDays } from '@/utils/reorder';
-import { colors, listColors, radius, space } from '@/utils/theme';
-import { itemAmount } from '@/utils/units';
+import type { List } from '@/utils/lists/list-types';
+import { parsePastedItems } from '@/utils/lists/parse-pasted-items';
+import { reorderableDays } from '@/utils/lists/reorder';
+import { colors, listColors, radius, space } from '@/utils/ui/theme';
+import { itemAmount } from '@/utils/lists/units';
 
 import { ReorderTasks } from './reorder-tasks';
 

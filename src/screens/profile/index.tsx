@@ -8,9 +8,9 @@ import { Screen } from '@/components/screen';
 import { Txt } from '@/components/txt';
 import { useAppStore } from '@/hooks/use-app-store';
 import { useToday } from '@/hooks/use-today';
-import { archivedLists, TRASH_DAYS, trashDaysLeft, trashedLists } from '@/utils/list-selectors';
-import type { List } from '@/utils/list-types';
-import { colors, radius, space } from '@/utils/theme';
+import { archivedLists, TRASH_DAYS, trashDaysLeft, trashedLists } from '@/utils/lists/list-selectors';
+import type { List } from '@/utils/lists/list-types';
+import { colors, radius, space } from '@/utils/ui/theme';
 
 import { AccountCard } from './account-card';
 

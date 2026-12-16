@@ -1,5 +1,5 @@
-import type { Category } from '../categorize';
-import type { Item, List } from '../list-types';
+import type { Category } from '../lists/categorize';
+import type { Item, List } from '../lists/list-types';
 
 /** Tabelas na ordem de envio: a lista antes do que depende dela. */
 export const TABLES = [

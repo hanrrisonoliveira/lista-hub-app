@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect, Text } from 'react-native-svg';
 
-import { colors, fonts, listColors } from '@/utils/theme';
+import { colors, fonts, listColors } from '@/utils/ui/theme';
 
 const WHITE = colors.surface;
 const { market, travel, home } = listColors;

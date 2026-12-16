@@ -1,6 +1,6 @@
 import type { AppStoreApi } from '@/hooks/use-app-store';
 
-import { ACTIVE_KEY, GUEST_KEY, receiptsKey, storageKey, type DeviceStorage } from '../device-storage';
+import { ACTIVE_KEY, GUEST_KEY, receiptsKey, storageKey, type DeviceStorage } from '../account/device-storage';
 import type { SyncedData } from './ops';
 
 /** Conta que está recebendo as listas feitas sem login, até o servidor confirmar todas. */

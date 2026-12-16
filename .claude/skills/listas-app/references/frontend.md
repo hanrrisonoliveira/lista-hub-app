@@ -26,9 +26,16 @@ src/
       index.tsx                  componente com partes próprias vira pasta
       due-field.tsx
   hooks/                         use-app-store.ts, use-account.ts, account.ts, use-today.ts
-  utils/                         regras puras, tipos e tokens visuais
-    compare-stores.ts
-    compare-stores.test.ts       teste ao lado do arquivo testado
+  utils/                         regras puras, tipos e tokens visuais, separados por assunto
+    lists/                       listas e itens: tipos, ordem, datas, corredor, quantidade, adição rápida
+    prices/                      dinheiro e comparação entre mercados
+      compare-stores.ts
+      compare-stores.test.ts     teste ao lado do arquivo testado
+    receipts/                    notas fiscais: leitura, preços pagos, tipo de loja, código de barras
+    account/                     Supabase, sessão, gravação no aparelho e mensagens da conta
+    sync/                        sincronização, isolada para poder ser trocada
+    ui/                          tokens visuais (`theme.ts`) e ajustes de tela
+    text.ts                      comparação de textos, usada por vários assuntos
 ```
 
 Crie uma pasta só quando houver arquivo para ela.
@@ -43,7 +50,9 @@ Crie uma pasta só quando houver arquivo para ela.
 | Componente de duas ou mais telas | `src/components/` |
 | Hook, inclusive a store | `src/hooks/use-*.ts` |
 | Ação que usa a store fora de um componente | `src/hooks/`, sem o prefixo `use-` |
-| Função pura, tipo, constante, token | `src/utils/` |
+| Função pura, tipo, constante, token | `src/utils/<assunto>/` (`lists`, `prices`, `receipts`, `account`, `sync`, `ui`) |
+
+Assunto novo só ganha pasta em `utils` quando tiver mais de um arquivo; até lá, entra no assunto mais próximo. Na raiz de `utils` fica só o que vários assuntos usam (`text.ts`). Entre assuntos: `lists` só usa `text.ts`; `prices` não usa nenhum; `receipts` e `ui` usam `lists`; `account` e `sync` usam um ao outro e `lists`. Nenhum assunto importa de `receipts`. Sem arquivos `index.ts` que só reexportam: importe o arquivo direto.
 
 Comece com o componente na pasta da tela e mova para `components/` quando a segunda tela precisar dele. Uma tela nunca importa de outra.
 

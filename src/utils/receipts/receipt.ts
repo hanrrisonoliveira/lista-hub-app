@@ -6,7 +6,7 @@
 // a resumida, que abre pelo QR code, só traz o desconto total.
 
 import { normalizeBarcode } from './barcode';
-import type { Unit } from './units';
+import type { Unit } from '../lists/units';
 
 /** Página da Fazenda de SP que o QR code abre. */
 export const SP_RECEIPT_URL =

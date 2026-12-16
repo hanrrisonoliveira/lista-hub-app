@@ -1,8 +1,8 @@
 import { type Ref } from 'react';
 import { StyleSheet, TextInput, type TextInputInstance, type TextInputProps, View } from 'react-native';
 
-import { selectionProps } from '@/utils/selection';
-import { colors, fonts, radius, space } from '@/utils/theme';
+import { selectionProps } from '@/utils/ui/selection';
+import { colors, fonts, radius, space } from '@/utils/ui/theme';
 
 import { Txt } from './txt';
 

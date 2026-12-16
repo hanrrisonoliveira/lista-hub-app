@@ -193,7 +193,7 @@ describe('preços pagos', () => {
       expect(receiptPrices(item, list, index, {})).toEqual({
         prices: [1159, 1199, null],
         origins: ['receipt', 'receipt', null],
-        seenAt: ['2026-11-25T10:00:00-03:00', '2026-12-01T10:00:00-03:00', null],
+        paidAt: ['2026-11-25T10:00:00-03:00', '2026-12-01T10:00:00-03:00', null],
       });
     });
 

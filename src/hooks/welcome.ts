@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-import { deviceStorage } from '@/utils/device-storage';
+import { deviceStorage } from '@/utils/account/device-storage';
 
 import { useAppStore } from './use-app-store';
 
