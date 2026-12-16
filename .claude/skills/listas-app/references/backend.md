@@ -76,7 +76,7 @@ Regras gerais: validar a entrada, limitar tempo e repetição, devolver erro cur
 
 ## Robô de preços (`collect-prices`)
 
-Catálogo da fase 6, igual para todos. O app lê `catalog_stores`, `catalog_products` e `catalog_prices` com ou sem login; só o robô grava, com a chave de serviço. `catalog_sources` (código de cada produto no site) e `catalog_runs` (última tentativa de cada tarefa) nem são lidas pelo app.
+**Abandonado em 16/12/2026** (a fase 6 passou a usar as notas fiscais). O código fica guardado; não ligue na nuvem. Catálogo igual para todos. O app lê `catalog_stores`, `catalog_products` e `catalog_prices` com ou sem login; só o robô grava, com a chave de serviço. `catalog_sources` (código de cada produto no site) e `catalog_runs` (última tentativa de cada tarefa) nem são lidas pelo app.
 
 | Arquivo em `supabase/functions/collect-prices/` | Papel |
 |---|---|

@@ -25,6 +25,15 @@ export function ProfileScreen() {
     <Screen title="Perfil">
       <AccountCard />
       <Button label="Como usar o app" background={colors.surface} color={colors.brand} onPress={() => router.push('/help')} />
+      {/* Só em desenvolvimento (Expo Go): a leitura de notas ainda não guarda os preços. */}
+      {__DEV__ ? (
+        <Button
+          label="Escanear nota fiscal (teste)"
+          background={colors.surface}
+          color={colors.brand}
+          onPress={() => router.push('/receipt')}
+        />
+      ) : null}
 
       <Txt variant="cardTitle" accessibilityRole="header" style={styles.heading}>Listas arquivadas</Txt>
       {archived.length === 0 ? (
