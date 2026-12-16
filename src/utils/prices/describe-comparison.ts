@@ -3,13 +3,17 @@ import { formatMoney } from './money';
 
 export type Verdict = { title: string; detail: string };
 
+/** A conclusão da comparação, com os nomes de todas as colunas (as que estão fora são ignoradas). */
 export function describeComparison(result: Comparison, storeNames: readonly string[]): Verdict {
-  const { totals, winners, savings, excludedCount } = result;
+  const { slots, totals, winners, savings, excludedCount } = result;
+  const only = slots.length === 1 ? storeNames[slots[0]] : null;
   if (!totals) {
-    return {
-      title: 'Informe os preços para comparar',
-      detail: 'Cada item precisa do preço nos 3 supermercados.',
-    };
+    return only
+      ? { title: 'Informe os preços para somar', detail: `Cada item precisa do preço no ${only}.` }
+      : {
+          title: 'Informe os preços para comparar',
+          detail: `Cada item precisa do preço nos ${slots.length} supermercados.`,
+        };
   }
 
   const excluded =
@@ -18,15 +22,19 @@ export function describeComparison(result: Comparison, storeNames: readonly stri
       : excludedCount === 1
         ? ' 1 item ficou fora da soma por falta de preço.'
         : ` ${excludedCount} itens ficaram fora da soma por falta de preço.`;
+  const total = (slot: number) => totals[slot] ?? 0;
 
-  if (winners.length === 3) {
+  if (only) {
+    return { title: `Total no ${only}`, detail: `A compra custa ${formatMoney(total(slots[0]))}.${excluded}` };
+  }
+  if (winners.length === slots.length) {
     return {
-      title: 'Dá no mesmo nos 3 supermercados',
-      detail: `A compra total custa ${formatMoney(totals[0])}.${excluded}`,
+      title: `Dá no mesmo nos ${slots.length} supermercados`,
+      detail: `A compra total custa ${formatMoney(total(winners[0]))}.${excluded}`,
     };
   }
 
-  const highest = storeNames[totals.indexOf(Math.max(...totals))];
+  const highest = storeNames[slots.reduce((top, slot) => (total(slot) > total(top) ? slot : top))];
   if (winners.length === 2) {
     return {
       title: `Empate: ${winners.map((i) => storeNames[i]).join(' e ')}`,

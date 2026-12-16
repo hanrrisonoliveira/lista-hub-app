@@ -59,6 +59,7 @@ const memberFields = (l: List): Row => ({ position: l.position, archived_at: l.a
 const storeFields = (l: List, slot: number): Row => ({
   name: l.storeNames[slot],
   ...(l.storeIds ? { store_id: l.storeIds[slot] } : {}),
+  ...(l.storesInUse ? { in_use: l.storesInUse[slot] } : {}),
 });
 const itemFields = (i: Item): Row => ({
   name: i.name,

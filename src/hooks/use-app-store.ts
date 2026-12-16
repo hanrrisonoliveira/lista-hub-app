@@ -6,7 +6,7 @@ import { categorize, type Category } from '@/utils/lists/categorize';
 import { ACTIVE_KEY, deviceStorage, GUEST_KEY, storageKey, type DeviceStorage } from '@/utils/account/device-storage';
 import { trashDaysLeft } from '@/utils/lists/list-selectors';
 import { LIST_TYPE_LABELS } from '@/utils/lists/list-templates';
-import { DEFAULT_STORES, type Item, type ItemDraft, type List, type ListType, type StoreIds, type StoreNames } from '@/utils/lists/list-types';
+import { DEFAULT_STORES, type Item, type ItemDraft, type List, type ListType, type StoreIds, type StoreNames, type StoresInUse } from '@/utils/lists/list-types';
 import { mergeRows, type Rows } from '@/utils/sync/merge';
 import { diff, enqueue, type Op, type SyncedData } from '@/utils/sync/ops';
 import type { Cursors } from '@/utils/sync/remote';
@@ -43,8 +43,10 @@ type Actions = {
   createList: (type: ListType, name?: string) => string;
   renameList: (id: string, name: string) => void;
   setStoreNames: (id: string, names: StoreNames) => void;
-  /** Liga cada coluna de preço a uma loja do catálogo. */
+  /** Liga cada coluna de preço a uma loja de "Minhas lojas". */
   setStoreIds: (id: string, storeIds: StoreIds) => void;
+  /** Põe ou tira uma coluna da comparação. Pelo menos uma continua: tirar a última não faz nada. */
+  setStoreInUse: (id: string, slot: number, inUse: boolean) => void;
   setListArchived: (id: string, archived: boolean) => void;
   setListDeleted: (id: string, deleted: boolean) => void;
   duplicateList: (id: string) => string | null;
@@ -168,6 +170,7 @@ const createStore = (storage: DeviceStorage) => create<AppStore>()(
             storeNames: [...(lastMarket?.storeNames ?? DEFAULT_STORES)],
             // As lojas escolhidas valem para as próximas listas, como os nomes.
             ...(lastMarket?.storeIds ? { storeIds: [...lastMarket.storeIds] } : {}),
+            ...(lastMarket?.storesInUse ? { storesInUse: [...lastMarket.storesInUse] } : {}),
             position: nextPosition(all),
             archivedAt: null,
             createdAt: at,
@@ -186,6 +189,12 @@ const createStore = (storage: DeviceStorage) => create<AppStore>()(
             storeNames: names.map((n, i) => n.trim() || DEFAULT_STORES[i]) as StoreNames,
           }),
         setStoreIds: (id, storeIds) => patchList(id, { storeIds: [...storeIds] }),
+        setStoreInUse: (id, slot, inUse) => {
+          const list = get().lists[id];
+          if (!list) return;
+          const storesInUse = (list.storesInUse ?? [true, true, true]).map((v, i) => (i === slot ? inUse : v));
+          if (storesInUse.some(Boolean)) patchList(id, { storesInUse: storesInUse as StoresInUse });
+        },
         setListArchived: (id, archived) => patchList(id, { archivedAt: archived ? now() : null }),
         setListDeleted: (id, deleted) => patchList(id, { deletedAt: deleted ? now() : null }),
 

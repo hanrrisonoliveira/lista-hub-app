@@ -262,3 +262,17 @@ test('produto e lojas ligados entram na fila só quando mudam', () => {
     { table: 'list_items', kind: 'insert', key: { id: item }, fields: { barcode: '07894900011517' } },
   ]);
 });
+
+test('coluna tirada da comparação entra na fila; sem nenhuma tirada, o campo não vai', () => {
+  const store = newStore();
+  openAccount(store, 'ana');
+  const list = store.getState().createList('market');
+  expect(store.getState().outbox.flatMap((op) => Object.keys(op.fields))).not.toContain('in_use');
+  store.getState().opsSent(store.getState().outbox);
+  store.getState().setStoreInUse(list, 2, false);
+  expect(store.getState().outbox).toMatchObject([
+    { table: 'list_stores', kind: 'patch', key: { list_id: list, slot: 1 }, fields: { in_use: true } },
+    { table: 'list_stores', kind: 'patch', key: { list_id: list, slot: 2 }, fields: { in_use: true } },
+    { table: 'list_stores', kind: 'patch', key: { list_id: list, slot: 3 }, fields: { in_use: false } },
+  ]);
+});

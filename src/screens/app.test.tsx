@@ -273,6 +273,25 @@ test('aba Preços mostra o total e a tabela', async () => {
   expect(screen.getByText(/comprando cada item onde é mais barato, o total seria R\$\s29,00/i)).toBeTruthy();
 });
 
+test('coluna fora da comparação some das telas e não tira o item da soma', async () => {
+  let id = '';
+  await act(async () => {
+    id = useAppStore.getState().createList('market');
+    useAppStore.getState().setStoreNames(id, ['Assaí', 'Covabra', 'Boa']);
+    useAppStore.getState().setStoreInUse(id, 1, false);
+    useAppStore.getState().addItem(id, { name: 'Pão', prices: [1000, null, 800] });
+  });
+  // Início: o Pão entra na soma, mesmo sem preço no Covabra.
+  expect(screen.getByText('Compensa no Boa')).toBeTruthy();
+
+  await press(/^Mercado/);
+  expect(screen.getByText('Compensa comprar tudo no Boa')).toBeTruthy();
+  expect(screen.queryByText('Covabra')).toBeNull();
+  await press('Editar Pão');
+  expect(screen.getByLabelText('Preço no Assaí')).toBeTruthy();
+  expect(screen.queryByLabelText('Preço no Covabra')).toBeNull();
+});
+
 test('com letra grande, o destaque do Início põe o valor abaixo do mercado que compensa', async () => {
   mockFontScale = 2;
   await act(async () => {

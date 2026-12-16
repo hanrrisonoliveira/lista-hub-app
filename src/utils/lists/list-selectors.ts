@@ -6,6 +6,12 @@ import { normalize } from '../text';
 type Items = Readonly<Record<string, Item>>;
 type Lists = Readonly<Record<string, List>>;
 
+/** Colunas de preço na comparação, em ordem. Se nenhuma estiver marcada, valem as 3. */
+export function slotsInUse(list: Pick<List, 'storesInUse'>): number[] {
+  const slots = [0, 1, 2].filter((slot) => list.storesInUse?.[slot] ?? true);
+  return slots.length > 0 ? slots : [0, 1, 2];
+}
+
 export const activeLists = (lists: Lists): List[] =>
   Object.values(lists)
     .filter((l) => !l.deletedAt && !l.archivedAt)
