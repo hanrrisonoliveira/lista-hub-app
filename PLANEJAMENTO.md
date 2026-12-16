@@ -181,7 +181,14 @@ Fica da fase anterior só a etapa 1: produto no item e loja em cada coluna. O ca
   - [x] Comparar 1, 2 ou 3 lojas na soma e guardar na lista quais colunas estão em uso: campo "em uso" no celular, na sincronização e no banco (`20261216120000_add_store_in_use.sql`), e as telas escondem a coluna fora. Ainda sem botão para tirar uma coluna, que vem com a escolha da loja (16/12/2026)
   - [x] Telas para guardar a nota (16/12/2026): "Nota lida" com "Salvar" e "Não salvar" (voltar também descarta); loja nova com o nome que a pessoa usa e a escolha da coluna, com a coluna ainda sem loja sugerida; loja que já está numa coluna salva direto; a mesma nota lida de novo só mostra "Nota já salva", sem buscar na Fazenda nem mostrar os produtos; nota que não parece de mercado avisa e sugere "Não colocar nesta lista"; aviso "Nota salva. 1 preço do Assaí entrou na lista." com "Desfazer", que tira a nota, a loja nova e volta as colunas, e confirma com "Nota descartada.". Sem login, convida a entrar. Testes em `src/screens/receipt.test.tsx`
   - [x] Conferir no iPhone, com uma nota real, a leitura pela lista, a loja nova, a coluna e o "Desfazer" (conferido pelo dono em 16/12/2026)
-  - [ ] Telas: escolher as lojas de cada lista e confirmar os produtos vinculados pelo nome
+  - [x] "É o mesmo produto?", o último passo antes de guardar a nota (16/12/2026): itens da lista que parecem estar na nota, mesmo com preço digitado na coluna daquela loja, com a mesma medida, com "Sim", "Não" e "Mudar", "Concluir" e "Pular por agora". Cada item é perguntado uma vez por loja; pular pergunta de novo na próxima nota. No "Sim", o preço digitado sai e passa a valer o pago na nota; o "Desfazer" do aviso devolve o preço digitado e tira os vínculos (decidido pelo dono em 16/12/2026)
+  - [x] No formulário do item (16/12/2026): o preço da nota aparece como sugestão no campo ("11,59, da nota"), com "pago em 25/11", o nome na nota e "Trocar"; coluna sem preço mostra "Vincular a um produto da nota", com os produtos das notas daquela loja, os mais parecidos primeiro, e uma busca. Dá para tirar o vínculo ("Não é nenhum destes"); a escolha vale ao salvar o item. O produto escolhido na loja vale mais que o código de barras
+  - [x] Formato no aparelho: só acréscimos. As notas ganharam `asked` (itens já perguntados por loja) e cada vínculo ganhou `off` (lojas em que a pessoa tirou o vínculo). Uma versão anterior ignora os dois
+  - [x] Conferido no emulador Android 17 com 2 notas reais do dono (Covabra e Assaí), em 16/12/2026: "Voltar" em cada passo, loja nova com nome e coluna, "É o mesmo produto?" com saída pelo "Voltar", vínculo pelo formulário e o preço do Assaí vindo sozinho pelo código de barras do produto vinculado no Covabra. A escolha do produto mostra só os da mesma medida do item
+  - [x] Botão de teste no Perfil, só no Expo Go, para apagar as notas, "Minhas lojas" e os vínculos e soltar as colunas das listas, que voltam ao nome padrão (16/12/2026)
+  - [x] Coluna sugerida para a loja da nota: primeiro a coluna sem loja que já tem o nome dela ("Covabra" para a "Covabra Supermercados"), depois a de nome padrão. Sem sugestão, nada vem marcado e a pessoa escolhe; antes, vinha marcado "Não colocar nesta lista", e a loja ficava fora da lista sem perguntas nem vínculos (16/12/2026)
+  - [ ] Conferir no iPhone, com notas reais, a pergunta depois de salvar e o vínculo pelo formulário do item
+  - [ ] Telas: escolher as lojas de cada lista
   - [x] Usar os preços das notas na soma e na comparação: entram na lista, nos totais, no Início e na aba Preços, e a linha do item mostra "pago em 25/11". Só aparecem quando a coluna estiver ligada a uma loja, o que as telas da etapa D vão permitir (16/12/2026)
 - [ ] Etapa E: gastos do mês e orçamento da compra, com o total das notas
 - [ ] Etapa F: notas e preços acompanhando a conta, na nuvem
@@ -215,6 +222,7 @@ Fica da fase anterior só a etapa 1: produto no item e loja em cada coluna. O ca
 - **Telas (protótipo aprovado):**
   - O botão "Escanear nota fiscal" fica na lista de Mercado, logo abaixo do topo. Sem login, não aparece, nem "Minhas lojas"; as colunas continuam com os nomes digitados.
   - Depois de ler, o app mostra a nota (loja, data, descontos, valor pago e produtos) com "Salvar" e "Não salvar". Não salvar, ou voltar pelo gesto do celular, descarta a nota sem perguntar: basta escanear de novo.
+  - **A nota só é guardada no último passo** ("Continuar" da loja nova, quando não há perguntas, ou "Concluir"/"Pular por agora" de "É o mesmo produto?"). Antes disso, o "Voltar" do topo e o botão de voltar do Android recuam um passo sem salvar nada, e o que foi preenchido (nome da loja, coluna, respostas) continua lá (decidido pelo dono em 16/12/2026).
   - Loja nova entra em "Minhas lojas". A pessoa dá o nome que usa ("Assaí" em vez de "SENDAS DISTRIBUIDORA S/A") e escolhe a coluna da lista: a ainda sem loja vem sugerida, ou "Não colocar nesta lista".
   - Em seguida, "É o mesmo produto?" mostra só os itens da lista aberta que parecem estar na nota, com "Sim" e "Não", e "Pular por agora". Cada produto é perguntado uma vez por loja.
   - Na lista, o preço da nota aparece com "pago em 25/11". Um aviso diz "Nota salva. 4 preços do Assaí entraram na lista.", com "Desfazer".
@@ -232,7 +240,7 @@ Fica da fase anterior só a etapa 1: produto no item e loja em cada coluna. O ca
 
 ## Próximos passos sugeridos
 
-1. Preços pelas notas: continuar a etapa D, com as telas e os preços das notas entrando na soma.
+1. Preços pelas notas: terminar a etapa D com "Minhas lojas" e a escolha da loja de cada coluna (parte 5).
 2. Testar em um Android de verdade.
 3. Escolher o domínio e o serviço de envio de e-mails e ligar o app à nuvem.
 

@@ -17,17 +17,17 @@ type Props = {
   initialName: string;
   /** Como a nota escreve ("SENDAS DISTRIBUIDORA S/A"). */
   legalName: string;
-  /** Coluna marcada ao abrir; `null` = "Não colocar nesta lista". */
-  initialSlot: number | null;
-  /** Coluna sugerida, a primeira ainda sem loja. */
-  suggested: number | null;
+  /** Coluna marcada ao abrir; `null` = "Não colocar nesta lista"; `undefined` = nada marcado. */
+  initialSlot: number | null | undefined;
+  /** Coluna sugerida (`suggestedSlot`). */
+  suggested: number | undefined;
   onContinue: (choice: { slot: number | null; name: string }) => void;
 };
 
 /** "Loja nova": o nome que a pessoa usa e em qual coluna da lista a loja entra. */
 export function StoreStep({ list, newStore, initialName, legalName, initialSlot, suggested, onContinue }: Props) {
   const [name, setName] = useState(initialName);
-  const [slot, setSlot] = useState<number | null>(initialSlot);
+  const [slot, setSlot] = useState<number | null | undefined>(initialSlot);
   const shown = name.trim() || initialName;
 
   const detail = (i: number) => {
@@ -57,6 +57,11 @@ export function StoreStep({ list, newStore, initialName, legalName, initialSlot,
         <Txt variant="cardTitle" accessibilityRole="header">
           {newStore ? 'Em qual coluna desta lista?' : `Colocar o ${shown} em qual coluna?`}
         </Txt>
+        {suggested === undefined ? (
+          <Txt variant="support" color={colors.textMuted}>
+            As colunas já têm lojas. Escolha qual trocar, ou deixe fora desta lista: sem coluna, os preços não aparecem nela.
+          </Txt>
+        ) : null}
         {options.map((option) => {
           const on = option.slot === slot;
           return (
@@ -77,7 +82,13 @@ export function StoreStep({ list, newStore, initialName, legalName, initialSlot,
         })}
       </View>
 
-      <Button label="Continuar" background={solid} onPress={() => onContinue({ slot, name: shown })} />
+      <Button
+        label="Continuar"
+        disabled={slot === undefined}
+        background={slot === undefined ? colors.border : solid}
+        color={slot === undefined ? colors.textMuted : '#FFFFFF'}
+        onPress={() => slot !== undefined && onContinue({ slot, name: shown })}
+      />
     </View>
   );
 }

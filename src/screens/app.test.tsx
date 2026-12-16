@@ -339,6 +339,88 @@ test('preço da nota entra na soma e aparece com a data da compra', async () => 
   }
 });
 
+test('no item, o preço da nota aparece como sugestão, e dá para trocar ou vincular o produto', async () => {
+  const cnpj = '12345678000195';
+  const storeId = storeIdFor(cnpj);
+  const line = (name: string, storeCode: string, barcode: string | null, cents: number) => ({
+    name,
+    storeCode,
+    barcode,
+    ncm: '22021000',
+    quantity: 1,
+    unit: 'unit' as const,
+    rawUnit: 'UN',
+    totalCents: cents,
+    discountCents: 0,
+    paidCents: cents,
+    unitPriceCents: cents,
+    unitPaidCents: cents,
+  });
+  const { data } = addReceipt(EMPTY_RECEIPT_DATA, '3526'.padEnd(44, '0'), {
+    detail: 'tabs',
+    store: { name: 'SENDAS DISTRIBUIDORA S/A', cnpj, address: 'AV EXEMPLO, 1', district: 'CENTRO', city: 'JUNDIAI', state: 'SP', zip: null },
+    issuedAt: '2026-11-25T10:00:00-03:00',
+    items: [
+      line('REFRIG COCA COLA 2L', '501', '07894900011517', 1159),
+      line('REFRIG GUARANA ANTARCT 2L', '502', '07891991000833', 849),
+      // Por kg: não aparece para um item por unidade.
+      { ...line('REFRIGERANTE A GRANEL KG', '503', null, 500), unit: 'kg' as const, rawUnit: 'KG' },
+    ],
+    totalCents: 2508,
+    discountCents: 0,
+    paidCents: 2508,
+  });
+  await act(async () => {
+    useAppStore.setState({ account: 'bia' });
+    useAppStore.receipts.setState(data);
+    const id = useAppStore.getState().createList('market');
+    useAppStore.getState().setStoreNames(id, ['Assaí', 'Covabra', 'Boa']);
+    useAppStore.getState().setStoreIds(id, [storeId, null, null]);
+    useAppStore.getState().addItem(id, { name: 'Coca-Cola', barcode: '07894900011517' });
+    useAppStore.getState().addItem(id, { name: 'Refri de laranja' });
+  });
+  try {
+    await press(/^Mercado/);
+
+    // Com o preço da nota: sugestão no campo, a data, o nome na nota e "Trocar".
+    await press('Editar Coca-Cola');
+    expect(screen.getByLabelText('Preço no Assaí').props.placeholder).toBe('11,59, da nota');
+    expect(screen.getByText('pago em 25/11 · REFRIG COCA COLA 2L')).toBeTruthy();
+    expect(screen.getByText('O preço que você digitar sempre vale mais que o da nota.')).toBeTruthy();
+    await press('Trocar o produto da nota do Assaí');
+    expect(screen.getByText('Qual produto da nota é Coca-Cola?')).toBeTruthy();
+    // O mais parecido primeiro; a busca filtra.
+    expect(screen.getAllByRole('radio').map((node) => node.props.accessibilityLabel)).toEqual([
+      'REFRIG COCA COLA 2L. R$ 11,59 · pago em 25/11',
+      'REFRIG GUARANA ANTARCT 2L. R$ 8,49 · pago em 25/11',
+    ]);
+    await type('Buscar produto da nota', 'pepsi');
+    expect(screen.getByText('Nenhum produto com esse nome nas notas do Assaí.')).toBeTruthy();
+    await press('Não é nenhum destes: tirar o vínculo');
+    expect(screen.queryByText('pago em 25/11 · REFRIG COCA COLA 2L')).toBeNull();
+    expect(screen.getByLabelText('Preço no Assaí').props.placeholder).toBe('0,00');
+    await press('Salvar');
+    expect(useAppStore.receipts.getState().links['coca-cola'].off).toEqual([storeId]);
+    await act(async () => jest.runOnlyPendingTimers());
+
+    // Sem preço da nota: "Vincular a um produto da nota".
+    await press('Editar Refri de laranja');
+    await press('Vincular a um produto da nota do Assaí');
+    expect(screen.getByRole('button', { name: 'Vincular ao produto escolhido' }).props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(screen.getByRole('radio', { name: /^REFRIG GUARANA/ }));
+    await press('Vincular ao produto escolhido');
+    expect(screen.getByText('pago em 25/11 · REFRIG GUARANA ANTARCT 2L')).toBeTruthy();
+    await press('Salvar');
+    expect(useAppStore.receipts.getState().links['refri de laranja'].codes[storeId]).toBe('502');
+    expect(screen.getAllByText('pago em 25/11')).toHaveLength(1);
+  } finally {
+    await act(async () => {
+      useAppStore.receipts.setState(EMPTY_RECEIPT_DATA);
+      useAppStore.setState({ account: null });
+    });
+  }
+});
+
 test('com letra grande, o destaque do Início põe o valor abaixo do mercado que compensa', async () => {
   mockFontScale = 2;
   await act(async () => {
