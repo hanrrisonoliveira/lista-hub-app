@@ -1,11 +1,13 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { showMessage } from '@/components/toast';
 import { ListBadge } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Txt } from '@/components/txt';
+import { clearReceiptsForTesting } from '@/hooks/save-receipt';
 import { useAppStore } from '@/hooks/use-app-store';
 import { useToday } from '@/hooks/use-today';
 import { archivedLists, TRASH_DAYS, trashDaysLeft, trashedLists } from '@/utils/lists/list-selectors';
@@ -32,6 +34,26 @@ export function ProfileScreen() {
           background={colors.surface}
           color={colors.brand}
           onPress={() => router.push('/receipt')}
+        />
+      ) : null}
+      {__DEV__ ? (
+        <Button
+          label="Apagar todas as notas (teste)"
+          background={colors.surface}
+          color={colors.danger}
+          onPress={() =>
+            Alert.alert('Apagar todas as notas?', 'Saem as notas, Minhas lojas e os vínculos de produtos. As listas ficam.', [
+              { text: 'Cancelar', style: 'cancel' },
+              {
+                text: 'Apagar',
+                style: 'destructive',
+                onPress: () => {
+                  clearReceiptsForTesting();
+                  showMessage('Notas apagadas.');
+                },
+              },
+            ])
+          }
         />
       ) : null}
 

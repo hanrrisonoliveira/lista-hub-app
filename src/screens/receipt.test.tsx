@@ -205,6 +205,118 @@ describe('pela lista de Mercado', () => {
     expect(screen.queryByText('pago em 05/12')).toBeNull();
   });
 
+  test('depois de salvar, pergunta se itens parecidos são o mesmo produto', async () => {
+    mockPages = [summaryPage(), tabsPage()];
+    await openList();
+    await act(async () => {
+      useAppStore.getState().setStoreIds(listId, [null, null, 'cnpj:12345678000195']);
+      useAppStore.getState().addItem(listId, { name: 'Banana', unit: 'kg' });
+      useAppStore.getState().addItem(listId, { name: 'Goma de mascar' });
+      useAppStore.getState().addItem(listId, { name: 'Goma de hortelã', prices: [null, null, 150] });
+    });
+    await scan();
+    await press('Salvar');
+
+    expect(screen.getByText('É o mesmo produto?')).toBeTruthy();
+    // O refrigerante já tem o preço pelo código de barras. A goma de hortelã entra, mesmo com preço digitado nesta coluna.
+    expect(screen.getByText('Na nota: BANANA NANICA KG')).toBeTruthy();
+    expect(screen.getAllByText('Na nota: GOMA DE MASCAR')).toHaveLength(2);
+    expect(screen.getByText('Você digitou R$ 1,50')).toBeTruthy();
+    expect(screen.queryByText('Na nota: REFRIGERANTE COLA 2L')).toBeNull();
+    await press('Sim, Goma de hortelã é GOMA DE MASCAR');
+    expect(screen.getByText('Vinculado: o preço da nota substitui os R$ 1,50')).toBeTruthy();
+
+    await press('Sim, Banana é BANANA NANICA KG');
+    expect(screen.getByText('Vinculado: o preço vai para a lista')).toBeTruthy();
+    await press('Sim, Goma de mascar é GOMA DE MASCAR');
+    await press('Mudar a resposta de Goma de mascar');
+    await press('Não, Goma de mascar não é GOMA DE MASCAR');
+    expect(screen.getByText('Não é o mesmo: fica sem preço desta loja')).toBeTruthy();
+    await press('Concluir');
+
+    expect(screen).toHavePathname(`/list/${listId}`);
+    expect(screen.getByText('Nota salva. 3 preços do Mercado 3 entraram na lista.')).toBeTruthy();
+    const { links, asked } = useAppStore.receipts.getState();
+    expect(links.banana.codes['cnpj:12345678000195']).toBe('77');
+    expect(asked['goma de mascar']).toEqual(['cnpj:12345678000195']);
+    expect(links['goma de mascar']).toBeUndefined();
+    // O "Sim" tirou o preço digitado; o "Desfazer" o devolve.
+    const hortela = () => Object.values(useAppStore.getState().items).find((item) => item.name === 'Goma de hortelã');
+    expect(hortela()?.prices).toEqual([null, null, null]);
+    await press('Desfazer');
+    expect(hortela()?.prices).toEqual([null, null, 150]);
+    expect(useAppStore.receipts.getState().links).toEqual({});
+  });
+
+  test('pular a pergunta salva a nota e pergunta de novo na próxima', async () => {
+    mockPages = [summaryPage(), tabsPage()];
+    await openList();
+    await act(async () => {
+      useAppStore.getState().setStoreIds(listId, [null, null, 'cnpj:12345678000195']);
+      useAppStore.getState().addItem(listId, { name: 'Goma de mascar' });
+    });
+    await scan();
+    await press('Salvar');
+    await press('Pular por agora');
+    expect(screen).toHavePathname(`/list/${listId}`);
+    expect(screen.getByText('Nota salva. 1 preço do Mercado 3 entrou na lista.')).toBeTruthy();
+    expect(useAppStore.receipts.getState().asked).toEqual({});
+    expect(Object.keys(useAppStore.receipts.getState().receipts)).toEqual([KEY]);
+  });
+
+  test('a nota só é guardada no fim; voltar recua um passo sem salvar e mantém o que foi preenchido', async () => {
+    mockPages = [summaryPage(), tabsPage()];
+    await openList();
+    await act(async () => {
+      useAppStore.getState().addItem(listId, { name: 'Banana', unit: 'kg' });
+    });
+    await scan();
+    await press('Salvar');
+    // Loja nova: nome e coluna. Nada guardado ainda.
+    await fireEvent.changeText(screen.getByLabelText('Nome da loja'), 'Exemplo');
+    await press('Continuar');
+    expect(screen.getByText('É o mesmo produto?')).toBeTruthy();
+    await press('Sim, Banana é BANANA NANICA KG');
+    expect(useAppStore.receipts.getState().receipts).toEqual({});
+
+    // Voltar recua para a loja, com o nome digitado.
+    await press('Voltar');
+    expect(screen.getByText('Loja nova')).toBeTruthy();
+    expect(screen.getByLabelText('Nome da loja').props.value).toBe('Exemplo');
+    await press('Continuar');
+    // A resposta continua lá.
+    expect(screen.getByText('Vinculado: o preço vai para a lista')).toBeTruthy();
+
+    // Voltar até o começo e sair: nada salvo, nenhum aviso.
+    await press('Voltar');
+    await press('Voltar');
+    expect(screen.getByText('Nota lida')).toBeTruthy();
+    await press('Voltar sem salvar');
+    expect(screen).toHavePathname(`/list/${listId}`);
+    expect(screen.queryByText(/^Nota salva.*Exemplo/)).toBeNull();
+    expect(useAppStore.receipts.getState()).toMatchObject({ receipts: {}, stores: {}, links: {} });
+    expect(useAppStore.getState().lists[listId].storeNames).toEqual(['Covabra', 'Boa', 'Mercado 3']);
+  });
+
+  test('colunas já com nomes de loja: sugere pelo nome; se nenhuma serve, nada vem marcado', async () => {
+    mockPages = [summaryPage(), tabsPage()];
+    await openList();
+    await act(async () => useAppStore.getState().setStoreNames(listId, ['Covabra', 'Exemplo', 'Boa']));
+    await scan();
+    await press('Salvar');
+    expect(screen.getByRole('radio', { name: /^Exemplo\. Coluna ainda sem loja\. Sugerida/ }).props.accessibilityState).toMatchObject({ checked: true });
+    await press('Voltar');
+
+    await act(async () => useAppStore.getState().setStoreNames(listId, ['Covabra', 'Assaí', 'Boa']));
+    await press('Salvar');
+    expect(screen.getByText(/As colunas já têm lojas/)).toBeTruthy();
+    expect(screen.getAllByRole('radio').filter((node) => node.props.accessibilityState.checked)).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Continuar' }).props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(screen.getByRole('radio', { name: /^Boa\./ }));
+    await press('Continuar');
+    expect(useAppStore.getState().lists[listId].storeIds?.[2]).toBe('cnpj:12345678000195');
+  });
+
   test('não salvar descarta a nota e volta para a lista', async () => {
     mockPages = [summaryPage(), tabsPage()];
     await openList();

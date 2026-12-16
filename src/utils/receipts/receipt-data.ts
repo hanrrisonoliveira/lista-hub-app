@@ -42,15 +42,19 @@ export type ProductLink = {
   barcode: string | null;
   /** Código interno de cada loja, para os produtos sem código de barras (frutas, carnes, pão). */
   codes: Record<string, string>;
+  /** Lojas em que a pessoa desfez o vínculo: ali o item fica sem o preço da nota. */
+  off?: string[];
 };
 
 export type ReceiptData = {
   receipts: Record<string, SavedReceipt>;
   stores: Record<string, MyStore>;
   links: Record<string, ProductLink>;
+  /** Itens (pelo nome normalizado) já perguntados em "É o mesmo produto?", com as lojas: cada um é perguntado uma vez por loja. */
+  asked: Record<string, string[]>;
 };
 
-export const EMPTY_RECEIPT_DATA: ReceiptData = { receipts: {}, stores: {}, links: {} };
+export const EMPTY_RECEIPT_DATA: ReceiptData = { receipts: {}, stores: {}, links: {}, asked: {} };
 
 export const storeIdFor = (cnpj: string) => `cnpj:${cnpj}`;
 
@@ -148,10 +152,21 @@ export function slotOfStore(list: Pick<List, 'storeIds'>, storeId: string): numb
   return slot >= 0 ? slot : null;
 }
 
-/** Coluna sugerida para uma loja nova: a primeira ainda sem loja e com o nome padrão ("Mercado 2"). */
-export function suggestedSlot(list: Pick<List, 'storeIds' | 'storeNames'>): number | null {
-  const slot = [0, 1, 2].find((i) => !list.storeIds?.[i] && list.storeNames[i] === DEFAULT_STORES[i]);
-  return slot ?? null;
+/**
+ * Coluna sugerida para a loja da nota, entre as ainda sem loja: primeiro a que já tem o nome dela
+ * (a pessoa digitou "Covabra" e a nota é da "Covabra Supermercados"), depois a de nome padrão ("Mercado 2").
+ * `null`: nenhuma serve sem trocar outra loja, e a pessoa escolhe.
+ */
+export function suggestedSlot(list: Pick<List, 'storeIds' | 'storeNames'>, storeNames: string[] = []): number | null {
+  const free = [0, 1, 2].filter((i) => !list.storeIds?.[i]);
+  const wanted = storeNames.flatMap(words);
+  const byName = free.find((i) => {
+    if (list.storeNames[i] === DEFAULT_STORES[i]) return false;
+    const column = words(list.storeNames[i]);
+    return column.length > 0 && column.every((w) => wanted.some((n) => sameWord(w, n)));
+  });
+  if (byName !== undefined) return byName;
+  return free.find((i) => list.storeNames[i] === DEFAULT_STORES[i]) ?? null;
 }
 
 /** Loja criada à mão, sem nota. */
@@ -197,11 +212,33 @@ export function linkProduct(
   const name = normalize(itemName);
   if (!name || (!line.barcode && !line.storeCode)) return data;
   const old = data.links[name] ?? { barcode: null, codes: {} };
-  const link: ProductLink = {
-    barcode: line.barcode ?? old.barcode,
-    codes: line.storeCode ? { ...old.codes, [storeId]: line.storeCode } : old.codes,
-  };
-  return { ...data, links: { ...data.links, [name]: link } };
+  const codes = { ...old.codes };
+  // Trocar o produto desta loja: o código antigo dela sai, mesmo que o novo não tenha código interno.
+  if (line.storeCode) codes[storeId] = line.storeCode;
+  else delete codes[storeId];
+  const link: ProductLink = { barcode: line.barcode ?? old.barcode, codes };
+  const off = old.off?.filter((id) => id !== storeId);
+  if (off?.length) link.off = off;
+  return markAsked({ ...data, links: { ...data.links, [name]: link } }, itemName, storeId);
+}
+
+/** Desfaz o vínculo do item com os produtos da loja: ali ele fica sem o preço da nota, até a pessoa vincular de novo. */
+export function unlinkProduct(data: ReceiptData, itemName: string, storeId: string): ReceiptData {
+  const name = normalize(itemName);
+  if (!name) return data;
+  const old = data.links[name] ?? { barcode: null, codes: {} };
+  const codes = { ...old.codes };
+  delete codes[storeId];
+  const link: ProductLink = { ...old, codes, off: [...(old.off ?? []).filter((id) => id !== storeId), storeId] };
+  return markAsked({ ...data, links: { ...data.links, [name]: link } }, itemName, storeId);
+}
+
+/** Guarda que o item já foi perguntado nesta loja, com qualquer resposta. */
+export function markAsked(data: ReceiptData, itemName: string, storeId: string): ReceiptData {
+  const name = normalize(itemName);
+  const stores = data.asked[name] ?? [];
+  if (!name || stores.includes(storeId)) return data;
+  return { ...data, asked: { ...data.asked, [name]: [...stores, storeId] } };
 }
 
 // ---------- preços pagos ----------
@@ -212,6 +249,8 @@ export type PaidPrice = {
   unit: Unit;
   /** Data da compra, em ISO. */
   paidAt: string;
+  /** Como a nota escreve o produto ("REFRIG COCA COLA 2L"). */
+  name: string;
 };
 
 /** Preço mais recente de cada produto em cada loja. Monte uma vez e consulte por item. */
@@ -230,11 +269,14 @@ export function buildPriceIndex(receipts: Record<string, SavedReceipt>): PriceIn
   const index: PriceIndex = { byBarcode: new Map(), byCode: new Map() };
   const sorted = Object.values(receipts).sort((a, b) => Date.parse(a.issuedAt) - Date.parse(b.issuedAt));
   for (const receipt of sorted) {
-    const lines = new Map<string, { codes: [Map<string, PaidPrice>, string][]; paid: number; quantity: number; unit: Unit }>();
+    const lines = new Map<
+      string,
+      { codes: [Map<string, PaidPrice>, string][]; paid: number; quantity: number; unit: Unit; name: string }
+    >();
     for (const item of receipt.items) {
       const id = item.barcode ?? (item.storeCode ? `code:${item.storeCode}` : null);
       if (!id) continue;
-      const line = lines.get(id) ?? { codes: [], paid: 0, quantity: 0, unit: item.unit };
+      const line = lines.get(id) ?? { codes: [], paid: 0, quantity: 0, unit: item.unit, name: item.name };
       if (line.unit !== item.unit) continue;
       if (line.codes.length === 0) {
         if (item.barcode) line.codes.push([index.byBarcode, indexKey(receipt.storeId, item.barcode)]);
@@ -245,7 +287,12 @@ export function buildPriceIndex(receipts: Record<string, SavedReceipt>): PriceIn
       lines.set(id, line);
     }
     for (const line of lines.values()) {
-      const price: PaidPrice = { cents: Math.round(line.paid / line.quantity), unit: line.unit, paidAt: receipt.issuedAt };
+      const price: PaidPrice = {
+        cents: Math.round(line.paid / line.quantity),
+        unit: line.unit,
+        paidAt: receipt.issuedAt,
+        name: line.name,
+      };
       for (const [map, key] of line.codes) map.set(key, price);
     }
   }
@@ -260,11 +307,13 @@ export function paidPrice(
   links: Record<string, ProductLink>,
 ): PaidPrice | undefined {
   const link = links[normalize(item.name)];
-  const barcode = item.barcode ?? link?.barcode;
-  const byBarcode = barcode ? index.byBarcode.get(indexKey(storeId, barcode)) : undefined;
-  if (byBarcode) return byBarcode;
+  if (link?.off?.includes(storeId)) return undefined;
+  // O produto que a pessoa escolheu nesta loja vale mais que o código de barras.
   const code = link?.codes[storeId];
-  return code ? index.byCode.get(indexKey(storeId, code)) : undefined;
+  const byCode = code ? index.byCode.get(indexKey(storeId, code)) : undefined;
+  if (byCode) return byCode;
+  const barcode = item.barcode ?? link?.barcode;
+  return barcode ? index.byBarcode.get(indexKey(storeId, barcode)) : undefined;
 }
 
 /** De onde veio o preço de uma coluna: digitado pela pessoa ou pago numa nota fiscal. */
@@ -380,4 +429,95 @@ export function nameCandidates<T extends Pick<ReceiptItem, 'name'>>(itemName: st
     .sort((a, b) => b.score - a.score || a.extra - b.extra)
     .slice(0, MAX_CANDIDATES)
     .map(({ line, score }) => ({ line, score }));
+}
+
+// ---------- vincular produtos ----------
+
+/** Um produto das notas de uma loja, com o preço pago mais recente. */
+export type StoreProduct = {
+  name: string;
+  barcode: string | null;
+  storeCode: string | null;
+  unit: Unit;
+  /** Preço pago por medida, em centavos. */
+  cents: number;
+  paidAt: string;
+};
+
+/** Os produtos das notas da loja, sem repetir, da compra mais recente para a mais antiga. */
+export function storeProducts(receipts: Record<string, SavedReceipt>, storeId: string): StoreProduct[] {
+  const sorted = Object.values(receipts)
+    .filter((r) => r.storeId === storeId)
+    .sort((a, b) => Date.parse(b.issuedAt) - Date.parse(a.issuedAt));
+  const seen = new Set<string>();
+  const products: StoreProduct[] = [];
+  for (const receipt of sorted) {
+    for (const item of receipt.items) {
+      // Sem código nenhum, o produto não pode ser vinculado: a próxima nota não teria como achá-lo.
+      if (!item.barcode && !item.storeCode) continue;
+      const id = item.barcode ?? `code:${item.storeCode}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      products.push({
+        name: item.name,
+        barcode: item.barcode,
+        storeCode: item.storeCode,
+        unit: item.unit,
+        cents: item.unitPaidCents,
+        paidAt: receipt.issuedAt,
+      });
+    }
+  }
+  return products;
+}
+
+/** Quanto do nome do item aparece no nome da nota, de 0 a 1. */
+function nameScore(wanted: string[], name: string): number {
+  if (wanted.length === 0) return 0;
+  const found = words(name);
+  return wanted.filter((w) => found.some((f) => sameWord(w, f))).length / wanted.length;
+}
+
+/**
+ * Lista do "Vincular a um produto da nota": os mais parecidos com o item primeiro, depois os mais recentes.
+ * A busca deixa só os produtos com todas as palavras digitadas ("refri cola").
+ */
+export function rankProducts<T extends Pick<StoreProduct, 'name' | 'paidAt'>>(itemName: string, products: readonly T[], query = ''): T[] {
+  const typed = normalize(query).split(/[^a-z0-9]+/).filter(Boolean);
+  const wanted = words(itemName);
+  return products
+    .filter((p) => {
+      const found = normalize(p.name).split(/[^a-z0-9]+/);
+      return typed.every((t) => found.some((f) => f.startsWith(t) || sameWord(t, f)));
+    })
+    .map((product, order) => ({ product, order, score: nameScore(wanted, product.name) }))
+    .sort((a, b) => b.score - a.score || a.order - b.order)
+    .map(({ product }) => product);
+}
+
+/** `typed`: preço digitado na coluna, que o "Sim" troca pelo da nota (decidido pelo dono em 16/12/2026). */
+export type MatchToConfirm<T> = { item: T; line: ReceiptItem; typed: number | null };
+
+/**
+ * "É o mesmo produto?": itens da lista que parecem estar na nota, inclusive os com preço digitado na coluna.
+ * Fica de fora o que já tem o preço da nota e o que já foi perguntado nesta loja.
+ * Só entra produto com a mesma medida do item, senão o preço não serviria.
+ */
+export function matchesToConfirm<T extends Pick<Item, 'name' | 'barcode' | 'prices' | 'unit'>>(
+  items: readonly T[],
+  slot: number,
+  receipt: Pick<SavedReceipt, 'items' | 'storeId'>,
+  data: Pick<ReceiptData, 'links' | 'asked'>,
+  index: PriceIndex,
+): MatchToConfirm<T>[] {
+  const lines = receipt.items.filter((line) => line.barcode || line.storeCode);
+  return items.flatMap((item) => {
+    if (data.asked[normalize(item.name)]?.includes(receipt.storeId)) return [];
+    if (paidPrice(item, receipt.storeId, index, data.links)) return [];
+    const best = nameCandidates(
+      item.name,
+      lines.filter((line) => line.unit === item.unit),
+    )[0];
+    return best ? [{ item, line: best.line, typed: item.prices[slot] }] : [];
+  });
 }

@@ -9,8 +9,10 @@ import {
   addReceipt,
   EMPTY_RECEIPT_DATA,
   linkProduct,
+  markAsked,
   patchStore,
   removeReceipt,
+  unlinkProduct,
   type AddReceiptResult,
   type MyStore,
   type ReceiptData,
@@ -29,6 +31,10 @@ type Actions = {
   updateStore: (id: string, patch: Partial<Pick<MyStore, 'name' | 'kind'>>) => void;
   /** Liga o produto da nota ao item, depois que a pessoa confirma. */
   linkProduct: (itemName: string, storeId: string, line: Pick<ReceiptItem, 'barcode' | 'storeCode'>) => void;
+  /** Tira o preço da nota do item nesta loja, até a pessoa vincular de novo. */
+  unlinkProduct: (itemName: string, storeId: string) => void;
+  /** "Não é o mesmo": não pergunta de novo nesta loja. */
+  markAsked: (itemName: string, storeId: string) => void;
 };
 
 export type ReceiptStore = ReceiptData & Actions;
@@ -66,6 +72,8 @@ export const createReceiptStore = (storage: DeviceStorage, hasAccount: () => boo
           },
           updateStore: (id, patch) => set((s) => patchStore(s, id, patch)),
           linkProduct: (itemName, storeId, line) => set((s) => linkProduct(s, itemName, storeId, line)),
+          unlinkProduct: (itemName, storeId) => set((s) => unlinkProduct(s, itemName, storeId)),
+          markAsked: (itemName, storeId) => set((s) => markAsked(s, itemName, storeId)),
         };
       },
       {
@@ -82,7 +90,8 @@ export const createReceiptStore = (storage: DeviceStorage, hasAccount: () => boo
 
 export type ReceiptStoreApi = ReturnType<typeof createReceiptStore>;
 
-const pick = ({ receipts, stores, links }: ReceiptData): ReceiptData => ({ receipts, stores, links });
+// `asked` veio depois: gravações antigas não o têm.
+const pick = ({ receipts, stores, links, asked }: ReceiptData): ReceiptData => ({ receipts, stores, links, asked: asked ?? {} });
 
 function activeKey(storage: DeviceStorage): string {
   const active = storage.getItem(ACTIVE_KEY);

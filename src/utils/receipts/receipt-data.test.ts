@@ -8,15 +8,20 @@ import {
   formatPaidDay,
   linkProduct,
   looksLikeMarket,
+  markAsked,
+  matchesToConfirm,
   nameCandidates,
   paidPrice,
   patchStore,
+  rankProducts,
   receiptPrices,
   removeReceipt,
   slotOfStore,
   storeDisplayName,
   storeIdFor,
+  storeProducts,
   suggestedSlot,
+  unlinkProduct,
   withReceiptPrices,
   type ReceiptData,
 } from './receipt-data';
@@ -160,7 +165,7 @@ describe('preços pagos', () => {
   const cola = { name: 'Refrigerante', barcode: '07894900011517' };
 
   test('vale a nota mais recente de cada loja, com a data', () => {
-    expect(paidPrice(cola, STORE, index, {})).toEqual({ cents: 1159, unit: 'unit', paidAt: '2026-11-25T10:00:00-03:00' });
+    expect(paidPrice(cola, STORE, index, {})).toMatchObject({ cents: 1159, unit: 'unit', paidAt: '2026-11-25T10:00:00-03:00' });
     expect(paidPrice(cola, storeIdFor(OTHER_CNPJ), index, {})?.cents).toBe(1199);
   });
 
@@ -294,6 +299,12 @@ describe('salvar a nota pela lista', () => {
     expect(suggestedSlot({ storeNames: ['Mercado 1', 'Mercado 2', 'Mercado 3'] })).toBe(0);
     expect(suggestedSlot({ storeNames: ['Covabra', 'Boa', 'Mercado 3'] })).toBe(2);
     expect(suggestedSlot({ storeNames: ['Mercado 1', 'Boa', 'Extra'], storeIds: ['cnpj:1', null, null] })).toBeNull();
+    // Coluna já com o nome da loja, sem loja ligada: é ela, mesmo com o nome da nota mais comprido.
+    expect(suggestedSlot({ storeNames: ['Assaí', 'Covabra', 'Boa'] }, ['Covabra Supermercados', 'COVABRA SUPERMERCADOS LTDA'])).toBe(1);
+    expect(suggestedSlot({ storeNames: ['Assaí', 'Covabra', 'Mercado 3'] }, ['Sendas Distribuidora', 'SENDAS DISTRIBUIDORA S/A'])).toBe(2);
+    // Nome padrão não conta como nome de loja.
+    expect(suggestedSlot({ storeNames: ['Mercado 1', 'Mercado 2', 'Mercado 3'] }, ['Mercado Exemplo'])).toBe(0);
+    expect(suggestedSlot({ storeNames: ['Assaí', 'Covabra', 'Boa'] }, ['Sendas Distribuidora'])).toBeNull();
     expect(slotOfStore({ storeIds: [null, STORE, null] }, STORE)).toBe(1);
     expect(slotOfStore({}, STORE)).toBeNull();
   });
@@ -306,5 +317,69 @@ describe('salvar a nota pela lista', () => {
       { name: 'Leite', barcode: null, prices: [null, null, null] as [null, null, null], unit: 'unit' as const },
     ];
     expect(countReceiptPrices(items, { storeIds: [STORE, null, null] }, 0, buildPriceIndex(data.receipts), {})).toBe(1);
+  });
+});
+
+describe('vincular produtos da nota', () => {
+  const cola = line('REFRIG COCA COLA 2L', 1159, { barcode: '07894900011517', storeCode: '501' });
+  const banana = line('BANANA NANICA KG', 599, { storeCode: '77', unit: 'kg', rawUnit: 'KG' });
+  const guarana = line('REFRIG GUARANA ANTARCT 2L', 849, { barcode: '07891991000833', storeCode: '502' });
+  const noCode = line('SACOLA', 10);
+  const nov = receipt(CNPJ, '2026-11-10T10:00:00-03:00', [line('REFRIG COCA COLA 2L', 1199, { barcode: '07894900011517', storeCode: '501' }), banana]);
+  const dec = receipt(CNPJ, '2026-12-01T10:00:00-03:00', [cola, guarana, noCode]);
+  const data = addReceipt(addReceipt(EMPTY_RECEIPT_DATA, 'nov', nov, NOW).data, 'dec', dec, NOW).data;
+  const index = buildPriceIndex(data.receipts);
+  const none = [null, null, null] as [null, null, null];
+
+  test('produtos da loja: sem repetir, o preço mais recente primeiro, e sem os que não têm código', () => {
+    const products = storeProducts(data.receipts, STORE);
+    expect(products.map((p) => [p.name, p.cents])).toEqual([
+      ['REFRIG COCA COLA 2L', 1159],
+      ['REFRIG GUARANA ANTARCT 2L', 849],
+      ['BANANA NANICA KG', 599],
+    ]);
+    expect(storeProducts(data.receipts, storeIdFor(OTHER_CNPJ))).toEqual([]);
+  });
+
+  test('os mais parecidos primeiro; a busca filtra por todas as palavras', () => {
+    const products = storeProducts(data.receipts, STORE);
+    expect(rankProducts('Guaraná', products).map((p) => p.name)[0]).toBe('REFRIG GUARANA ANTARCT 2L');
+    expect(rankProducts('Coca', products, 'refri').map((p) => p.name)).toEqual(['REFRIG COCA COLA 2L', 'REFRIG GUARANA ANTARCT 2L']);
+    expect(rankProducts('Coca', products, 'refri gua').map((p) => p.name)).toEqual(['REFRIG GUARANA ANTARCT 2L']);
+    expect(rankProducts('Coca', products, 'pepsi')).toEqual([]);
+  });
+
+  test('É o mesmo produto?: itens com a mesma medida, perguntados uma vez, inclusive os com preço digitado', () => {
+    const items = [
+      { name: 'Coca cola', barcode: null, prices: none, unit: 'unit' as const },
+      { name: 'Guaraná', barcode: null, prices: [500, null, null] as [number, null, null], unit: 'unit' as const },
+      { name: 'Banana', barcode: null, prices: none, unit: 'unit' as const },
+      { name: 'Arroz', barcode: null, prices: none, unit: 'unit' as const },
+      { name: 'Refrigerante', barcode: '07894900011517', prices: none, unit: 'unit' as const },
+    ];
+    const saved = data.receipts.dec;
+    const found = matchesToConfirm(items, 0, saved, data, index);
+    // Guaraná entra com o preço digitado; banana na nota é por kg; arroz não está; o último já tem o preço pelo código.
+    expect(found.map((m) => [m.item.name, m.line.name, m.typed])).toEqual([
+      ['Coca cola', 'REFRIG COCA COLA 2L', null],
+      ['Guaraná', 'REFRIG GUARANA ANTARCT 2L', 500],
+    ]);
+    const asked = markAsked(markAsked(data, 'coca cola', STORE), 'guaraná', STORE);
+    expect(matchesToConfirm(items, 0, saved, asked, index)).toEqual([]);
+    expect(matchesToConfirm(items, 0, saved, markAsked(data, 'coca cola', 'cnpj:outra'), index)).toHaveLength(2);
+  });
+
+  test('vincular dá o preço e marca como perguntado; trocar e desfazer valem só nesta loja', () => {
+    const coca = { name: 'Coca', barcode: null };
+    const linked = linkProduct(data, 'Coca', STORE, guarana);
+    expect(paidPrice(coca, STORE, index, linked.links)).toMatchObject({ cents: 849, name: 'REFRIG GUARANA ANTARCT 2L' });
+    expect(linked.asked.coca).toEqual([STORE]);
+    const swapped = linkProduct(linked, 'Coca', STORE, cola);
+    expect(paidPrice(coca, STORE, index, swapped.links)?.cents).toBe(1159);
+    const off = unlinkProduct(swapped, 'Coca', STORE);
+    expect(paidPrice(coca, STORE, index, off.links)).toBeUndefined();
+    // Mesmo com o código de barras no próprio item, a pessoa disse que não é.
+    expect(paidPrice({ name: 'Coca', barcode: '07894900011517' }, STORE, index, off.links)).toBeUndefined();
+    expect(paidPrice(coca, STORE, index, linkProduct(off, 'Coca', STORE, cola).links)?.cents).toBe(1159);
   });
 });

@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, BackHandler, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, IconButton } from '@/components/button';
 import { Field } from '@/components/field';
 import { showMessage, showUndo } from '@/components/toast';
 import { Txt } from '@/components/txt';
-import { saveReceiptToList } from '@/hooks/save-receipt';
+import { previewMatches, saveReceiptToList, savedMessage } from '@/hooks/save-receipt';
 import { useAppStore, useReceiptStore } from '@/hooks/use-app-store';
+import type { Item, Prices } from '@/utils/lists/list-types';
 import { limitTypedKey, parseReceiptKey, type Receipt } from '@/utils/receipts/receipt';
 import {
   formatPaidDay,
@@ -25,15 +26,22 @@ import { colors, CONTENT_WIDTH, listColors, radius, space } from '@/utils/ui/the
 import { ReceiptLoader } from './receipt-loader';
 import { ReceiptSummary } from './receipt-summary';
 import { ReceiptView } from './receipt-view';
+import { MatchStep } from './match-step';
 import { Scanner } from './scanner';
 import { StoreStep } from './store-step';
+
+type Choice = { slot: number | null; name?: string };
+type Matches = ReturnType<typeof previewMatches>;
 
 type Phase =
   | { kind: 'start'; error: string | null }
   | { kind: 'camera' }
   | { kind: 'loading'; url: string; key: string }
   | { kind: 'done'; receipt: Receipt; key: string }
-  | { kind: 'store'; receipt: Receipt; key: string }
+  /** Loja nova (ou fora da lista): nome e coluna. `choice` volta preenchido quando a pessoa volta da etapa seguinte. */
+  | { kind: 'store'; receipt: Receipt; key: string; choice?: Choice }
+  /** "É o mesmo produto?". A nota ainda não foi guardada: só é guardada no fim (decidido pelo dono em 16/12/2026). */
+  | { kind: 'match'; receipt: Receipt; key: string; choice: Choice; matches: Matches; viaStore: boolean }
   /** A nota já estava guardada: só a mensagem, sem buscar de novo nem mostrar os produtos. */
   | { kind: 'saved'; key: string };
 
@@ -84,19 +92,57 @@ export function ReceiptScreen({ listId }: { listId?: string }) {
     const old = list ? saved[key] : undefined;
     // A versão com os descontos de cada item substitui o resumo guardado antes; qualquer outra repetição só avisa.
     if (old && !(old.detail === 'summary' && result.receipt.detail === 'tabs')) setPhase({ kind: 'saved', key });
-    else setPhase({ kind: 'done', receipt: result.receipt, key });
+    else {
+      setAnswers({});
+      setPhase({ kind: 'done', receipt: result.receipt, key });
+    }
   };
 
-  const finish = (key: string, receipt: Receipt, choice: { slot: number | null; name?: string }) => {
+  // Respostas de "É o mesmo produto?", por id do item. Ficam ao voltar um passo e ao seguir de novo.
+  const [answers, setAnswers] = useState<Record<string, boolean>>({});
+
+  // A nota só é guardada aqui, no último passo; antes disso, voltar não deixa nada salvo.
+  const commit = (key: string, receipt: Receipt, choice: Choice, matches: Matches) => {
     if (!list) return;
+    // Vínculos e perguntas de antes, para o "Desfazer" voltar as respostas junto com a nota.
+    const { links, asked } = useReceiptStore.getState();
     const result = saveReceiptToList(list.id, key, receipt, choice);
+    const restore = result.status === 'saved' ? applyAnswers(list.id, result.storeId, matches, answers) : null;
     leave();
     if (result.status !== 'saved') return;
-    showUndo(result.message, () => {
+    showUndo(savedMessage(list.id, result.storeId), () => {
+      restore?.();
+      useReceiptStore.setState({ links, asked });
       result.undo();
       showMessage('Nota descartada.');
     });
   };
+
+  const next = (key: string, receipt: Receipt, choice: Choice, viaStore: boolean) => {
+    if (!list) return;
+    const matches = previewMatches(list.id, key, receipt, choice.slot);
+    if (matches.length > 0) setPhase({ kind: 'match', receipt, key, choice, matches, viaStore });
+    else commit(key, receipt, choice, []);
+  };
+
+  // Um passo para trás, sem salvar. Na primeira tela, sai.
+  const stepBack = (): boolean => {
+    if (phase.kind === 'match') {
+      const { receipt, key, choice } = phase;
+      setPhase(phase.viaStore ? { kind: 'store', receipt, key, choice } : { kind: 'done', receipt, key });
+      return true;
+    }
+    if (phase.kind === 'store') {
+      setPhase({ kind: 'done', receipt: phase.receipt, key: phase.key });
+      return true;
+    }
+    return false;
+  };
+  // O botão de voltar do Android também volta um passo.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', stepBack);
+    return () => sub.remove();
+  });
 
   if (phase.kind === 'camera') {
     return (
@@ -109,15 +155,17 @@ export function ReceiptScreen({ listId }: { listId?: string }) {
   }
 
   // Dados da loja da nota lida, para salvar pela lista.
-  const current = phase.kind === 'done' || phase.kind === 'store' ? phase : null;
+  const current = phase.kind === 'done' || phase.kind === 'store' || phase.kind === 'match' ? phase : null;
   const storeId = current ? storeIdFor(current.receipt.store.cnpj) : null;
   const store = storeId ? stores[storeId] : undefined;
   const storeName = store?.name ?? (current ? storeDisplayName(current.receipt.store.name) : '');
   const inList = list && storeId ? slotOfStore(list, storeId) : null;
   const market = current ? looksLikeMarket(current.receipt, store) : true;
+  // Sem coluna sugerida, nada vem marcado: a pessoa escolhe, para a loja não ficar fora da lista sem querer.
+  const suggestion = list && current ? (suggestedSlot(list, [storeName, current.receipt.store.name]) ?? undefined) : undefined;
 
   const save = (key: string, receipt: Receipt) => {
-    if (inList !== null) finish(key, receipt, { slot: null });
+    if (inList !== null) next(key, receipt, { slot: null }, false);
     else setPhase({ kind: 'store', receipt, key });
   };
 
@@ -128,12 +176,14 @@ export function ReceiptScreen({ listId }: { listId?: string }) {
         : 'Loja nova'
       : phase.kind === 'done'
         ? 'Nota lida'
-        : phase.kind === 'saved'
+        : phase.kind === 'match'
+          ? 'É o mesmo produto?'
+          : phase.kind === 'saved'
           ? 'Nota já salva'
           : 'Escanear nota fiscal';
   const back =
-    phase.kind === 'store'
-      ? { label: 'Voltar', onPress: () => setPhase({ kind: 'done', receipt: phase.receipt, key: phase.key }) }
+    phase.kind === 'store' || phase.kind === 'match'
+      ? { label: 'Voltar', onPress: stepBack }
       : { label: phase.kind === 'done' && list ? 'Voltar sem salvar' : 'Voltar', onPress: leave };
 
   return (
@@ -154,7 +204,15 @@ export function ReceiptScreen({ listId }: { listId?: string }) {
             </View>
           ) : null}
 
-          {phase.kind === 'saved' ? (
+          {phase.kind === 'match' ? (
+            <MatchStep
+              matches={phase.matches}
+              answers={answers}
+              onAnswer={setAnswers}
+              onDone={() => commit(phase.key, phase.receipt, phase.choice, phase.matches)}
+              onSkip={() => commit(phase.key, phase.receipt, phase.choice, [])}
+            />
+          ) : phase.kind === 'saved' ? (
             <AlreadySaved
               receipt={saved[phase.key]}
               storeName={stores[saved[phase.key]?.storeId ?? '']?.name}
@@ -166,11 +224,11 @@ export function ReceiptScreen({ listId }: { listId?: string }) {
             <StoreStep
               list={list}
               newStore={!store}
-              initialName={storeName}
+              initialName={phase.choice?.name ?? storeName}
               legalName={phase.receipt.store.name}
-              initialSlot={market ? suggestedSlot(list) : null}
-              suggested={suggestedSlot(list)}
-              onContinue={(choice) => finish(phase.key, phase.receipt, choice)}
+              initialSlot={phase.choice ? phase.choice.slot : market ? suggestion : null}
+              suggested={suggestion}
+              onContinue={(choice) => next(phase.key, phase.receipt, choice, true)}
             />
           ) : phase.kind === 'done' && list ? (
             hasAccount ? (
@@ -266,6 +324,34 @@ function AlreadySaved({ receipt, storeName, accent, onScanAnother, onBack }: Alr
       <Button label="Voltar para a lista" background="transparent" color={accent} onPress={onBack} />
     </>
   );
+}
+
+/**
+ * Liga os produtos confirmados e guarda os "Não", para não perguntar de novo nesta loja. Sem resposta, pergunta de novo outra vez.
+ * No "Sim", o preço digitado na coluna sai, e passa a valer o da nota. Devolve o que desfaz essa troca de preços.
+ */
+function applyAnswers(listId: string, storeId: string, matches: Matches, answers: Record<string, boolean>) {
+  const { linkProduct, markAsked } = useReceiptStore.getState();
+  const app = useAppStore.getState();
+  const list = app.lists[listId];
+  const column = list ? slotOfStore(list, storeId) : null;
+  const typed: Item[] = [];
+  for (const { item, line } of matches) {
+    const reply = answers[item.id];
+    if (reply === true) {
+      linkProduct(item.name, storeId, line);
+      const current = app.items[item.id];
+      if (column !== null && current && current.prices[column] !== null) {
+        typed.push(current);
+        const prices = [...current.prices] as Prices;
+        prices[column] = null;
+        app.updateItem(current.id, { name: current.name, prices });
+      }
+    } else if (reply === false) markAsked(item.name, storeId);
+  }
+  return () => {
+    for (const item of typed) useAppStore.getState().updateItem(item.id, { name: item.name, prices: item.prices });
+  };
 }
 
 const styles = StyleSheet.create({
