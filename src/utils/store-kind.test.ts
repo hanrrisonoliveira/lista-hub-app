@@ -1,4 +1,4 @@
-import { guessStoreKind, productGroup } from './store-kind';
+import { guessStoreKind, isFoodStore, productGroup, STORE_KINDS } from './store-kind';
 
 test.each([
   ['22021000', 'food'], // refrigerante
@@ -50,6 +50,21 @@ describe('guessStoreKind', () => {
     expect(guessStoreKind([...BUILDING, '22021000'])).toEqual({ kind: 'construction', sure: true });
   });
 
+  test('hortifruti: quase só frutas, legumes e verduras', () => {
+    const produce = ['08039000', '07020000', '08051000', '07031019', '07049000', '08081000', '07099300'];
+    expect(guessStoreKind([...produce, '04070011'])).toEqual({ kind: 'greengrocer', sure: true });
+  });
+
+  test('açougue: carnes, frango e linguiça', () => {
+    const meat = ['02013000', '02023000', '02071400', '16010000', '02032900'];
+    expect(guessStoreKind([...meat, '25010020'])).toEqual({ kind: 'butcher', sure: true });
+  });
+
+  test('compra de mercado com bastante fruta continua sendo de mercado', () => {
+    const fruits = ['08039000', '08051000', '07020000', '08081000'];
+    expect(guessStoreKind([...fruits, ...FOOD.slice(0, 5)])).toEqual({ kind: 'market', sure: true });
+  });
+
   test('loja de departamento, sem comida: pergunta', () => {
     expect(guessStoreKind(HOME)).toEqual({ kind: null, sure: false });
   });
@@ -61,4 +76,9 @@ describe('guessStoreKind', () => {
   test('um item só não decide', () => {
     expect(guessStoreKind(['22021000'])).toEqual({ kind: null, sure: false });
   });
+});
+
+test('lojas de comida entram na lista de Mercado sem aviso', () => {
+  expect(STORE_KINDS.filter(isFoodStore)).toEqual(['market', 'greengrocer', 'butcher', 'bakery']);
+  expect(isFoodStore(null)).toBe(false);
 });

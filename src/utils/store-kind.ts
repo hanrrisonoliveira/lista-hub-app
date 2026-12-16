@@ -3,10 +3,34 @@
 // nunca um item sozinho. Na dúvida, o app pergunta à pessoa.
 
 export type ProductGroup = 'food' | 'medicine' | 'hygiene' | 'cleaning' | 'construction' | 'other';
-export type StoreKind = 'market' | 'bakery' | 'pharmacy' | 'construction';
+/**
+ * Lista fixa, decidida com o dono em 16/12/2026: tipo novo só entra com a regra que o reconhece.
+ * `other` só é escolhido pela pessoa; a nota nunca diz "outra".
+ */
+export const STORE_KINDS = ['market', 'greengrocer', 'butcher', 'bakery', 'pharmacy', 'construction', 'other'] as const;
+export type StoreKind = (typeof STORE_KINDS)[number];
+
+export const STORE_KIND_LABELS: Record<StoreKind, string> = {
+  market: 'Mercado',
+  greengrocer: 'Hortifruti',
+  butcher: 'Açougue',
+  bakery: 'Padaria',
+  pharmacy: 'Farmácia',
+  construction: 'Construção',
+  other: 'Outra',
+};
+
+/** Lojas de comida: a nota delas entra na lista de Mercado sem aviso. As demais pedem confirmação. */
+export const isFoodStore = (kind: StoreKind | null) =>
+  kind === 'market' || kind === 'greengrocer' || kind === 'butcher' || kind === 'bakery';
 
 /** Itens do que a padaria vende: pães e bolos, café, leite e queijos, frios. */
 const BAKERY_PREFIXES = ['1905', '0901', '2101', '0401', '0402', '0403', '0406', '1601', '1602'];
+
+/** Frutas, legumes e verduras. */
+const PRODUCE_PREFIXES = ['07', '08'];
+/** Carnes, frango, peixe e embutidos. */
+const MEAT_PREFIXES = ['02', '03', '1601', '1602'];
 
 /** Materiais de obra. Panelas, louças e copos (7323, 6911, 7013...) ficam de fora: o mercado também vende. */
 const CONSTRUCTION_PREFIXES = [
@@ -48,6 +72,8 @@ export type StoreKindGuess =
 
 /** Proporções conferidas com notas inventadas; ajuste com notas reais se errar. */
 const MARKET_MIN_FOOD = 0.4;
+/** Hortifruti e açougue quase só vendem isso; mercado com muita fruta na compra não chega a tanto. */
+const SPECIALTY_MIN_SHARE = 0.7;
 const BAKERY_MAX_ITEMS = 10;
 const BAKERY_MIN_SHARE = 0.6;
 const PHARMACY_MIN_MEDICINE = 0.3;
@@ -66,6 +92,10 @@ export function guessStoreKind(ncms: readonly (string | null)[]): StoreKindGuess
   if (ofGroup('construction') >= CONSTRUCTION_MIN_SHARE) return { kind: 'construction', sure: true };
   if (ofGroup('medicine') >= PHARMACY_MIN_MEDICINE && ofGroup('food') < MARKET_MIN_FOOD) {
     return { kind: 'pharmacy', sure: true };
+  }
+  if (share((ncm) => startsWithAny(ncm, MEAT_PREFIXES)) >= SPECIALTY_MIN_SHARE) return { kind: 'butcher', sure: true };
+  if (share((ncm) => startsWithAny(ncm, PRODUCE_PREFIXES)) >= SPECIALTY_MIN_SHARE) {
+    return { kind: 'greengrocer', sure: true };
   }
   if (known.length <= BAKERY_MAX_ITEMS && share((ncm) => startsWithAny(ncm, BAKERY_PREFIXES)) >= BAKERY_MIN_SHARE) {
     return { kind: 'bakery', sure: true };

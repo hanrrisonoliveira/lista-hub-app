@@ -42,7 +42,7 @@ Um aplicativo de listas muito fácil de usar, para mercado, farmácia, tarefas, 
 - Os preços automáticos vêm das notas fiscais da própria pessoa, lidas pelo QR code do cupom. O robô nos sites dos mercados foi abandonado: não houve acesso aos dados e o custo de coletar cada site é inviável (decidido em 16/12/2026). O preço digitado sempre vale mais.
 - A nota é lida pelo próprio celular, nunca por um servidor nosso. O CPF e o nome que aparecem na nota nunca são guardados nem enviados (decidido em 16/12/2026).
 - As lojas que aparecem nas notas formam "Minhas lojas". Cada lista de Mercado compara até 3 delas, e a pessoa pode trocar ou tirar uma. O produto é reconhecido pelo código de barras e, sem ele, pelo código interno da loja (decidido em 16/12/2026).
-- As notas lidas, "Minhas lojas" e as ligações de produtos só são guardadas com login. Sem conta, o app não guarda nada da nota (decidido em 16/12/2026).
+- As notas lidas, "Minhas lojas" e os vínculos de produtos só são guardados com login. Sem conta, o app não guarda nada da nota (decidido em 16/12/2026).
 - O tipo da loja sai da mistura dos produtos da nota, pelo código fiscal de cada um, e fica guardado pelo CNPJ. Produtos que não são comida, comprados no mercado, entram na comparação. Na dúvida, o app pergunta uma vez (decidido em 16/12/2026).
 - O visual é colorido com equilíbrio, uma cor por tipo de lista, com menu inferior.
 - Os testes no celular são feitos pelo Expo Go. O emulador Android é um apoio, no computador que o tiver.
@@ -152,7 +152,7 @@ Ainda sem data. Pode entrar antes ou depois do lançamento nas lojas.
 
 **Teste de 16/12/2026,** com 2 notas reais do dono (Assaí e Covabra, em Jundiaí): a página abriu sem "não sou robô" e trouxe loja, CNPJ, endereço, data, e, de cada item, nome, código interno, quantidade, unidade (UN, KG, PC), preço unitário e total. O mesmo biscoito saiu R$ 5,31 no Assaí e R$ 5,49 no Covabra. Pontos de atenção:
 
-- **Código de barras:** a versão resumida não traz, mas a versão "Visualizar em abas" traz o código de barras (EAN) dos produtos embalados. Frutas, carnes e pães vendidos por peso vêm "SEM GTIN" e precisam ser ligados pelo nome, que muda entre mercados ("Biscoito Agua e Sal Renata 360g" e "BISCOITO RENATA 360 GR"), com a confirmação da pessoa.
+- **Código de barras:** a versão resumida não traz, mas a versão "Visualizar em abas" traz o código de barras (EAN) dos produtos embalados. Frutas, carnes e pães vendidos por peso vêm "SEM GTIN" e precisam ser vinculados pelo nome, que muda entre mercados ("Biscoito Agua e Sal Renata 360g" e "BISCOITO RENATA 360 GR"), com a confirmação da pessoa.
 - **Descontos:** a versão resumida mostra o desconto só no total (R$ 17,64 no Covabra). A versão em abas mostra o desconto de cada item, e a soma confere com o total. O preço pago é o total do item menos o desconto dele (conferido pelo dono e no teste de 16/12/2026).
 - **Dados pessoais:** a página mostra o CPF completo e o nome do consumidor.
 - **Conexão:** o site recusou a conexão moderna (HTTP/2) e só respondeu à mais antiga (HTTP/1.1). Sem os cabeçalhos comuns de navegador, o firewall respondeu "Request Rejected". A versão em abas exige um segundo pedido (o clique no botão) e tem cerca de 220 KB. Falta confirmar que o celular consegue abrir as duas páginas.
@@ -174,11 +174,12 @@ Ficam guardados da fase anterior: a etapa 1 (produto no item, loja em cada colun
   - [x] Tela de teste (`src/screens/receipt`), aberta pelo Perfil só no Expo Go: câmera com pedido de permissão, link ou chave, e a nota lida com loja, data, produtos, preço pago e total. Conferida no emulador Android 17, menos a leitura do QR code, que o emulador não tem como mostrar (16/12/2026)
   - [x] Ler um QR code de verdade no iPhone (conferido pelo dono em 16/12/2026)
   - [ ] Levar o botão para a lista de Mercado, junto com a etapa D
-- [ ] Etapa D: guardar no aparelho os preços de cada loja e sugerir o preço pago ao adicionar ou editar um item, ligando pelo código de barras, pelo código interno da loja e, sem eles, pelo nome com a confirmação da pessoa. Junto, "Minhas lojas" e a escolha das até 3 lojas de cada lista
-  - [x] Parte sem tela (16/12/2026), com testes: a leitura traz o código fiscal (NCM) de cada produto; o tipo da loja sai da mistura das notas dela (`src/utils/store-kind.ts`); as notas inteiras, "Minhas lojas" e as ligações de produtos ficam guardadas no aparelho só com login, numa gravação separada das listas, que muda de conta junto com elas (`src/hooks/use-receipt-store.ts`); o preço pago mais recente de cada loja é achado pelo código de barras ou pelo código interno, e o nome só sugere produtos para a pessoa confirmar (`src/utils/receipt-data.ts`)
+- [ ] Etapa D: guardar no aparelho os preços de cada loja e sugerir o preço pago ao adicionar ou editar um item, vinculando pelo código de barras, pelo código interno da loja e, sem eles, pelo nome com a confirmação da pessoa. Junto, "Minhas lojas" e a escolha das até 3 lojas de cada lista
+  - [x] Parte sem tela (16/12/2026), com testes: a leitura traz o código fiscal (NCM) de cada produto; o tipo da loja sai da mistura das notas dela (`src/utils/store-kind.ts`); as notas inteiras, "Minhas lojas" e os vínculos de produtos ficam guardados no aparelho só com login, numa gravação separada das listas, que muda de conta junto com elas (`src/hooks/use-receipt-store.ts`); o preço pago mais recente de cada loja é achado pelo código de barras ou pelo código interno, e o nome só sugere produtos para a pessoa confirmar (`src/utils/receipt-data.ts`)
+  - [ ] Protótipo das telas (escanear, salvar ou não, loja nova, confirmar e vincular produtos, Minhas lojas), em revisão pelo dono: https://claude.ai/artifact/2VkePVBdMiRAQSG6Eyz4qy (privado)
   - [ ] Conferir com uma nota real que a versão em abas traz o NCM com o rótulo "Código NCM" (as notas de teste são inventadas)
   - [ ] Comparar 1, 2 ou 3 lojas na soma e guardar na lista quais colunas estão em uso
-  - [ ] Telas: guardar a nota lida (sem login, convidar a entrar), escolher as lojas de cada lista, confirmar os produtos ligados pelo nome, mostrar "pago em 25/11" e avisar quando a nota não parecer de mercado
+  - [ ] Telas: guardar a nota lida (sem login, convidar a entrar), escolher as lojas de cada lista, confirmar os produtos vinculados pelo nome, mostrar "pago em 25/11" e avisar quando a nota não parecer de mercado
   - [ ] Usar os preços das notas na soma e na comparação
 - [ ] Etapa E: gastos do mês e orçamento da compra, com o total das notas
 - [ ] Etapa F: notas e preços acompanhando a conta, na nuvem
@@ -206,7 +207,9 @@ Ficam guardados da fase anterior: a etapa 1 (produto no item, loja em cada colun
   - Com menos de 3 lojas, entra na soma o produto com preço em todas as lojas escolhidas.
   - Ao escanear a nota de uma loja que não está na comparação, o app usa uma coluna ainda com nome padrão ("Mercado 1") ou pergunta: "Colocar o Assaí no lugar de qual mercado?".
   - Lojas sem número fixo na comparação foram descartadas: mudariam a tela, a soma, os dados e a sincronização, e comparar mais de 3 lojas deixa a tela poluída.
-- **Só com login:** a nota lida só é guardada com a conta aberta, junto com "Minhas lojas" e as ligações de produtos. Sem login, o app convida a pessoa a entrar. Ao sair da conta, as notas saem do aparelho, como as listas; até a etapa F (notas na nuvem), sair da conta as perde de vez, e o aviso de saída precisa dizer isso.
+- **Tipos de loja:** lista fixa, sem a pessoa criar tipos: Mercado, Hortifruti, Açougue, Padaria, Farmácia, Construção e Outra. Tipo novo só entra numa atualização, junto com a regra que o reconhece. Notas de lojas de comida (Mercado, Hortifruti, Açougue e Padaria) entram na lista de Mercado sem aviso; as demais, e as de tipo desconhecido, pedem confirmação.
+- **Vincular o produto depois:** além da confirmação logo depois de salvar a nota, que pode ser pulada, o formulário do item mostra, em cada loja sem preço, "Vincular a um produto da nota", com os produtos das notas daquela loja, os mais parecidos primeiro e uma busca. Ali também dá para trocar ou desfazer um vínculo. Cobre os nomes muito diferentes ("Coca" e "REFRIGERANTE COLA 2L"), que a sugestão pelo nome não acha.
+- **Só com login:** a nota lida só é guardada com a conta aberta, junto com "Minhas lojas" e os vínculos de produtos. Sem login, o app convida a pessoa a entrar. Ao sair da conta, as notas saem do aparelho, como as listas; até a etapa F (notas na nuvem), sair da conta as perde de vez, e o aviso de saída precisa dizer isso.
 - **Código interno:** além do código de barras, o app guarda o código interno que cada loja dá ao produto na nota. Assim, frutas, carnes e pão vendidos por peso, que vêm sem código de barras, são reconhecidos na próxima nota da mesma loja sem perguntar de novo.
 
 **Maior risco:** a Fazenda mudar a página ou passar a exigir "não sou robô". Por isso, colar o link e digitar o preço devem continuar funcionando sempre.

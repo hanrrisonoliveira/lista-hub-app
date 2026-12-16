@@ -97,5 +97,6 @@ Curtos, diretos e em português do Brasil. Diga o que aconteceu e o que fazer.
 | Sem rede | 2 alterações serão salvas quando a internet voltar. |
 | Sessão perdida | Entre de novo para salvar na conta |
 | Código recusado | Código incorreto ou vencido. Confira os números ou peça outro. |
+| Produto da nota ao item | Vincular a um produto da nota (use "vincular", nunca "ligar") |
 
 "Super A", "Super B" e "Super C" são nomes de exemplo. Em lista nova, use "Mercado 1", "Mercado 2" e "Mercado 3" até a pessoa trocar, ou repita os nomes da última lista dela.
